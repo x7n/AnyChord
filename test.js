@@ -281,20 +281,38 @@ assert.equal(degreePitch("♯7", 21), degreePitch("♭1", 21));
 assert.equal(degreePitch("8"), null);
 console.log("24 keys × 150 positions, accidentals and enharmonics OK");
 
-import {reversePool,alternatives} from "./memory.js";
-for(const target of reversePool){
-  const opts=alternatives(target);
-  assert.equal(opts.length,4);
-  assert.equal(new Set(opts.map(x=>[...new Set(x.v.notes.filter(n=>n>=0))].sort().join())).size,4);
-  const label=pitches[target.root]+(target.type==="major"?"":target.type);
-  assert.deepEqual(opts.filter(o=>matches(label,o)),[target]);
-  for(const opt of opts){
-    const pcs=new Set(opt.v.f.flatMap((f,i)=>f<0?[]:[(strings[i]+f)%12]));
-    const matches=[];
-    for(let r=0;r<12;r++)for(const [t,desc] of Object.entries(types)){
-     if(pcs.size===desc.length-2&&desc.slice(2).every(n=>pcs.has((r+n)%12)))matches.push([r,t]);
-    }
-    assert.deepEqual(matches,[[opt.root,opt.type]]);
+import { reversePool, alternatives } from "./memory.js";
+for (const target of reversePool) {
+  const opts = alternatives(target);
+  assert.equal(opts.length, 4);
+  assert.equal(
+    new Set(
+      opts.map((x) =>
+        [...new Set(x.v.notes.filter((n) => n >= 0))].sort().join(),
+      ),
+    ).size,
+    4,
+  );
+  const label =
+    pitches[target.root] + (target.type === "major" ? "" : target.type);
+  assert.deepEqual(
+    opts.filter((o) => matches(label, o)),
+    [target],
+  );
+  for (const opt of opts) {
+    const pcs = new Set(
+      opt.v.f.flatMap((f, i) => (f < 0 ? [] : [(strings[i] + f) % 12])),
+    );
+    const matches = [];
+    for (let r = 0; r < 12; r++)
+      for (const [t, desc] of Object.entries(types)) {
+        if (
+          pcs.size === desc.length - 2 &&
+          desc.slice(2).every((n) => pcs.has((r + n) % 12))
+        )
+          matches.push([r, t]);
+      }
+    assert.deepEqual(matches, [[opt.root, opt.type]]);
   }
 }
-console.log(reversePool.length,"unambiguous reverse questions");
+console.log(reversePool.length, "unambiguous reverse questions");

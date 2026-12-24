@@ -1,125 +1,378 @@
-import {guides} from "./guides.en.js";
-import {course,stages} from "./course.js";
-import {lessonsEn,stagesEn} from "./lessons.en.js";
-import {paths} from "./harmony.js";
-import {pathsEn} from "./progressions.en.js";
-import {fretLabel,types} from "./music.js";
+import { guides } from "./guides.en.js";
+import { course, stages } from "./course.js";
+import { lessonsEn, stagesEn } from "./lessons.en.js";
+import { paths } from "./harmony.js";
+import { pathsEn } from "./progressions.en.js";
+import { fretLabel, types } from "./music.js";
 
-const resources={
- ...guides,
- "吉他和弦指法库":"Guitar chord library",读图指南:"Diagram guide",我的收藏:"Favorites",功能:"Sections",查和弦:"Chords",乐理课堂:"Lessons",和弦走向:"Progressions",级数谱练习:"Degree chart",记忆练习:"Quiz",
- 调性:"Key",根音:"Root",类型:"Quality",切换升降号:"Switch sharps and flats",指法范围:"Voicings",指法排序:"Sort shapes",按难度排序:"By difficulty",按品位排序:"By fret",难度:"Difficulty",大三:"Major","小三 m":"Minor m",全部:"All",转位:"Inversion",常用:"Shortlist",全部指法:"All shapes",收藏指法:"Save shape",如何选指型:"Choosing a voicing",关闭:"Close",选择按法:"Choose a shape",
- 全部课程:"All lessons",定位到阶段:"Jump to stage",课程正文:"Lesson content",标记完成:"Mark complete","已完成 ✓ · 撤销":"Completed ✓ · Undo","↑ 返回目录":"↑ Back to contents",上一课:"Previous","下一课 →":"Next →",怎么判断:"A practical example",自检:"Check yourself",展开参考答案:"Show answer",自己试试:"Try it",
- "一品有多远？":"How far is one fret?","从音名数到音程":"Count the letters and semitones","固定根音 C，改变三音和七音":"Keep C as the root and vary the third and seventh",结构和功能分开看:"Structure and function", "把 C 整体升高一个全音":"Raise C by a whole step","同一个 C，怎样选把位？":"Which C shape fits?",
- 同度:"Unison",小二度:"Minor second","大二度 · 全音":"Major second · whole step",小三度:"Minor third",大三度:"Major third",纯四度:"Perfect fourth",增四度:"Augmented fourth",纯五度:"Perfect fifth",
- "开放 C":"Open C","开放 D":"Open D","C 型的 D":"D in a C shape","A 型的 D":"D in an A shape","起点 · C":"Start · C",上移两品:"Up two frets",换横按:"Use a barre",
- "↑ 走向列表":"↑ All progressions",走向调性:"Progression key",换一种处理:"Try a variation","点和弦查指法。斜线后的音是指定低音，点开显示相应转位。级数中的 5/7 表示 5 级和弦用 7 级音作低音。":"Select a chord to see shapes. The slash specifies the bass. For example, 5/7 means a chord rooted on 5 with degree 7 in the bass.",
- 我的级数:"My degrees","输入自己的级数，用 | 分组":"Enter degrees and group them with |",指定和弦性质:"Specify a chord quality",预览:"Preview",还原指型:"Reset shapes","输入已修改，请点「预览」核对。":"Input changed. Select Preview to check it.","请先输入级数。":"Enter some degrees first.","已保留级数和分组，各处按新调重新选取推荐指型。":"Degrees and groups kept. Shapes reset for the new key.","已还原所有推荐指型。":"Recommended shapes restored.","一次最多查看 2048 个和弦，请分段输入。":"Split the chart into sections of up to 2,048 entries.",
- 指板认音:"Fretboard notes",看图猜和弦:"Name the chord",看和弦名选指法:"Find the shape",音名:"Note names",相对级数:"Scale degrees",从:"From",到:"To","↕ 翻转弦序":"↕ Flip strings",显示全部音阶:"Show all degrees",隐藏全部音阶:"Hide all degrees",点按作答:"Tap an answer",弦序:"String",我的答案:"Your answer",提交:"Submit",揭晓:"Reveal",下一题:"Next",错题复练:"Review mistakes","如 C、F#m、Bbmaj7":"e.g. C, F#m, Bbmaj7","这个指型是什么和弦？":"Which chord is this?",
- "接受等音与同音集的其他和弦名。大小写有区别，m 表示小三，M 表示大三。":"Enharmonic spellings and other names with the same pitch classes are accepted. Use m for minor and M for major.",
- "四张图中只有一张符合目标和弦。点错可重选，只记首答。":"Only one shape matches. Try another after a miss. Only your first attempt counts.",
- "本题已显示全部音阶，不计分。隐藏全部音阶后从下一题恢复计分。":"This question is unscored. Hide all degrees to resume scoring on the next question.",
- "点击任意弦品可选题，左右滑动查看高把位。":"Tap a string and fret to choose a question. Scroll sideways for higher frets.",
- "× 这个位置不对，直接选另一个。":"× Try another choice.",
+const resources = {
+  ...guides,
+  吉他和弦指法库: "Guitar chord library",
+  读图指南: "Diagram guide",
+  我的收藏: "Favorites",
+  功能: "Sections",
+  查和弦: "Chords",
+  乐理课堂: "Lessons",
+  和弦走向: "Progressions",
+  级数谱练习: "Degree chart",
+  记忆练习: "Quiz",
+  调性: "Key",
+  根音: "Root",
+  类型: "Quality",
+  切换升降号: "Switch sharps and flats",
+  指法范围: "Voicings",
+  指法排序: "Sort shapes",
+  按难度排序: "By difficulty",
+  按品位排序: "By fret",
+  难度: "Difficulty",
+  大三: "Major",
+  "小三 m": "Minor m",
+  全部: "All",
+  转位: "Inversion",
+  常用: "Shortlist",
+  全部指法: "All shapes",
+  收藏指法: "Save shape",
+  如何选指型: "Choosing a voicing",
+  关闭: "Close",
+  选择按法: "Choose a shape",
+  全部课程: "All lessons",
+  定位到阶段: "Jump to stage",
+  课程正文: "Lesson content",
+  标记完成: "Mark complete",
+  "已完成 ✓ · 撤销": "Completed ✓ · Undo",
+  "↑ 返回目录": "↑ Back to contents",
+  上一课: "Previous",
+  "下一课 →": "Next →",
+  怎么判断: "A practical example",
+  自检: "Check yourself",
+  展开参考答案: "Show answer",
+  自己试试: "Try it",
+  "一品有多远？": "How far is one fret?",
+  从音名数到音程: "Count the letters and semitones",
+  "固定根音 C，改变三音和七音":
+    "Keep C as the root and vary the third and seventh",
+  结构和功能分开看: "Structure and function",
+  "把 C 整体升高一个全音": "Raise C by a whole step",
+  "同一个 C，怎样选把位？": "Which C shape fits?",
+  同度: "Unison",
+  小二度: "Minor second",
+  "大二度 · 全音": "Major second · whole step",
+  小三度: "Minor third",
+  大三度: "Major third",
+  纯四度: "Perfect fourth",
+  增四度: "Augmented fourth",
+  纯五度: "Perfect fifth",
+  "开放 C": "Open C",
+  "开放 D": "Open D",
+  "C 型的 D": "D in a C shape",
+  "A 型的 D": "D in an A shape",
+  "起点 · C": "Start · C",
+  上移两品: "Up two frets",
+  换横按: "Use a barre",
+  "↑ 走向列表": "↑ All progressions",
+  走向调性: "Progression key",
+  换一种处理: "Try a variation",
+  "点和弦查指法。斜线后的音是指定低音，点开显示相应转位。级数中的 5/7 表示 5 级和弦用 7 级音作低音。":
+    "Select a chord to see shapes. The slash specifies the bass. For example, 5/7 means a chord rooted on 5 with degree 7 in the bass.",
+  我的级数: "My degrees",
+  "输入自己的级数，用 | 分组": "Enter degrees and group them with |",
+  指定和弦性质: "Specify a chord quality",
+  预览: "Preview",
+  还原指型: "Reset shapes",
+  "输入已修改，请点「预览」核对。":
+    "Input changed. Select Preview to check it.",
+  "请先输入级数。": "Enter some degrees first.",
+  "已保留级数和分组，各处按新调重新选取推荐指型。":
+    "Degrees and groups kept. Shapes reset for the new key.",
+  "已还原所有推荐指型。": "Recommended shapes restored.",
+  "一次最多查看 2048 个和弦，请分段输入。":
+    "Split the chart into sections of up to 2,048 entries.",
+  指板认音: "Fretboard notes",
+  看图猜和弦: "Name the chord",
+  看和弦名选指法: "Find the shape",
+  音名: "Note names",
+  相对级数: "Scale degrees",
+  从: "From",
+  到: "To",
+  "↕ 翻转弦序": "↕ Flip strings",
+  显示全部音阶: "Show all degrees",
+  隐藏全部音阶: "Hide all degrees",
+  点按作答: "Tap an answer",
+  弦序: "String",
+  我的答案: "Your answer",
+  提交: "Submit",
+  揭晓: "Reveal",
+  下一题: "Next",
+  错题复练: "Review mistakes",
+  "如 C、F#m、Bbmaj7": "e.g. C, F#m, Bbmaj7",
+  "这个指型是什么和弦？": "Which chord is this?",
+  "接受等音与同音集的其他和弦名。大小写有区别，m 表示小三，M 表示大三。":
+    "Enharmonic spellings and other names with the same pitch classes are accepted. Use m for minor and M for major.",
+  "四张图中只有一张符合目标和弦。点错可重选，只记首答。":
+    "Only one shape matches. Try another after a miss. Only your first attempt counts.",
+  "本题已显示全部音阶，不计分。隐藏全部音阶后从下一题恢复计分。":
+    "This question is unscored. Hide all degrees to resume scoring on the next question.",
+  "点击任意弦品可选题，左右滑动查看高把位。":
+    "Tap a string and fret to choose a question. Scroll sideways for higher frets.",
+  "× 这个位置不对，直接选另一个。": "× Try another choice.",
 };
-const fragments={
- "标准调弦":"Standard tuning","更多":"More","收起":"Less","入门":"Easy","进阶":"Intermediate","高级":"Advanced","备选":"Alternative","开放指型":"Open shape","省五音":"no 5th","低音跳弦":"Skip a string after the bass","小横按":"Partial barre","型横按":" shaped barre","型":" shape","猜和弦":"Name the chord","六弦至一弦":"Strings 6 to 1","不弹":"Mute","空弦":"Open","自然小调":"natural minor","小调":"minor","大调":"major",
- "阶段 ":"Stage ","继续阅读 · ":"Continue · ","，已完成":", completed","走向 · ":"Progression · ","查 ":"View ","低音 ":"Bass ","和弦音 ":"Chord tones ","起 · ":" · ","从 C 出发":"From C","个半音":"semitones",
- "选择指法 · ":"Find the shape for ","错题复练":"Review mistakes","✓ 提示练习答对，不计分":"✓ Correct with help, unscored","✓ 改对了，保留首答记录":"✓ Corrected. First attempt kept","✓ 正确":"✓ Correct","已揭晓，计入错题":"Revealed. Added to review","再试一次":"Incorrect","正确率":"Accuracy","正确 ":"Correct ","平均 ":"Average "," 秒":" s",
- "。从低到高 ":". Low to high, ","。去掉重复音，以 ":". Remove duplicates. Starting from "," 为根，按 ":", count "," 个半音得到 ":" semitones to get ","。同音集可有其他解释。":". Other names can fit these notes.",
- "。从空弦 ":". From open degree "," 升 ":" go up "," 个半音，即 ":" semitones, or "," 个八度加 ":" octaves plus "," 个半音。与同弦":" semitones. On this string, ","相差一个八度。":" is one octave away."," 是几级？":" — which degree?",
- "属七":"(7)","大七":"maj7","小七":"m7","半减七":"m7b5","减七":"dim7","大三":"M","小三":"m","大":"M","小":"m","减":"dim","增":"aug"
+const fragments = {
+  标准调弦: "Standard tuning",
+  更多: "More",
+  收起: "Less",
+  入门: "Easy",
+  进阶: "Intermediate",
+  高级: "Advanced",
+  备选: "Alternative",
+  开放指型: "Open shape",
+  省五音: "no 5th",
+  低音跳弦: "Skip a string after the bass",
+  小横按: "Partial barre",
+  型横按: " shaped barre",
+  型: " shape",
+  猜和弦: "Name the chord",
+  六弦至一弦: "Strings 6 to 1",
+  不弹: "Mute",
+  空弦: "Open",
+  自然小调: "natural minor",
+  小调: "minor",
+  大调: "major",
+  "阶段 ": "Stage ",
+  "继续阅读 · ": "Continue · ",
+  "，已完成": ", completed",
+  "走向 · ": "Progression · ",
+  "查 ": "View ",
+  "低音 ": "Bass ",
+  "和弦音 ": "Chord tones ",
+  "起 · ": " · ",
+  "从 C 出发": "From C",
+  个半音: "semitones",
+  "选择指法 · ": "Find the shape for ",
+  错题复练: "Review mistakes",
+  "✓ 提示练习答对，不计分": "✓ Correct with help, unscored",
+  "✓ 改对了，保留首答记录": "✓ Corrected. First attempt kept",
+  "✓ 正确": "✓ Correct",
+  "已揭晓，计入错题": "Revealed. Added to review",
+  再试一次: "Incorrect",
+  正确率: "Accuracy",
+  "正确 ": "Correct ",
+  "平均 ": "Average ",
+  " 秒": " s",
+  "。从低到高 ": ". Low to high, ",
+  "。去掉重复音，以 ": ". Remove duplicates. Starting from ",
+  " 为根，按 ": ", count ",
+  " 个半音得到 ": " semitones to get ",
+  "。同音集可有其他解释。": ". Other names can fit these notes.",
+  "。从空弦 ": ". From open degree ",
+  " 升 ": " go up ",
+  " 个半音，即 ": " semitones, or ",
+  " 个八度加 ": " octaves plus ",
+  " 个半音。与同弦": " semitones. On this string, ",
+  "相差一个八度。": " is one octave away.",
+  " 是几级？": " — which degree?",
+  属七: "(7)",
+  大七: "maj7",
+  小七: "m7",
+  半减七: "m7b5",
+  减七: "dim7",
+  大三: "M",
+  小三: "m",
+  大: "M",
+  小: "m",
+  减: "dim",
+  增: "aug",
 };
-const qualities={major:"Major triad",m:"Minor triad",7:"Dominant seventh",maj7:"Major seventh",m7:"Minor seventh",sus2:"Suspended second",sus4:"Suspended fourth",dim:"Diminished triad",aug:"Augmented triad",5:"Power chord",6:"Major sixth",m6:"Minor sixth",dim7:"Diminished seventh",m7b5:"Half-diminished seventh",mMaj7:"Minor-major seventh",add9:"Added ninth",madd9:"Minor added ninth","7sus4":"Dominant seventh sus4",9:"Dominant ninth",maj9:"Major ninth",m9:"Minor ninth"};
-for(const [t,q] of Object.entries(qualities)) fragments[types[t][0]]=q;
-const clean=s=>s.trim().replace(/\s+/g," ");
-const messages=new Map(Object.entries(resources));
-function add(source,translation){
- if(!translation)throw Error("Missing translation for "+source);
- messages.set(clean(source),translation);
+const qualities = {
+  major: "Major triad",
+  m: "Minor triad",
+  7: "Dominant seventh",
+  maj7: "Major seventh",
+  m7: "Minor seventh",
+  sus2: "Suspended second",
+  sus4: "Suspended fourth",
+  dim: "Diminished triad",
+  aug: "Augmented triad",
+  5: "Power chord",
+  6: "Major sixth",
+  m6: "Minor sixth",
+  dim7: "Diminished seventh",
+  m7b5: "Half-diminished seventh",
+  mMaj7: "Minor-major seventh",
+  add9: "Added ninth",
+  madd9: "Minor added ninth",
+  "7sus4": "Dominant seventh sus4",
+  9: "Dominant ninth",
+  maj9: "Major ninth",
+  m9: "Minor ninth",
+};
+for (const [t, q] of Object.entries(qualities)) fragments[types[t][0]] = q;
+const clean = (s) => s.trim().replace(/\s+/g, " ");
+const messages = new Map(Object.entries(resources));
+function add(source, translation) {
+  if (!translation) throw Error("Missing translation for " + source);
+  messages.set(clean(source), translation);
 }
-course.forEach((u,i)=>{
- ["title","principle","example","question","answer"].forEach((field,j)=>add(u[field],lessonsEn[i][j]));
- fragments[u.title]=lessonsEn[i][0];
+course.forEach((u, i) => {
+  ["title", "principle", "example", "question", "answer"].forEach((field, j) =>
+    add(u[field], lessonsEn[i][j]),
+  );
+  fragments[u.title] = lessonsEn[i][0];
 });
-stages.forEach((s,i)=>fragments[s]=stagesEn[i]);
-paths.forEach((p,i)=>{
- const [title,use,steps,change,practice]=pathsEn[i];
- fragments[p.title]=title;
- [p.use,p.change,p.practice,...p.steps].forEach((s,j)=>add(s,[use,change,practice,...steps.split("|")][j]));
+stages.forEach((s, i) => (fragments[s] = stagesEn[i]));
+paths.forEach((p, i) => {
+  const [title, use, steps, change, practice] = pathsEn[i];
+  fragments[p.title] = title;
+  [p.use, p.change, p.practice, ...p.steps].forEach((s, j) =>
+    add(s, [use, change, practice, ...steps.split("|")][j]),
+  );
 });
-for(let f=1;f<=24;f++)fragments[fretLabel(f)]="Fret "+f;
-[..."一二三四五六"].forEach((n,i)=>{
- fragments[n+"弦根音"]="Root on string "+(i+1);
- fragments[n+"弦"]="String "+(i+1);
+for (let f = 1; f <= 24; f++) fragments[fretLabel(f)] = "Fret " + f;
+[..."一二三四五六"].forEach((n, i) => {
+  fragments[n + "弦根音"] = "Root on string " + (i + 1);
+  fragments[n + "弦"] = "String " + (i + 1);
 });
-for(const term of ["同度","小二度","大二度 · 全音","小三度","大三度","纯四度","增四度","纯五度"])fragments[term]=resources[term];
-const matcher=new RegExp(Object.keys(fragments).sort((a,b)=>b.length-a.length).map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|"),"g");
-export function english(source){
- const text=clean(source);
- if(messages.has(text))return source.replace(source.trim(),messages.get(text));
- if(text.includes(" 是几级？"))return text.replace(" 是几级？","").replace(matcher,x=>fragments[x])+" · Which degree?";
- if(text.includes("，1 是主音"))return text.split("，")[0].replace(matcher,x=>fragments[x])+". Degree 1 is the tonic, "+text.split(" ")[0]+". Count 1 to 7 in this scale. One fret is one semitone. ♯ raises and ♭ lowers by one semitone. ♯1 and ♭2 sound alike. The range only limits random questions.";
- if(text.includes("性质不清"))return "Ambiguous quality at entry "+text.match(/\d+/)[0]+". Separate the chords. Write 5(7) for a dominant seventh. Plain digits are read separately.";
- if(text.includes("组缺少级数"))return "Missing degree in group "+text.match(/\d+/)[0]+". Check the separators.";
- if(text.includes("开头。"))return "Entry "+text.match(/\d+/)[0]+" must start with a digit from 1 to 7.";
- return source.replace(/第 (\d+) 课/g,"Lesson $1").replace(/已完成 (\d+) \/ (\d+) 课/g,"Completed $1 / $2").replace(/(\d+) 种指法/g,(_,n)=>n+" shape"+(n==="1"?"":"s")).replace(/(\d+) 组 · (\d+) 个和弦。可逐个切换把位。/,"$1 group(s) · $2 chords. Tap any shape to change its position.").replace(/(\d) 弦(?!序)/g,"String $1").replace(/弦(?=[空一二三四五六七八九十不])/g,"弦 ").replace(matcher,x=>fragments[x]).replaceAll("。",". ").replace(/[、，]/g,", ").replaceAll("　","  ");
+for (const term of [
+  "同度",
+  "小二度",
+  "大二度 · 全音",
+  "小三度",
+  "大三度",
+  "纯四度",
+  "增四度",
+  "纯五度",
+])
+  fragments[term] = resources[term];
+const matcher = new RegExp(
+  Object.keys(fragments)
+    .sort((a, b) => b.length - a.length)
+    .map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    .join("|"),
+  "g",
+);
+export function english(source) {
+  const text = clean(source);
+  if (messages.has(text))
+    return source.replace(source.trim(), messages.get(text));
+  if (text.includes(" 是几级？"))
+    return (
+      text.replace(" 是几级？", "").replace(matcher, (x) => fragments[x]) +
+      " · Which degree?"
+    );
+  if (text.includes("，1 是主音"))
+    return (
+      text.split("，")[0].replace(matcher, (x) => fragments[x]) +
+      ". Degree 1 is the tonic, " +
+      text.split(" ")[0] +
+      ". Count 1 to 7 in this scale. One fret is one semitone. ♯ raises and ♭ lowers by one semitone. ♯1 and ♭2 sound alike. The range only limits random questions."
+    );
+  if (text.includes("性质不清"))
+    return (
+      "Ambiguous quality at entry " +
+      text.match(/\d+/)[0] +
+      ". Separate the chords. Write 5(7) for a dominant seventh. Plain digits are read separately."
+    );
+  if (text.includes("组缺少级数"))
+    return (
+      "Missing degree in group " +
+      text.match(/\d+/)[0] +
+      ". Check the separators."
+    );
+  if (text.includes("开头。"))
+    return (
+      "Entry " + text.match(/\d+/)[0] + " must start with a digit from 1 to 7."
+    );
+  return source
+    .replace(/第 (\d+) 课/g, "Lesson $1")
+    .replace(/已完成 (\d+) \/ (\d+) 课/g, "Completed $1 / $2")
+    .replace(/(\d+) 种指法/g, (_, n) => n + " shape" + (n === "1" ? "" : "s"))
+    .replace(
+      /(\d+) 组 · (\d+) 个和弦。可逐个切换把位。/,
+      "$1 group(s) · $2 chords. Tap any shape to change its position.",
+    )
+    .replace(/(\d) 弦(?!序)/g, "String $1")
+    .replace(/弦(?=[空一二三四五六七八九十不])/g, "弦 ")
+    .replace(matcher, (x) => fragments[x])
+    .replaceAll("。", ". ")
+    .replace(/[、，]/g, ", ")
+    .replaceAll("　", "  ");
 }
 
 // Localize only display nodes. Keep controls, event handlers, quiz timers and
 // opaque IDs intact. Track original text per node for reversible live changes.
-export function setupLanguage(){
- const key="anychord-language";
- const buttons=document.querySelectorAll("[data-lang]");
- const originals=new WeakMap();
- const attrs=["aria-label","placeholder"];
- const han=/[\u3400-\u9fff]/;
- let en=false;
- function update(node,attr){
-   const value=attr?node.getAttribute(attr):node.data;
-   if(!value)return;
-   const original=originals.get(node)?.[attr];
-   const zh=original&&original.en===value?original.zh:value;
-   if(!han.test(zh))return;
-   const next=en?english(zh):zh;
-   if(value===next)return;
-   if(en){
-     if(!originals.has(node))originals.set(node,{});
-     originals.get(node)[attr]={en:next,zh};
-   }
-   if(attr)node.setAttribute(attr,next);
-   else node.data=next;
- }
- function walk(node){
-   if(node.nodeType===3){update(node,"");return;}
-   if(node.nodeType!==1||node.hasAttribute("data-lang")||node.tagName==="SCRIPT")return;
-   for(const attr of attrs)update(node,attr);
-   for(const child of node.childNodes)walk(child);
- }
- const observer=new MutationObserver(records=>{
-   observer.disconnect();
-   for(const r of records){
-    if(r.type==="childList")r.addedNodes.forEach(walk);
-    else if(r.type==="attributes")update(r.target,r.attributeName);
-    else walk(r.target);
-   }
-   observe();
- });
- function observe(){
-   if(en)observer.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributeFilter:attrs});
- }
- function set(language){
-   observer.disconnect();
-   en=language==="en";
-   document.documentElement.lang=en?"en":"zh-CN";
-   buttons.forEach(b=>b.setAttribute("aria-pressed",b.dataset.lang===document.documentElement.lang));
-   walk(document.documentElement);
-   observe();
- }
- buttons.forEach(b=>b.onclick=()=>{
-   localStorage.setItem(key,b.dataset.lang);
-   set(b.dataset.lang);
- });
- set(localStorage.getItem(key));
- document.querySelector(".languages").hidden=false;
+export function setupLanguage() {
+  const key = "anychord-language";
+  const buttons = document.querySelectorAll("[data-lang]");
+  const originals = new WeakMap();
+  const attrs = ["aria-label", "placeholder"];
+  const han = /[\u3400-\u9fff]/;
+  let en = false;
+  function update(node, attr) {
+    const value = attr ? node.getAttribute(attr) : node.data;
+    if (!value) return;
+    const original = originals.get(node)?.[attr];
+    const zh = original && original.en === value ? original.zh : value;
+    if (!han.test(zh)) return;
+    const next = en ? english(zh) : zh;
+    if (value === next) return;
+    if (en) {
+      if (!originals.has(node)) originals.set(node, {});
+      originals.get(node)[attr] = { en: next, zh };
+    }
+    if (attr) node.setAttribute(attr, next);
+    else node.data = next;
+  }
+  function walk(node) {
+    if (node.nodeType === 3) {
+      update(node, "");
+      return;
+    }
+    if (
+      node.nodeType !== 1 ||
+      node.hasAttribute("data-lang") ||
+      node.tagName === "SCRIPT"
+    )
+      return;
+    for (const attr of attrs) update(node, attr);
+    for (const child of node.childNodes) walk(child);
+  }
+  const observer = new MutationObserver((records) => {
+    observer.disconnect();
+    for (const r of records) {
+      if (r.type === "childList") r.addedNodes.forEach(walk);
+      else if (r.type === "attributes") update(r.target, r.attributeName);
+      else walk(r.target);
+    }
+    observe();
+  });
+  function observe() {
+    if (en)
+      observer.observe(document.documentElement, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+        attributeFilter: attrs,
+      });
+  }
+  function set(language) {
+    observer.disconnect();
+    en = language === "en";
+    document.documentElement.lang = en ? "en" : "zh-CN";
+    buttons.forEach((b) =>
+      b.setAttribute(
+        "aria-pressed",
+        b.dataset.lang === document.documentElement.lang,
+      ),
+    );
+    walk(document.documentElement);
+    observe();
+  }
+  buttons.forEach(
+    (b) =>
+      (b.onclick = () => {
+        localStorage.setItem(key, b.dataset.lang);
+        set(b.dataset.lang);
+      }),
+  );
+  set(localStorage.getItem(key));
+  document.querySelector(".languages").hidden = false;
 }

@@ -8,7 +8,7 @@ try {
   p.setDefaultTimeout(5000);
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(process.env.PREVIEW_URL || "http://127.0.0.1:5187");
+  await p.goto(process.env.PREVIEW_URL || "http://127.0.0.1:5186");
   const tab = (i) => p.locator("#tabs button").nth(i).click();
   const fits = async () =>
     assert(

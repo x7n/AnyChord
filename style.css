@@ -1318,46 +1318,179 @@ figcaption p {
     gap: 8px;
   }
 }
-.languages:not([hidden]){display:inline-flex;flex-flow:row nowrap;align-items:center;background:#eff3ef;border-radius:10px;padding:2px;flex-shrink:0;font-size:12px;color:#73877e}
-.languages button{font-size:12px;height:30px;padding:0 8px;min-width:37px;border-radius:8px}
-.languages [aria-pressed=true]{background:#195445;color:white;font-weight:700}
-#reverse:not([hidden]){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-#reverse button{height:auto;display:block;padding:10px 4px;background:#fcfdfb;border:2px solid #d6e0d9;position:relative}
-#reverse button.incorrect{border-color:#b14819;background:#fff1ed}
-#reverse button.correct{border-color:#195445;background:#e4f6e8}
-#reverse button:disabled{opacity:1}
-#reverse .incorrect:after,#reverse .correct:after{position:absolute;top:0;right:4px;color:#903c1e;font-weight:bold;content:"×"}
-#reverse .correct:after{color:#175847;content:"✓"}
-html[lang=en] .study p,html[lang=en] .study li{line-height:1.6}
-html[lang=en] .row>b{width:64px}
-html[lang=en] .row #types{flex-wrap:wrap}
-html[lang=en] #types button,html[lang=en] .study button:not(#board button,#pad button){white-space:normal;height:auto;min-height:37px;line-height:1.35;padding-block:6px}
-html[lang=en] #tabs{gap:10px}
-html[lang=en] .card>div{flex-wrap:wrap;gap:4px}
-html[lang=en] #levels{flex-wrap:wrap}
-html[lang=en] #guide,html[lang=en] #topic,html[lang=en] #analysis,html[lang=en] .study button{overflow-wrap:anywhere}
-html[lang=en] #board b{font-size:11px;padding:2px}
-html[lang=en] #board strong{font-size:11px;white-space:normal;text-align:center}
-html[lang=en] #board .inlay{font-size:14px}
-html[lang=en] #hero h1{letter-spacing:0}
-html[lang=en] #neck{grid-template-columns:repeat(auto-fit,minmax(60px,1fr))}
-html[lang=en] .practicePart span{font-size:10px}
-@media(max-width:930px){
- nav{flex-wrap:wrap;height:auto;min-height:72px;padding:10px 0;gap:8px}
- #reverse:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
- html[lang=en] #tabs{flex-wrap:wrap;gap:4px}
- html[lang=en] #tabs button{font-size:14px}
+.languages:not([hidden]) {
+  display: inline-flex;
+  flex-flow: row nowrap;
+  align-items: center;
+  background: #eff3ef;
+  border-radius: 10px;
+  padding: 2px;
+  flex-shrink: 0;
+  font-size: 12px;
+  color: #73877e;
 }
-@media(max-width:620px){
- nav strong{font-size:20px}
- nav .languages{margin-left:auto}
- nav #help,nav #saved{flex:1 1 40%;font-size:13px;padding-inline:7px}
- html[lang=en] #hero h1{font-size:21px;max-width:72%}
- html[lang=en] #hero p{max-width:67%;line-height:1.55}
- html[lang=en] #types{grid-template-columns:repeat(4,minmax(0,1fr))}
- html[lang=en] #levels button{padding-inline:8px}
- html[lang=en] #boardArea:not([hidden]) ~ #feedback{min-height:150px}
- html[lang=en] #chapters button{font-size:14px}
- html[lang=en] #hintStatus{min-height:62px}
- html[lang=en] #modes button{flex:1;padding-inline:6px}
+.languages button {
+  font-size: 12px;
+  height: 30px;
+  padding: 0 8px;
+  min-width: 37px;
+  border-radius: 8px;
+}
+.languages [aria-pressed="true"] {
+  background: #195445;
+  color: white;
+  font-weight: 700;
+}
+#reverse:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+#reverse button {
+  height: auto;
+  display: block;
+  padding: 10px 4px;
+  background: #fcfdfb;
+  border: 2px solid #d6e0d9;
+  position: relative;
+}
+#reverse button.incorrect {
+  border-color: #b14819;
+  background: #fff1ed;
+}
+#reverse button.correct {
+  border-color: #195445;
+  background: #e4f6e8;
+}
+#reverse button:disabled {
+  opacity: 1;
+}
+#reverse .incorrect:after,
+#reverse .correct:after {
+  position: absolute;
+  top: 0;
+  right: 4px;
+  color: #903c1e;
+  font-weight: bold;
+  content: "×";
+}
+#reverse .correct:after {
+  color: #175847;
+  content: "✓";
+}
+html[lang="en"] .study p,
+html[lang="en"] .study li {
+  line-height: 1.6;
+}
+html[lang="en"] .row > b {
+  width: 64px;
+}
+html[lang="en"] .row #types {
+  flex-wrap: wrap;
+}
+html[lang="en"] #types button,
+html[lang="en"] .study button:not(#board button, #pad button) {
+  white-space: normal;
+  height: auto;
+  min-height: 37px;
+  line-height: 1.35;
+  padding-block: 6px;
+}
+html[lang="en"] #tabs {
+  gap: 10px;
+}
+html[lang="en"] .card > div {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+html[lang="en"] #levels {
+  flex-wrap: wrap;
+}
+html[lang="en"] #guide,
+html[lang="en"] #topic,
+html[lang="en"] #analysis,
+html[lang="en"] .study button {
+  overflow-wrap: anywhere;
+}
+html[lang="en"] #board b {
+  font-size: 11px;
+  padding: 2px;
+}
+html[lang="en"] #board strong {
+  font-size: 11px;
+  white-space: normal;
+  text-align: center;
+}
+html[lang="en"] #board .inlay {
+  font-size: 14px;
+}
+html[lang="en"] #hero h1 {
+  letter-spacing: 0;
+}
+html[lang="en"] #neck {
+  grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+}
+html[lang="en"] .practicePart span {
+  font-size: 10px;
+}
+@media (max-width: 930px) {
+  nav {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 72px;
+    padding: 10px 0;
+    gap: 8px;
+  }
+  #reverse:not([hidden]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  html[lang="en"] #tabs {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  html[lang="en"] #tabs button {
+    font-size: 14px;
+  }
+}
+@media (max-width: 620px) {
+  nav strong {
+    font-size: 20px;
+  }
+  nav .languages {
+    margin-left: auto;
+  }
+  nav #help,
+  nav #saved {
+    flex: 1 1 40%;
+    font-size: 13px;
+    padding-inline: 7px;
+  }
+  html[lang="en"] #hero h1 {
+    font-size: 21px;
+    max-width: 72%;
+  }
+  html[lang="en"] #hero p {
+    max-width: 67%;
+    line-height: 1.55;
+  }
+  html[lang="en"] #types {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  html[lang="en"] #levels button {
+    padding-inline: 8px;
+  }
+  html[lang="en"] #boardArea:not([hidden]) ~ #feedback {
+    min-height: 150px;
+  }
+  html[lang="en"] #chapters button {
+    font-size: 14px;
+  }
+  html[lang="en"] #hintStatus {
+    min-height: 62px;
+  }
+  html[lang="en"] #modes button {
+    flex: 1;
+    padding-inline: 6px;
+  }
 }

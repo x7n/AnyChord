@@ -117,43 +117,62 @@ for (let root = 0; root < 12; root++)
       if (!v.omitted) pool.push({ root, type, v });
 const id = (q) => (q.v ? q.v.f.join(",") : [q.key, q.string, q.fret].join("-"));
 const sample = (arr) => arr[Math.floor(Math.random() * arr.length)];
-const sounding=v=>setKey(v.notes.filter(x=>x>=0));
-const interpretations=new Map();
-for(let r=0;r<12;r++) for(const t of Object.values(types)){
- const key=setKey(t.slice(2).map(x=>(r+x)%12));
- interpretations.set(key,(interpretations.get(key)||0)+1);
+const sounding = (v) => setKey(v.notes.filter((x) => x >= 0));
+const interpretations = new Map();
+for (let r = 0; r < 12; r++)
+  for (const t of Object.values(types)) {
+    const key = setKey(t.slice(2).map((x) => (r + x) % 12));
+    interpretations.set(key, (interpretations.get(key) || 0) + 1);
+  }
+const chordName = (q) => flats[q.root] + (q.type === "major" ? "" : q.type);
+export const reversePool = pool.filter(
+  (q) => interpretations.get(sounding(q.v)) === 1,
+);
+export function alternatives(target) {
+  const used = new Set([sounding(target.v)]);
+  const candidates = reversePool
+    .map((q) => {
+      const diff = target.v.f.filter((f, i) => f !== q.v.f[i]).length;
+      const distance = Math.abs(target.v.pos - q.v.pos);
+      return {
+        q,
+        cost:
+          diff * 3 +
+          distance * 2 +
+          (q.root === target.root ? 0 : 3) +
+          Math.random(),
+      };
+    })
+    .sort((a, b) => a.cost - b.cost);
+  const choices = [target];
+  for (const { q } of candidates) {
+    const set = sounding(q.v);
+    if (used.has(set)) continue;
+    used.add(set);
+    choices.push(q);
+    if (choices.length === 4) break;
+  }
+  if (choices.length !== 4) return null;
+  for (let i = 3; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [choices[i], choices[j]] = [choices[j], choices[i]];
+  }
+  return choices;
 }
-const chordName=q=>flats[q.root]+(q.type==="major"?"":q.type);
-export const reversePool=pool.filter(q=>interpretations.get(sounding(q.v))===1);
-export function alternatives(target){
- const used=new Set([sounding(target.v)]);
- const candidates=reversePool.map(q=>{
-   const diff=target.v.f.filter((f,i)=>f!==q.v.f[i]).length;
-   const distance=Math.abs(target.v.pos-q.v.pos);
-   return {q,cost:diff*3+distance*2+(q.root===target.root?0:3)+Math.random()};
- }).sort((a,b)=>a.cost-b.cost);
- const choices=[target];
- for(const {q} of candidates){
-   const set=sounding(q.v);
-   if(used.has(set))continue;
-   used.add(set);choices.push(q);
-   if(choices.length===4)break;
- }
- if(choices.length!==4)return null;
- for(let i=3;i>0;i--){
-  const j=Math.floor(Math.random()*(i+1));
-  [choices[i],choices[j]]=[choices[j],choices[i]];
- }
- return choices;
-}
-function contrast(target,other){
- const lines=[];
- for(let i=0;i<6;i++){
-   if(target.v.f[i]===other.v.f[i])continue;
-   const note=q=>fretLabel(q.v.f[i])+(q.v.notes[i]<0?"":" "+tones(q.root,flats[q.root],q.type)[q.v.notes[i]]);
-   lines.push((6-i)+" 弦 "+note(target)+" ↔ "+note(other));
- }
- return chordName(target)+" ↔ "+chordName(other)+" · "+lines.join("，");
+function contrast(target, other) {
+  const lines = [];
+  for (let i = 0; i < 6; i++) {
+    if (target.v.f[i] === other.v.f[i]) continue;
+    const note = (q) =>
+      fretLabel(q.v.f[i]) +
+      (q.v.notes[i] < 0
+        ? ""
+        : " " + tones(q.root, flats[q.root], q.type)[q.v.notes[i]]);
+    lines.push(6 - i + " 弦 " + note(target) + " ↔ " + note(other));
+  }
+  return (
+    chordName(target) + " ↔ " + chordName(other) + " · " + lines.join("，")
+  );
 }
 export function memory(diagram, buttons, major, minor) {
   const $ = (s) => document.querySelector(s);
@@ -262,7 +281,7 @@ export function memory(diagram, buttons, major, minor) {
   };
   function paint() {
     const k = key.selectedIndex;
-    const name = k<12?major[k]+" 大调":minor[k-12]+" 自然小调";
+    const name = k < 12 ? major[k] + " 大调" : minor[k - 12] + " 自然小调";
     $("#prompt").textContent =
       stringNames[current.string] +
       " · " +
@@ -332,25 +351,40 @@ export function memory(diagram, buttons, major, minor) {
       if (center)
         board.parentElement.scrollLeft =
           target.offsetLeft - board.parentElement.clientWidth / 2;
-    } else if(mode===2){
-      const options=alternatives(q);
-      if(!options)return next();
-      const area=$("#reverse");
+    } else if (mode === 2) {
+      const options = alternatives(q);
+      if (!options) return next();
+      const area = $("#reverse");
       area.replaceChildren();
-      $("#prompt").textContent="选择指法 · "+chordName(q);
-      for(const option of options){
-       const b=document.createElement("button");
-       b.innerHTML=diagram(option.v,option.root,flats[option.root],option.type,"quiz");
-       b.onclick=()=>finish(false,b,option);
-       area.append(b);
+      $("#prompt").textContent = "选择指法 · " + chordName(q);
+      for (const option of options) {
+        const b = document.createElement("button");
+        b.innerHTML = diagram(
+          option.v,
+          option.root,
+          flats[option.root],
+          option.type,
+          "quiz",
+        );
+        b.onclick = () => finish(false, b, option);
+        area.append(b);
       }
-      area.explanation=()=>{
-       for(const [i,b] of [...area.children].entries()){
-        b.disabled=true;
-        if(options[i]===q)b.className="correct";
-        b.insertAdjacentHTML("beforeend","<b>"+chordName(options[i])+"</b>");
-       }
-       return "　"+options.filter(x=>x!==q).map(x=>contrast(q,x)).join("。");
+      area.explanation = () => {
+        for (const [i, b] of [...area.children].entries()) {
+          b.disabled = true;
+          if (options[i] === q) b.className = "correct";
+          b.insertAdjacentHTML(
+            "beforeend",
+            "<b>" + chordName(options[i]) + "</b>",
+          );
+        }
+        return (
+          "　" +
+          options
+            .filter((x) => x !== q)
+            .map((x) => contrast(q, x))
+            .join("。")
+        );
       };
     } else {
       $("#prompt").textContent = "这个指型是什么和弦？";
@@ -366,7 +400,16 @@ export function memory(diagram, buttons, major, minor) {
   }
   function next() {
     const prev = current && id(current);
-    if(mode===2)return ask(sample(reversePool.filter(q=>id(q)!==prev&&(!current?.v||sounding(q.v)!==sounding(current.v)))));
+    if (mode === 2)
+      return ask(
+        sample(
+          reversePool.filter(
+            (q) =>
+              id(q) !== prev &&
+              (!current?.v || sounding(q.v) !== sounding(current.v)),
+          ),
+        ),
+      );
     if (mode) return ask(sample(pool.filter((q) => id(q) !== prev)));
     const min = $("#low").selectedIndex,
       max = $("#high").selectedIndex;
@@ -379,27 +422,38 @@ export function memory(diagram, buttons, major, minor) {
   }
   function change(i) {
     mode = i;
-    buttons("#modes", ["指板认音", "看图猜和弦","看和弦名选指法"], mode, change);
+    buttons(
+      "#modes",
+      ["指板认音", "看图猜和弦", "看和弦名选指法"],
+      mode,
+      change,
+    );
     $("#boardArea").hidden = !!mode;
-    $("#guessForm").hidden = mode!==1;
-    $("#anonymous").hidden = mode!==1;
-    $("#reverse").hidden=mode!==2;
+    $("#guessForm").hidden = mode !== 1;
+    $("#anonymous").hidden = mode !== 1;
+    $("#reverse").hidden = mode !== 2;
     answer.placeholder = "如 C、F#m、Bbmaj7";
     if (mode)
       $("#rules").textContent =
         "接受等音与同音集的其他和弦名。大小写有区别，m 表示小三，M 表示大三。";
-    if(mode===2)$("#rules").textContent="四张图中只有一张符合目标和弦。点错可重选，只记首答。";
+    if (mode === 2)
+      $("#rules").textContent =
+        "四张图中只有一张符合目标和弦。点错可重选，只记首答。";
     next();
   }
   function finish(reveal, button, option) {
     if (locked) return;
-    if (mode===1 && !reveal && !answer.value.trim()) {
+    if (mode === 1 && !reveal && !answer.value.trim()) {
       answer.focus();
       return;
     }
     const a = states[mode],
       q = current;
-    const ok = !reveal && (mode===2?sounding(q.v)===sounding(option.v):matches(mode ? answer.value : button.textContent, q));
+    const ok =
+      !reveal &&
+      (mode === 2
+        ? sounding(q.v) === sounding(option.v)
+        : matches(mode ? answer.value : button.textContent, q));
     const ms = elapsed + performance.now() - start;
     const practice = !mode && assisted && !reveal;
     const retry = !first;
@@ -415,13 +469,13 @@ export function memory(diagram, buttons, major, minor) {
     }
     first = false;
     stats();
-    if (mode!==1 && !ok && !reveal) {
+    if (mode !== 1 && !ok && !reveal) {
       button.className = "incorrect";
       $("#feedback").textContent = "× 这个位置不对，直接选另一个。";
       return;
     }
     locked = true;
-    if (button && mode===0) {
+    if (button && mode === 0) {
       button.className = "correct";
       pending = true;
       timer = setTimeout(() => {
@@ -429,8 +483,16 @@ export function memory(diagram, buttons, major, minor) {
       }, 1600);
     }
     let why;
-    if(mode===2){
-      why=chordName(q)+" · 和弦音 "+types[q.type].slice(2).map(x=>tones(q.root,flats[q.root],q.type)[(q.root+x)%12]).join(" · ")+"。"+$("#reverse").explanation();
+    if (mode === 2) {
+      why =
+        chordName(q) +
+        " · 和弦音 " +
+        types[q.type]
+          .slice(2)
+          .map((x) => tones(q.root, flats[q.root], q.type)[(q.root + x) % 12])
+          .join(" · ") +
+        "。" +
+        $("#reverse").explanation();
     } else if (mode) {
       const n = [1, 3, 8, 10].includes(q.root)
           ? flats[q.root]
