@@ -1,0 +1,116 @@
+import {chromium} from "playwright";
+import assert from "node:assert/strict";
+import {lessonsEn} from "./lessons.en.js";
+import {pathsEn} from "./progressions.en.js";
+import {matches} from "./memory.js";
+import {fretLabel,strings} from "./music.js";
+const browser=await chromium.launch({channel:"chrome"});
+const errors=new Set();
+try{
+ const p=await browser.newPage();
+ p.on("pageerror",e=>errors.add(e.message));
+ p.setDefaultTimeout(5000);
+ await p.goto(process.env.PREVIEW_URL||"http://127.0.0.1:5187");
+ const click=s=>p.locator(s).click();
+ const lang=l=>click('[data-lang="'+l+'"]');
+ const tab=i=>p.locator("#tabs button").nth(i).click();
+ const check=async(label)=>{
+   const result=await p.evaluate(()=>{
+    const bad=[];
+    const test=t=>{if(/[\u3400-\u9fff]/.test(t))bad.push(t.trim().slice(0,90))};
+    for(const el of document.querySelectorAll("body *:not([data-lang])")){
+      for(const child of el.childNodes)if(child.nodeType===3)test(child.data);
+      for(const k of ["aria-label","placeholder"])test(el.getAttribute(k)||"");
+    }
+    if(document.documentElement.scrollWidth>innerWidth)bad.push("width "+innerWidth+" "+document.documentElement.scrollWidth+" "+[...document.querySelectorAll("body *")].filter(el=>el.getBoundingClientRect().right>innerWidth&&!el.closest("#board")).map(el=>el.id||el.tagName).slice(0,10));
+    return [...new Set(bad)];
+   });
+   for(const t of result)errors.add(t.startsWith("width")?label+" "+t:t);
+ };
+ await lang("en");
+ await p.reload();
+ assert.equal(await p.getAttribute("html","lang"),"en");
+ await check("home");
+ await click("#help");await check("help");await click("#close");
+ await click("#types button:last-child");
+ for(let i=0;i<21;i++){
+  await p.locator("#types button").nth(i).click();
+  await check("chords");
+ }
+ await p.locator("#grid [data-key]").first().click();
+ await lang("zh-CN");await lang("en");await click("#saved");await check("favorites");
+ assert.equal(await p.locator("dialog .card").count(),1);await click("#close");
+ for(const width of [1360,320,390]){
+  await p.setViewportSize({width,height:870});
+  await lang("zh-CN");assert.equal(await p.innerText("h1"),"吉他和弦指法库");
+  await lang("en");assert.equal(await p.innerText("h1"),"Guitar chord library");
+  const row=await p.locator(".languages button").evaluateAll(bs=>bs.map(b=>b.offsetTop));
+  assert.equal(row[0],row[1]);
+  await tab(0);await check("lookup");
+  await tab(1);await check("directory");
+  assert.equal(await p.locator("#chapters button").count(),30);
+  assert(await p.locator("#chapters button").evaluateAll(bs=>bs.every(b=>b.scrollWidth<=b.clientWidth&&b.scrollHeight<=b.clientHeight)));
+  for(const [i,row] of lessonsEn.entries()){
+    await p.locator("#chapters button").nth(i).click();
+    await click("#topic summary");
+    const t=await p.innerText("#topic");
+    for(const x of row)if(!t.includes(x))errors.add("lesson "+i+" "+x.slice(0,50));
+    await check("lesson "+i);
+    if(i===6)for(let j=0;j<8;j++){
+      await p.locator("#neck button").nth(j).click();await check("intervals");
+    }
+    if(i===9)for(const b of [0,1,2,3]){
+      await p.locator("#shift button").nth(b).click();await check("shift");
+    }
+  }
+  await click("#complete");
+  const meter=await p.innerText("#meter");await lang("zh-CN");assert.match(await p.innerText("#topic"),/第 30 课/);
+  await lang("en");assert.equal(await p.innerText("#meter"),meter);
+  await tab(2);
+  for(const [i,row] of pathsEn.entries()){
+   await p.locator("#paths button").nth(i).click();
+   const t=await p.innerText("#analysis");
+   for(const x of row.flatMap(x=>x.split("|")))if(!t.includes(x))errors.add("path "+i+" "+x.slice(0,50));
+   await check("path "+i);
+  }
+  await tab(3);
+  for(const input of ["1--3","0","5bad","1564 | 5属七 6m"]){
+   await p.fill("#practiceForm textarea",input);await click("#practiceForm [type=submit]");await check("chart");
+  }
+  await p.locator(".practicePart button").first().click();
+  await p.selectOption("#gripDialog select",{index:2});await check("dialog");await click("#dismiss");
+  const chart=await p.innerText("#practiceGrid");await lang("zh-CN");await lang("en");
+  assert.equal(await p.innerText("#practiceGrid"),chart);
+  assert.equal(await p.inputValue("#practiceForm textarea"),"1564 | 5属七 6m");
+  await tab(4);await click("#modes button:first-child");await check("board");
+  await click("#showDegrees");await check("hint");await click("#showDegrees");await click("#reveal");await check("note feedback");
+  await click("#modes button:nth-child(2)");await click("#reveal");await check("chord feedback");
+  await click("#modes button:last-child");
+  const prompt=await p.innerText("#prompt"), label=prompt.split(" ").at(-1);
+  const diagrams=p.locator("#reverse svg");
+  assert.equal(await diagrams.count(),4);
+  const aria=await diagrams.evaluateAll(els=>els.map(e=>e.getAttribute("aria-label")));
+  assert(aria.every(s=>s.startsWith("Name the chord")));
+  assert.doesNotMatch((await p.textContent("#reverse")).replaceAll("Fret",""),/[A-G]/);
+  await lang("zh-CN");
+  const cn=await diagrams.evaluateAll(els=>els.map(e=>e.getAttribute("aria-label")));
+  const valid=cn.map(text=>matches(label,{v:{notes:text.split(" ").slice(-6).map((s,i)=>{
+   const f=Array.from({length:16},(_,x)=>fretLabel(x)).indexOf(s);
+   return f<0?-1:(strings[i]+f)%12;
+  })}}));
+  assert.equal(valid.filter(Boolean).length,1);
+  const wrong=valid.indexOf(false), right=valid.indexOf(true);
+  await p.locator("#reverse button").nth(wrong).click();
+  const score=await p.innerText("#results");
+  await lang("en");assert.equal(await p.innerText("#prompt"),prompt);
+  assert.deepEqual(await diagrams.evaluateAll(els=>els.map(e=>e.getAttribute("aria-label"))),aria);
+  await p.locator("#reverse button").nth(right).click();await check("reverse feedback");
+  await lang("zh-CN");assert.equal(await p.innerText("#results"),score);
+  await click("#review");assert.equal(await p.locator("#reverse button").count(),4);
+  await lang("en");await click("#reveal");await click("#another");await check("reverse");
+  if(width===320)await p.locator("#memory").screenshot({path:".tools/reverse-en.png"});
+  await tab(0);
+  console.log(width,[...errors].slice(0,15));
+ }
+ assert.deepEqual([...errors],[]);
+}finally{await browser.close()}

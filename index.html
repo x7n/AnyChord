@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>AnyChord · 吉他和弦指法库</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <nav>
+        <strong
+          ><svg width="34" height="38" viewBox="0 0 34 38">
+            <path fill="#ed743f" d="M17 2Q38 2 32 16Q18 54 3 17Q-4 2 17 2" />
+            <path
+              stroke="white"
+              stroke-width="2"
+              stroke-linecap="round"
+              d="M11 12v6m6-10v17m6-13v6"
+            /></svg
+          >AnyChord</strong
+        ><div class="languages" hidden><button data-lang="zh-CN">中文</button><span aria-hidden="true">/</span><button data-lang="en" aria-label="English">EN</button></div><button id="help">读图指南</button><button id="saved">我的收藏</button>
+      </nav>
+    </header>
+    <main>
+      <div id="tabs" role="group" aria-label="功能"></div>
+      <div id="lookup">
+        <section id="hero">
+          <img src="/guitar.svg" alt="" />
+          <h1>吉他和弦指法库</h1>
+          <p>标准调弦　 E　A　D　G　B　E</p>
+          <div class="line">
+            <select id="key" aria-label="调性"></select>
+            <div id="degrees"></div>
+          </div>
+        </section>
+        <section id="controls">
+          <div class="row">
+            <b>根音</b>
+            <div id="roots"></div>
+            <button id="acc" aria-label="切换升降号"></button>
+          </div>
+          <div class="row">
+            <b>类型</b>
+            <div id="types"></div>
+          </div>
+        </section>
+        <section id="summary">
+          <h2></h2>
+          <span id="tones"></span><small></small>
+        </section>
+        <div id="filters">
+          <div id="views" role="group" aria-label="指法范围"></div>
+          <select id="sort" aria-label="指法排序">
+            <option>按难度排序</option>
+            <option>按品位排序</option>
+          </select>
+        </div>
+        <div id="levels" role="group" aria-label="难度"></div>
+        <div id="grid"></div>
+      </div>
+      <div id="lesson" class="study" hidden>
+        <h1>乐理课堂</h1>
+        <label id="meter" for="bar"></label> <progress id="bar"></progress>
+        <button id="resume"></button>
+        <h2 id="directory">全部课程</h2>
+        <div id="stages" role="group" aria-label="定位到阶段"></div>
+        <div id="chapters"></div>
+        <section id="topic" tabindex="-1" aria-label="课程正文"></section>
+      </div>
+      <div id="progress" class="study" hidden>
+        <h1>和弦走向</h1>
+        <p>
+          数字 1 到 7 参照同主音大调。单独数字表示大三和弦，m 表示小三，dim
+          表示减，♭ 表示将相应音级降低半音。5(7) 是 5 级属七，1maj7 是 1
+          级大七，2m7 是 2 级小七，2m7♭5 是 2
+          级半减七。功能解释是一种听法，实际重心取决于上下文。
+        </p>
+        <div class="split">
+          <div id="paths"></div>
+          <section id="detail">
+            <div class="tools">
+              <button id="backList">↑ 走向列表</button>
+              <select id="progressKey" aria-label="走向调性"></select>
+            </div>
+            <div id="analysis"></div>
+          </section>
+        </div>
+      </div>
+      <div id="practice" class="study" hidden>
+        <h1>级数谱练习</h1>
+        <section>
+          <form id="practiceForm">
+            <label
+              >调性
+              <select name="tonality"></select
+            ></label>
+            <label
+              >我的级数
+              <textarea
+                name="numbers"
+                maxlength="12000"
+                placeholder="输入自己的级数，用 | 分组"
+              ></textarea>
+            </label>
+            <p>
+              这里的裸数字与走向页的标法不同。单个数字按所选大调或自然小调的顺阶三和弦换算。小调的
+              1
+              就是小主和弦。空格或短横分隔，竖线分组，换行另起一行。纯数字逐位拆开，57
+              表示 5 和 7 两项。
+            </p>
+            <details>
+              <summary>指定和弦性质</summary>
+              <p>
+                性质紧跟一个级数，如
+                6m、5属七、5(7)、1maj7、2m7、2m7b5、4sus4、1add9。用大、小、减、增覆盖默认三和弦。5属七保留五级根音，改用属七结构。带性质的项目请单独分隔。
+              </p>
+            </details>
+            <div class="actions">
+              <button type="submit">预览</button
+              ><button type="button" id="restore" disabled>还原指型</button>
+            </div>
+          </form>
+          <p>
+            重新预览或换调时，按当前和弦重新选难度较低的代表指型，同难度优先低把位。点小图放大、单独换按法。只换算级数，不指定时值。一次最多
+            2048 项。
+          </p>
+          <div id="practiceStatus" role="status"></div>
+        </section>
+        <div id="practiceGrid"></div>
+      </div>
+      <div id="memory" hidden class="study">
+        <h1>记忆练习</h1>
+        <div id="modes" class="actions"></div>
+        <section>
+          <div id="results"></div>
+          <h2 id="prompt"></h2>
+          <p id="rules"></p>
+          <div id="boardArea">
+            <div class="boardTools">
+              <label
+                >调性
+                <select id="noteKey"></select
+              ></label>
+              <div>
+                <label
+                  >从
+                  <select id="low"></select
+                ></label>
+                <label
+                  >到
+                  <select id="high"></select
+                ></label>
+              </div>
+              <button id="flipStrings" aria-pressed="false">↕ 翻转弦序</button>
+              <button id="showDegrees" aria-pressed="false">
+                显示全部音阶
+              </button>
+            </div>
+            <div id="hintStatus" role="status"></div>
+            <div id="boardScroll"><div id="board"></div></div>
+            <div id="answerMode"></div>
+            <div id="pad" aria-label="点按作答"></div>
+            <div class="muted">
+              只计首答。点错可直接改选，答对后自动换题。显示全部音阶后本题作答不计分。
+            </div>
+          </div>
+          <div id="anonymous" hidden></div><div id="reverse" hidden></div>
+          <form id="guessForm" class="actions">
+            <input
+              id="guess"
+              autocomplete="off"
+              aria-label="我的答案"
+              maxlength="40"
+            /><button id="submitGuess">提交</button>
+          </form>
+          <p id="feedback" role="status"></p>
+          <div class="actions">
+            <button id="reveal">揭晓</button><button id="another">下一题</button
+            ><button id="review">错题复练</button>
+          </div>
+          <div class="muted">
+            揭晓计入错题，跳过不计分。各模式分开统计，刷新后清空本轮记录。
+          </div>
+        </section>
+      </div>
+    </main>
+    <dialog>
+      <button id="close" aria-label="关闭">×</button>
+      <article></article>
+    </dialog>
+    <script type="module" src="/app.js"></script>
+    <dialog id="gripDialog">
+      <button id="dismiss">关闭</button>
+      <h3></h3>
+      <select aria-label="选择按法"></select>
+      <div id="largeShape"></div>
+    </dialog>
+  </body>
+</html>

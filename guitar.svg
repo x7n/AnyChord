@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 590 208">
+<defs>
+<linearGradient id="wood" x2=".25" y2="1"><stop stop-color="#ffc780"/><stop offset=".55" stop-color="#e79750"/><stop offset="1" stop-color="#ae5428"/></linearGradient>
+<pattern id="grain" width="83" height="11" patternUnits="userSpaceOnUse"><path stroke="#884026" opacity=".16" fill="none" d="M0 1q36 2 83 0M0 5h83M0 7q50 -2 83 0"/></pattern>
+<path id="body" d="M-229 0C-229 -125 -145 -149 -73 -111C-5 -76 13 -120 67 -102C150 -75 150 75 67 102C13 120 -5 76 -73 111C-145 149 -229 125 -229 0Z"/>
+<pattern id="frets" width="32" height="60" patternUnits="userSpaceOnUse"><path stroke="#d6b995" stroke-width="4" d="M0 0v60"/></pattern>
+</defs>
+<g fill="none" stroke="#d8d297" opacity=".23" transform="translate(335 180)">
+<circle r="192"/><circle r="213"/><circle r="234"/><circle r="255"/><circle r="276"/></g>
+<g transform="translate(342 149) rotate(-28)">
+<use href="#body" y="15" fill="#773923"/><use href="#body" fill="url(#wood)" stroke="#ffda96" stroke-width="5"/><use href="#body" fill="url(#grain)"/>
+<path d="M-58 43Q-10 78 51 33Q90 15 66 66Q5 100 -45 76Z" fill="#633121"/>
+<circle r="55" fill="#f5c27d" stroke="#673926" stroke-width="2"/><circle r="49" stroke="#784125" stroke-width="7" fill="#281e1a"/><circle r="49" fill="none" stroke="#ffcd80" stroke-width="3" stroke-dasharray="2 3"/>
+<rect x="55" y="-26" width="400" height="52" fill="#382923" stroke="#eebe85" stroke-width="3"/><rect x="55" y="-25" width="400" height="50" fill="url(#frets)"/>
+<g fill="#edd9ba"><circle cx="112" r="4" cy="-9"/><circle cx="112" r="4" cy="9"/><circle cx="208" r="4"/><circle cx="272" r="4"/></g>
+<rect x="-131" y="-58" width="39" height="116" rx="7" fill="#422920"/><path stroke="#fff1c8" stroke-width="6" d="M-104 -29v58"/>
+<path stroke="#fff3cf" stroke-width="1.4" d="M-119 -19H455M-119 -11H455M-119 -4H455M-119 4H455M-119 11H455M-119 19H455"/>
+</g></svg>

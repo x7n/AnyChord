@@ -1,0 +1,16 @@
+{
+  "devDependencies": {
+    "playwright": "^1.66.1",
+    "vite": "^6.4.6"
+  },
+  "name": "anychord",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite --host 127.0.0.1 --port 5186 --strictPort",
+    "test": "node test.js",
+    "test:browser": "node browser.js",
+    "test:extended": "node verify.js",
+    "test:bilingual": "node bilingual.js"
+  }
+}
