@@ -1,6 +1,8 @@
 import { course, readCourse } from "./course.js";
 import { activities, historyRows } from "./activity.js";
 
+import { earModes, earHistory, earTitle, earTraining } from "./ear.js";
+
 const $ = (s) => document.querySelector(s);
 const pages = {
   reading: ["识谱课堂", "M3 6h18M3 10h18M3 14h18M3 18h18"],
@@ -33,7 +35,13 @@ const pages = {
     "M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z",
   ],
 };
+for (const id of earModes)
+  pages[id] = [
+    earTitle(id),
+    "M3 15v-4a9 9 0 0 1 18 0v4M3 12h4v8H5a2 2 0 0 1-2-2zM21 12h-4v8h2a2 2 0 0 0 2-2z",
+  ];
 const panels = {
+  ...Object.fromEntries(earModes.map((id) => [id, "listening"])),
   reading: "reading",
   rhythm: "rhythm",
   strum: "strum",
@@ -58,21 +66,23 @@ const labels = {
   play: "级数谱练习",
 };
 const group = (id) =>
-  id === "reading"
-    ? "learn"
-    : ["lab", "progress"].includes(id)
-      ? "chords"
-      : [
-            "shape",
-            "name",
-            "changes",
-            "metro",
-            "rhythm",
-            "strum",
-            "picking",
-          ].includes(id)
-        ? "notes"
-        : id;
+  earModes.includes(id)
+    ? "ear"
+    : id === "reading"
+      ? "learn"
+      : ["lab", "progress"].includes(id)
+        ? "chords"
+        : [
+              "shape",
+              "name",
+              "changes",
+              "metro",
+              "rhythm",
+              "strum",
+              "picking",
+            ].includes(id)
+          ? "notes"
+          : id;
 const icon = (id) =>
   '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' +
   pages[id][1] +
@@ -84,7 +94,11 @@ function button(id, primary = false) {
     '">' +
     icon(id) +
     "<span>" +
-    (primary ? pages[id][0] : labels[id] || pages[id][0]) +
+    (primary && id === "ear"
+      ? "听力"
+      : primary
+        ? pages[id][0]
+        : labels[id] || pages[id][0]) +
     "</span></button>"
   );
 }
@@ -104,7 +118,9 @@ function dashboard(id, favorites) {
     " / " +
     course.length +
     " →</span>";
-  const rows = historyRows();
+  const rows = historyRows()
+    .concat(earHistory())
+    .sort((a, b) => b.at - a.at);
   const list = current.querySelector(".activity");
   list.replaceChildren();
   if (!rows.length)
@@ -143,7 +159,9 @@ export function jump(target) {
   target.scrollIntoView({ block: "start" });
 }
 export function navigation(activate, favorites, lesson) {
-  $("#primary").innerHTML = ["home", "learn", "chords", "notes", "play"]
+  earTraining();
+  $("#earModes").innerHTML = earModes.map((id) => button(id)).join("");
+  $("#primary").innerHTML = ["home", "learn", "chords", "notes", "ear", "play"]
     .map((id) => button(id, true))
     .join("");
   $("#account").innerHTML = button("profile", true);
@@ -156,9 +174,10 @@ export function navigation(activate, favorites, lesson) {
     "lab",
     "changes",
     "metro",
+    "ear",
     "play",
   ]
-    .map((id) => button(id))
+    .map((id) => button(id, id === "ear"))
     .join("");
   $("#chordMenu").insertAdjacentHTML(
     "afterbegin",
@@ -195,7 +214,9 @@ export function navigation(activate, favorites, lesson) {
     }
     $("#returnPage").hidden = !history.state?.cross;
     activate(panels[id] === "memory", activities.indexOf(id));
-    $("#" + panels[id]).dispatchEvent(new Event("toolEnter"));
+    $("#" + panels[id]).dispatchEvent(
+      new CustomEvent("toolEnter", { detail: id }),
+    );
   }
   function positionPage(y) {
     queueMicrotask(() => {
@@ -245,9 +266,12 @@ export function navigation(activate, favorites, lesson) {
       jump($("#" + b.dataset.jump));
       return;
     }
-    const id = b.dataset.page === "notes" && b.closest("#primary") && group(current) === "notes"
-      ? current
-      : b.dataset.page;
+    const id =
+      ["notes", "ear"].includes(b.dataset.page) &&
+      b.closest("#primary") &&
+      group(current) === b.dataset.page
+        ? current
+        : b.dataset.page;
     const dashboardLink = !!b.closest("#home,#profile");
     go(id, dashboardLink);
     if (dashboardLink) focusTarget($("#" + panels[id]));

@@ -53,7 +53,7 @@ try {
     };
     await page.goto(previewUrl());
     assert(await page.isVisible("#home .empty"));
-    assert.equal(await page.locator("#primary button").count(), 5);
+    assert.equal(await page.locator("#primary button").count(), 6);
     assert.equal(
       await page
         .locator("#primary")

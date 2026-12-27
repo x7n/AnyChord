@@ -14,6 +14,7 @@
     "test:bilingual": "node bilingual.js",
     "test:phase-one": "node phase-one.js",
     "test:phase-two": "node phase-two.js",
-    "test:phase-three": "node phase-three.js"
+    "test:phase-three": "node phase-three.js",
+    "test:phase-four": "node phase-four.js"
   }
 }
