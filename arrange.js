@@ -474,12 +474,16 @@ export function arrange(diagram, stop, lab) {
       tab = n;
       render();
     }
+    function loadPair(picks, destination) {
+      pair = picks;
+      note = "";
+      show(destination);
+    }
     function next() {
       if (!data.done.includes(data.id)) data.done.push(data.id);
       if (data.id === 39) {
         storeProgress();
-        pair = active;
-        show(5);
+        loadPair(active, 5);
       } else go(data.id + 1);
     }
     host.onchange = (e) => {
@@ -578,17 +582,10 @@ export function arrange(diagram, stop, lab) {
         return;
       }
       if (act === "complete") return next();
-      if (act === "edit") {
-        pair = active;
-        return show(4);
-      }
+      if (act === "edit") return loadPair(active, 4);
       if (act.startsWith("extra")) {
         const row = studies(t)[0][i];
-        pair = [
-          [0, row[0], 0],
-          [0, row[1], 0],
-        ];
-        return show(2);
+        return loadPair(lessonPair(row), 2);
       }
       if (act === "save") {
         storage.setItem(
@@ -616,9 +613,7 @@ export function arrange(diagram, stop, lab) {
         return show(4);
       }
       if (act.startsWith("compare")) {
-        pair[1] = list[i].pair[1];
-        note = "";
-        show(4);
+        loadPair([pair[0], list[i].pair[1]], 4);
         panel.querySelector("[role=status]").textContent =
           t("已导入收藏的 B，沿用当前情境：", "Imported saved B into the current context · ") +
           grip(pair[1]).chord;
@@ -647,8 +642,8 @@ export function arrange(diagram, stop, lab) {
         const [r, type, index] = pair[0];
         pair[1] = [r, type, (index + 1) % choices(r, type).length];
       }
-      if (act === "import") pair = lab();
-      if (act === "style") pair = lessonPair(lessons[23 + ctx[1]]);
+      if (act === "import") return loadPair(lab(), tab);
+      if (act === "style") return loadPair(lessonPair(lessons[23 + ctx[1]]), tab);
       if (act === "suggest") {
         const quality = ["6", "add9", "maj7", "major", "5", "sus4"][ctx[0]];
         const r = pair[0][0];

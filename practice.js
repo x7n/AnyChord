@@ -153,6 +153,7 @@ export function practice(diagram) {
     }
     reset.disabled = !groups.length;
   }
+  render();
   function invalidate() {
     groups = [];
     render();
