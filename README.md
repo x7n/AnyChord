@@ -36,9 +36,9 @@ The recent activity list shows the last local date for each mode, ordered by rec
 
 In **Learn → Reading music**, select a TAB number to highlight the same string and fret on the neck. Compare numbered notes with chord degrees, review durations and playing symbols, then try four self-checks. Answers stay on the page for correction.
 
-Under **Practice**, choose **Rhythm** for accents, syncopation or dotted values. **Strumming** includes downstrokes, upstrokes, silent swings, muted hits and cuts. **Fingerpicking** pairs each right-hand finger with a string number. Choose 40–160 BPM before starting. Four clicks count you in. Follow the highlighted eighth notes for two bars. Tap the orange actions on the pad or use Space or Enter with the pad focused.
+Under **Practice**, choose **Rhythm** for accents, syncopation or dotted values. **Strumming** includes downstrokes, upstrokes, silent swings, muted hits and cuts. **Fingerpicking** pairs each right-hand finger with a string number. Choose 40–160 BPM before starting. Four clicks count you in. Follow the highlighted eighth notes for two bars. Press **Tap here** for each orange action, including cuts. With the pad focused, you can also press Space or Enter. Skip dashes and parenthesized swings.
 
-The click is the only sound in these drills. Tap hits count once per target within 23% of a beat, capped at 140 ms on either side. Within 35 ms counts as on time. Extra taps appear separately. Device latency can affect results. Playing along on a guitar is ungraded. These temporary results do not change saved quiz history.
+The click is the only sound in these drills. Tap hits count once per target within 23% of a beat, capped at 140 ms on either side. Timing feedback shows the latest hit’s offset in milliseconds. Offsets within 35 ms count as on time. Other hits show **Early** or **Late**. Extra taps appear separately. Device latency can affect results. Playing along on a guitar is ungraded. These temporary results do not change saved quiz history.
 
 ## Find and save a chord
 
@@ -103,7 +103,7 @@ Select a small diagram to enlarge it and change only that occurrence. Repeated c
 | Quiz | How it works |
 | --- | --- |
 | Fretboard notes | Find the highlighted note with the three-row pad. Switch between note names and scale degrees. Select a position manually or narrow the random fret range. |
-| Name the chord | Type a chord name for an unlabeled shape. Enharmonic spellings and equivalent pitch sets are accepted, such as C6 and Am7. A slash bass must match the lowest pitch. |
+| Name the chord | Type a chord name for an unlabeled shape. Enharmonic spellings and equivalent pitch sets are accepted, such as C6 and Am7. A slash bass must match the lowest pitch. Submitting or revealing the answer ends the question and shows the labeled diagram. |
 | Find the shape | Choose one of four anonymous diagrams for the named chord. After a miss, choose again. The answer compares the strings, frets and notes that differ. Use Next to continue. |
 
 The fretboard covers all 150 positions from open through fret 24. String 1 starts at the top. **Flip strings** reverses the rows without changing the question. Scroll horizontally on narrow screens. Fret spacing is adapted for touch.
@@ -144,7 +144,7 @@ npm run test:phase-two
 npm run test:phase-three
 ```
 
-Run `SCREENSHOTS=1 npm run test:browser` to capture the tested viewports, high-fret diagram grid and progression views. Any nonempty value enables capture. Images always go to the ignored `.tools/screenshots/` directory and replace earlier captures with the same names. Layout checks run with or without captures.
+To save local screenshots of the chord lookup, high-fret diagrams and progressions, run `SCREENSHOTS=1 npm run test:browser`. The suite writes PNGs to `.tools/screenshots/`, which Git ignores. Leave `SCREENSHOTS` unset to skip capture.
 
 - `studio.js` and `sound.js` implement comparisons, changes and Web Audio. The phase-two suite checks oscillator pitches, beat scheduling, playback cleanup, shape comparisons and time logs.
 - `navigation.js` manages navigation, Home and Profile. `activity.js` stores local practice summaries. The phase-one suite checks navigation, existing storage, language switching, touch access, linked pages and refresh behavior.
