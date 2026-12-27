@@ -107,13 +107,14 @@ function trainer(panel, choices) {
 <p>预备四拍，再练两小节。点按橙色标记的动作（含切音），或跟随提示自行弹奏。只计点按时间，不检测弹奏。</p>
 <label for="${panel.id}-tempo">BPM <output>80</output><input id="${panel.id}-tempo" type="range" min="40" max="160" value="80"></label>
 <div class="runRow"><button>开始跟拍</button><button disabled>跟拍点按</button></div>
-<div class="drill"><div class="count"></div><div role="status"></div>
+<div class="drill"><div><span class="count"></span><span class="terminal" aria-live="polite" aria-atomic="true"></span></div><div role="status"></div>
 <span>点按命中</span> <b></b> · <span>多余点按</span> <b></b></div></section>`;
   const find = (s) => panel.querySelector(s);
   const variants = panel.querySelectorAll(".variants button");
   const grid = find(".pattern"),
     bpm = find("input"),
     count = find(".count"),
+    terminal = find(".terminal"),
     feedback = find("[role=status]");
   const [score, extra] = panel.querySelectorAll(".drill b");
   const [toggle, pad] = panel.querySelectorAll(".runRow button");
@@ -138,7 +139,7 @@ function trainer(panel, choices) {
     pad.removeAttribute("aria-disabled");
     hit = extras = 0;
     total = targets(actions, 1).length;
-    feedback.textContent = count.textContent = "";
+    feedback.textContent = count.textContent = terminal.textContent = "";
     update();
   }
   function choose(i) {
@@ -174,7 +175,8 @@ function trainer(panel, choices) {
     silence();
     state(false);
     grid.querySelector(".now")?.classList.remove("now");
-    count.textContent = message;
+    count.textContent = "";
+    terminal.textContent = message;
     if (!message) feedback.textContent = "";
   }
   function reportMisses(elapsed) {

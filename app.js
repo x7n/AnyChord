@@ -147,6 +147,7 @@ $("#acc").onclick = () => {
 $("#key").onchange = keyChange;
 $("#sort").onchange = render;
 function diagram(v, r, n, t, mode = "normal", id) {
+  const rootColor = "#b74615";
   const compact = mode === "compact",
     quiz = mode === "quiz";
   const { f, notes, bar, fingers } = v,
@@ -204,7 +205,7 @@ function diagram(v, r, n, t, mode = "normal", id) {
         x(i),
         181,
         map[notes[i]],
-        notes[i] === r ? "#d65924" : "#41534c",
+        notes[i] === r ? rootColor : "#41534c",
         13,
       );
   });
@@ -225,7 +226,7 @@ function diagram(v, r, n, t, mode = "normal", id) {
         '" cy="' +
         y(a) +
         '" r="12" fill="' +
-        (!quiz && notes[i] === r ? "#e76a35" : "#245d50") +
+        (!quiz && notes[i] === r ? rootColor : "#245d50") +
         '"/>' +
         txt(
           x(i),

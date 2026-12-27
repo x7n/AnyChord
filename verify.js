@@ -3,6 +3,16 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { course } from "./course.js";
 import { paths } from "./harmony.js";
+function checkContrast(foreground, background) {
+  const luminance = (color) => color.match(/\d+/g).slice(0, 3).reduce((sum, channel, i) => {
+    const v = channel / 255;
+    return sum + [0.2126, 0.7152, 0.0722][i] *
+      (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  }, 0);
+  const [dark, light] = [foreground, background].map(luminance).sort((a, b) => a - b);
+  assert((light + 0.05) / (dark + 0.05) >= 4.5, `WCAG AA small text: ${foreground} on ${background}`);
+}
+
 const browser = await chromium.launch({ channel: "chrome" });
 try {
   const p = await browser.newPage();
@@ -196,6 +206,16 @@ try {
         .locator("#pad button")
         .filter({ hasText: new RegExp("^" + label + "$") });
     const tap = async (label) => keycap(label).click();
+    const checkPad = async (state) => {
+      const [text, mark, background] = await p.locator("#pad ." + state).first().evaluate((button) => [
+        getComputedStyle(button).color,
+        getComputedStyle(button, "::after").color,
+        getComputedStyle(button).backgroundColor,
+      ]);
+      checkContrast(text, background);
+      checkContrast(mark, background);
+      return background;
+    };
     const metric = async () =>
       (await p.innerText("#results"))
         .match(/正确 (\d+) \/ (\d+)/)
@@ -256,13 +276,16 @@ try {
     assert.deepEqual(await metric(), [good, total]);
     await click("#another");
     await click('[aria-label="一弦二十四品"]');
+    const natural = await keycap("C").evaluate((b) => getComputedStyle(b).backgroundColor);
     await tap("C");
     await tap("D");
+    assert.notEqual(await checkPad("incorrect"), natural);
     assert.equal(await p.locator("#pad .incorrect").count(), 2);
     assert.equal(await prompt(), same);
     assert.doesNotMatch(await p.innerText("#feedback"), /八度|E|正确/);
     assert.deepEqual(await metric(), [good, total + 1]);
     await tap("E");
+    await checkPad("correct");
     await tap("C");
     assert.match(await p.innerText("#feedback"), /改对.*2 个八度/);
     assert.deepEqual(await metric(), [good, total + 1]);
@@ -274,6 +297,7 @@ try {
     assert.equal(await prompt(), same);
     await click("#answerMode button:last-child");
     await tap("2");
+    await checkPad("correct");
     assert.match(await p.innerText("#feedback"), /正确.*2 个八度/);
     assert(await p.isDisabled("#review"));
     await p.selectOption("#noteKey", { index: 0 });
@@ -309,8 +333,20 @@ try {
       /^猜和弦/,
     );
     assert.doesNotMatch(await p.textContent("#anonymous"), /[A-G]/);
-    assert.equal(await p.locator('#anonymous [fill="#e76a35"]').count(), 0);
+    const fingerColors = () => p.locator("#anonymous circle").evaluateAll(
+      (dots) => dots.map((dot) => getComputedStyle(dot).fill),
+    );
+    const hidden = await fingerColors();
+    assert.equal(hidden.length, 3);
+    assert.equal(new Set(hidden).size, 1);
     await click("#reveal");
+    const [root, third, octave] = await fingerColors();
+    assert.notEqual(root, hidden[0]);
+    assert.equal(third, hidden[1]);
+    assert.equal(octave, root);
+    checkContrast("rgb(255, 255, 255)", root);
+    const rootNote = p.locator("#anonymous").getByText("C", { exact: true });
+    checkContrast(await rootNote.first().evaluate((note) => getComputedStyle(note).fill), "rgb(255, 255, 255)");
     assert.match(await p.innerText("#feedback"), /半音/);
     const solved = (await p.innerText("#feedback"))
       .split("　")[1]

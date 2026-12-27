@@ -119,6 +119,8 @@ try {
     await timing.evaluate(() => { window.clicks = []; });
     await panel.locator(".runRow button:first-child").click();
     await timing.waitForFunction(() => window.clicks.length === 12);
+    assert.equal(await panel.locator(".terminal[aria-live=polite]").innerText(), "");
+    assert.equal(await panel.locator(".count").evaluate((el) => !!el.closest("[aria-live], [role=status]")), false);
     const tapPad = panel.locator(".runRow button:last-child");
     await offset(0);
     await tapPad.evaluate((button) => {
@@ -140,6 +142,8 @@ try {
     assert.match(await panel.locator("[role=status]").innerText(), /合拍/);
     await offset(3.01);
     await panel.locator("input:enabled").waitFor();
+    assert.equal(await panel.locator(".terminal").innerText(), "练习结束");
+    assert.equal(await panel.locator(".count").innerText(), "");
     assert.equal(await panel.locator("[role=status]").innerText(), "漏拍");
     await tapPad.evaluate((button, { input, last }) => {
       const event = input === "pointerdown"
@@ -194,6 +198,23 @@ try {
     }
   }
   await timing.close();
+  const silent = await browser.newPage();
+  await silent.addInitScript(() => { window.AudioContext = undefined; });
+  await silent.goto(previewUrl("rhythm"));
+  for (const id of ["rhythm", "strum", "picking"]) {
+    await silent.click("#modes [data-page=" + id + "]");
+    const panel = silent.locator("#" + id);
+    const terminal = panel.locator(".terminal[aria-live=polite]");
+    for (const lang of ["zh-CN", "en"]) {
+      await silent.click(`header [data-lang="${lang}"]`);
+      await panel.locator(".runRow button:first-child").press("Enter");
+      assert.equal(await terminal.innerText(), lang === "en" ? "Audio unavailable" : "声音不可用");
+      assert.equal(await panel.locator(".count").innerText(), "");
+      await panel.locator("input").press("ArrowRight");
+      assert.equal(await terminal.innerText(), "");
+    }
+  }
+  await silent.close();
   console.log("Audio clock, tap feedback, exit and bilingual pattern layout OK");
   for (const width of [1360, 390, 320]) {
     const page = await browser.newPage({
@@ -276,7 +297,7 @@ try {
         if (id === "rhythm") {
           await page.waitForSelector(scope + "input:enabled");
           assert.equal(
-            await page.innerText(scope + ".count"),
+            await page.innerText(scope + ".terminal[aria-live=polite]"),
             en ? "Finished" : "练习结束",
           );
           assert.equal(await page.locator(scope + ".now").count(), 0);
