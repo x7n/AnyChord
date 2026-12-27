@@ -131,9 +131,11 @@ export function setupQuest() {
     saved = Promise.all([saved, persist(update)]).then(() => {});
   }
   let cleanup,
+    feedbackTimer,
     version = 0;
   function reset() {
     version++;
+    clearTimeout(feedbackTimer);
     cleanup?.();
     cleanup = null;
     silence();
@@ -200,7 +202,7 @@ export function setupQuest() {
     header(mode, level);
     root.insertAdjacentHTML(
       "beforeend",
-      `<h2>${size(mode)} ${t("个目标", "targets")}</h2><p>${t(...lessons[mode].slice(2))}</p><p>${t("独立首答得 10 XP，连击有奖励。可重试或揭晓跳过，最后一题自动结算。", "Earn 10 XP per unaided first hit plus streak bonuses. Retry or reveal and skip. Results appear after the final target.")}</p>`,
+      `<h2>${size(mode)} ${t("个目标", "targets")}</h2><p>${t(...lessons[mode].slice(2))}</p><p>${t("独立首答得 10 XP，连击有奖励。作答后自动继续并播放下一题。答错显示答案并加入复习，末题后停在结算页。", "Earn 10 XP per unaided first hit plus streak bonuses. Answers advance automatically with audio. Misses reveal the answer and enter Review. The last target ends the round.")}</p>`,
     );
     action(root, t("开始挑战", "Start"), () => run(mode, level)).focus();
   }
@@ -248,10 +250,30 @@ export function setupQuest() {
       });
       progress();
     }
-    async function resolve(label, clean, skipped) {
+    function feedback(ms, callback) {
+      mount.dataset.feedback = "true";
+      feedbackTimer = setTimeout(() => {
+        if (token !== version) return;
+        delete mount.dataset.feedback;
+        if (!settled) progress();
+        callback?.();
+      }, ms);
+    }
+    function resolve(label, clean, skipped, correct, next) {
       if (settled || token !== version) return;
+      const delay = correct ? 600 : 1350;
       results.push({ label, clean, skipped });
       progress();
+      const outcome = correct
+        ? t("正确", "Correct")
+        : skipped
+          ? t("已揭晓", "Revealed")
+          : t("已加入复习", "Added to review");
+      const upcoming =
+        results.length < total
+          ? t("自动继续", "Continuing")
+          : t("本轮结束", "Round complete");
+      stats.append(outcome + " · " + upcoming);
       if (results.length < total) {
         let collection = root.querySelector(".questLoot");
         if (!collection) {
@@ -263,6 +285,7 @@ export function setupQuest() {
         chip.textContent = (skipped ? "↷ " : "◆ ") + label;
         if (!clean) chip.className = "weak";
         collection.append(chip);
+        feedback(delay, next);
         return;
       }
       root.querySelector(".questLoot")?.remove();
@@ -282,6 +305,9 @@ export function setupQuest() {
             data.best[mode + level] || 0,
           );
         });
+      feedback(delay, () => showResults(score, hits));
+    }
+    async function showResults(score, hits) {
       const summary = document.createElement("h2");
       summary.textContent =
         (challenge ? stars(score) : t("复习完成", "Review complete")) +
@@ -351,7 +377,8 @@ export function setupQuest() {
         record,
         finish: map,
         resolve,
-        canAdvance: () => !settled && token === version,
+        locked: () => token !== version || !!mount.dataset.feedback,
+        collect: () => feedback(240),
         beginReview: progress,
         stop: silence,
         play: (notes, onPlayed) => {

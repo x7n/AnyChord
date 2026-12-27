@@ -1,6 +1,7 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { previewUrl } from "./preview-url.js";
+import { questions } from "./quest-harmony-model.js";
 import { lessons, stages } from "./quest-lessons.js";
 
 const browser = await chromium.launch({ channel: "chrome" });
@@ -25,7 +26,10 @@ try {
           "anychord-quests-v1",
           JSON.stringify({
             history: [],
-            best: { light2: 1, ...Object.fromEntries(stages.slice(0, -1).map((m) => [m + 1, 1])) },
+            best: {
+              light2: 1,
+              ...Object.fromEntries(stages.slice(0, -1).map((m) => [m + 1, 1])),
+            },
             xp: 0,
           }),
         );
@@ -35,6 +39,7 @@ try {
     await p.reload();
     const click = (s) => (width === 360 ? p.tap(s) : p.click(s));
     await p.evaluate(() => {
+      Math.random = () => 0;
       window.tones = [];
       const start = OscillatorNode.prototype.start;
       OscillatorNode.prototype.start = function (...args) {
@@ -42,18 +47,22 @@ try {
         return start.apply(this, args);
       };
     });
+    const ready = () => p.waitForSelector(".questMount:not([data-feedback])");
     const checkPlayback = async (mode, skip) => {
       const board = stages.indexOf(mode) < 5;
       const attr = board ? "data-action" : "data-qh";
-      const control = name => `[${attr}="${name}"]`;
-      const state = () => p.evaluate(() => [
-        localStorage.getItem("anychord-quests-v1"),
-        document.querySelector("#quest>h2").textContent,
-        document.querySelector(".questLoot").textContent,
-      ]);
+      const control = (name) => `[${attr}="${name}"]`;
+      const state = () =>
+        p.evaluate(() => [
+          localStorage.getItem("anychord-quests-v1"),
+          document.querySelector("#quest>h2").textContent,
+          document.querySelector(".questLoot").textContent,
+        ]);
       const settled = await state();
-      const listen = async selector => {
-        await p.evaluate(() => { window.tones = []; });
+      const listen = async (selector) => {
+        await p.evaluate(() => {
+          window.tones = [];
+        });
         await click(selector);
         await p.waitForFunction(() => window.tones.length > 0);
         return p.evaluate(() => window.tones.length);
@@ -72,7 +81,9 @@ try {
       await click(control("stop"));
       assert(await p.isHidden(control("next")));
       if (board)
-        await p.evaluate(() => document.querySelector("[data-action=next]")?.click());
+        await p.evaluate(() =>
+          document.querySelector("[data-action=next]")?.click(),
+        );
       assert(await p.isHidden(control("skip")));
       assert(await p.isHidden(control("hint")));
       assert.deepEqual(await state(), settled);
@@ -92,51 +103,113 @@ try {
         await p.waitForSelector(".questGrid");
       };
       await start();
+      await click(action("skip"));
       await map();
-      for (const skip of [false, true]) {
+      for (const outcome of ["wrong", "skip", "correct"]) {
+        const skip = outcome === "skip",
+          correct = outcome === "correct";
+        const before = await p.evaluate(
+          () =>
+            JSON.parse(localStorage.getItem("anychord-quests-v1")).history
+              .length,
+        );
+        let attempts = 0;
+        await p.evaluate(() => (tones.length = 0));
         await start();
         for (let n = 0; n < total; n++) {
+          await ready();
+          await p.waitForFunction(() => tones.length > 0);
           assert.equal(
             await p.locator(".questMeter progress").evaluate((e) => e.value),
             n,
           );
-          if (skip) await click(action("skip"));
-          else {
-            if (mode === "color") {
-              await click(action("play"));
-              await p.waitForSelector('[data-qh^="answer-"]:enabled');
+          assert.equal(await p.locator(action("next")).count(), 0);
+          if (skip) {
+            await click(action("skip"));
+            attempts++;
+          } else {
+            let selectors;
+            if (board) {
+              selectors = await p.evaluate(
+                ({ correct, mode }) => {
+                  const target = Math.round(
+                    69 + 12 * Math.log2(tones.at(-1) / 440),
+                  );
+                  return [...document.querySelectorAll(".qb-neck button")]
+                    .filter((c) => {
+                      const d =
+                        [0, 64, 59, 55, 50, 45, 40][c.dataset.string] +
+                        Number(c.dataset.fret) -
+                        target;
+                      return (
+                        correct ===
+                        (["octave", "interval"].includes(mode)
+                          ? d === 0
+                          : d % 12 === 0)
+                      );
+                    })
+                    .map(
+                      (c) =>
+                        `[data-string="${c.dataset.string}"][data-fret="${c.dataset.fret}"]`,
+                    );
+                },
+                { mode, correct },
+              );
+              if (!correct || mode !== "all") selectors = selectors.slice(0, 1);
+            } else {
+              const q = questions(mode, 1)[mode === "build" ? 0 : n % 2];
+              const goal =
+                mode === "build" ? q.notes.slice(-3)[n] : q.notes[q.index];
+              const value =
+                mode === "color"
+                  ? correct
+                    ? q.quality
+                    : q.quality === "major"
+                      ? "m"
+                      : "major"
+                  : goal.string +
+                    "-" +
+                    (correct ? goal.fret : (goal.fret + 1) % 5);
+              selectors = [action("answer-" + value)];
             }
-            await click(action("hint"));
-            await p.evaluate(
-              ({ board, mode }) => {
-                const cells = () => [
-                  ...document.querySelectorAll(
-                    board ? ".qb-neck button" : '[data-qh^="answer-"]:enabled',
-                  ),
-                ];
-                const right = (b) =>
-                  board
-                    ? b.dataset.state === "hint"
-                    : b.matches(".qh-right") || !!b.querySelector(".qh-right");
-                const wrong = () => cells().find((b) => !right(b));
-                if (!wrong()) throw Error(mode);
-                wrong().click();
-                wrong().click();
-                const targets = cells().filter(right);
-                if (!targets.length) throw Error("no match " + mode);
-                for (const cell of targets) {
-                  cell.click();
-                  if (mode !== "all") break;
-                }
-              },
-              { board, mode },
-            );
-            if (mode === "octave")
-              assert.equal(await p.locator(".pitch-link").count(), 1);
+            assert(selectors.length);
+            for (const selector of selectors) {
+              await ready();
+              await click(selector);
+              attempts++;
+              await p.evaluate(() =>
+                document
+                  .querySelector('.qb-neck button,[data-qh^="answer-"]')
+                  ?.click(),
+              );
+            }
+            if (!correct)
+              assert(
+                await p
+                  .locator(board ? "[data-state=hit]" : ".qh-right")
+                  .count(),
+              );
           }
-          if (n < total - 1) await click(action("next"));
+          assert(await p.locator(".questMount[data-feedback]").count());
+          await p.evaluate(() => (tones.length = 0));
         }
         await p.waitForSelector("#quest>h2[data-saved]");
+        const state = await p.evaluate(() =>
+          JSON.parse(localStorage.getItem("anychord-quests-v1")),
+        );
+        const events = state.history.slice(before);
+        assert.equal(events.length, attempts);
+        assert(events.every((e) => e.correct === correct));
+        if (!correct)
+          assert(
+            events.every((e) =>
+              state.pending.some(
+                (item) =>
+                  item.event.mode === mode && item.event.target === e.target,
+              ),
+            ),
+          );
+        assert.match(await p.innerText("#quest>h2"), correct ? /★★★/ : /☆☆☆/);
         assert.equal(await p.locator(".questLoot span").count(), total);
         await checkPlayback(mode, skip);
         assert(
@@ -157,32 +230,43 @@ try {
           }
         }
         await map();
-        if (mode === "transform")
-          assert(await p.isDisabled(".questGrid article:last-child button:nth-of-type(2)"));
+        if (mode === "transform" && !correct)
+          assert(
+            await p.isDisabled(
+              ".questGrid article:last-child button:nth-of-type(2)",
+            ),
+          );
       }
-      console.log(width, mode, "retry, completion, skip and exit passed");
+      console.log(width, mode, "automatic hits, misses, skip and exit passed");
     }
     for (const mode of ["light", "build"]) {
       await click(".questTools button:nth-child(3)");
-      const item = p.locator(".questMount [data-qh]").filter({
-        hasText: lessons[mode][lang === "en" ? 1 : 0],
-      }).first();
+      const item = p
+        .locator(".questMount [data-qh]")
+        .filter({
+          hasText: lessons[mode][lang === "en" ? 1 : 0],
+        })
+        .first();
       if (width === 360) await item.tap();
       else await item.click();
       const board = mode === "light";
       await click(board ? "[data-action=hint]" : "[data-qh=hint]");
-      await click(board ? '[data-state="hint"]' : 'button:has(.qh-right)');
+      await click(board ? '[data-state="hint"]' : "button:has(.qh-right)");
       await p.waitForSelector("#quest>h2[data-saved]");
       await checkPlayback(mode, false);
       await click("#quest>.earBar button");
     }
-    await p.evaluate(() => { Math.random = () => 0; });
+    await p.evaluate(() => {
+      Math.random = () => 0;
+    });
     for (const [mode, string, fret] of [
       ["octave", 4, 2],
       ["interval", 6, 4],
       ["all", 4, 2],
     ]) {
-      await click(`.questGrid article:nth-child(${stages.indexOf(mode) + 1}) button`);
+      await click(
+        `.questGrid article:nth-child(${stages.indexOf(mode) + 1}) button`,
+      );
       await click("#quest>button");
       const checkLink = async () => {
         const endpoints = await p.evaluate(() => {
@@ -190,49 +274,92 @@ try {
           const path = document.querySelector(".pitch-link path");
           const matrix = path.getScreenCTM();
           return [0, path.getTotalLength()].map((distance) => {
-            const point = path.getPointAtLength(distance).matrixTransform(matrix);
-            const slot = [...document.querySelectorAll(".qb-neck .slot")].find((cell) => {
-              const rect = cell.getBoundingClientRect();
-              return rect.left < point.x && point.x < rect.right &&
-                rect.top < point.y && point.y < rect.bottom;
-            });
+            const point = path
+              .getPointAtLength(distance)
+              .matrixTransform(matrix);
+            const slot = [...document.querySelectorAll(".qb-neck .slot")].find(
+              (cell) => {
+                const rect = cell.getBoundingClientRect();
+                return (
+                  rect.left < point.x &&
+                  point.x < rect.right &&
+                  rect.top < point.y &&
+                  point.y < rect.bottom
+                );
+              },
+            );
             return slot && [+slot.dataset.course, +slot.dataset.position];
           });
         });
-        assert.deepEqual(endpoints, [[6, 0], [string, fret]], mode);
+        assert.deepEqual(
+          endpoints,
+          [
+            [6, 0],
+            [string, fret],
+          ],
+          mode,
+        );
       };
-      if (mode === "all") await click('[data-string="6"][data-fret="0"]');
+      if (mode === "all") {
+        await click('[data-string="6"][data-fret="0"]');
+        await ready();
+      }
       await click('[data-string="6"][data-fret="1"]');
-      await click("[data-action=skip]");
       await checkLink();
       await click("[data-action=flip]");
       await checkLink();
-      await p.setViewportSize({ width: width === 360 ? 620 : 480, height: 800 });
-      await p.evaluate(() => new Promise(resolve =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+      await p.setViewportSize({
+        width: width === 360 ? 620 : 480,
+        height: 800,
+      });
+      await p.evaluate(
+        () =>
+          new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          ),
+      );
       await checkLink();
       await p.setViewportSize({ width, height: 800 });
       assert.equal(await p.getAttribute(".qb-last", "data-fret"), "1");
       if (mode !== "all") {
-        await click("[data-action=next]");
+        await ready();
         await click("[data-action=skip]");
         await checkLink();
         assert(await p.isHidden("[data-action=compare]"));
       }
       await click("#quest>.earBar button");
     }
+    await p.waitForTimeout(1500);
+    assert.equal(await p.locator(".questGrid").count(), 1);
+    // Switching language during feedback must cancel the scheduled sound and transition.
+    await click(".questGrid article:first-child button");
+    await click("#quest>button");
+    await click("[data-action=skip]");
+    await click('[data-lang="' + (lang === "en" ? "zh-CN" : "en") + '"]');
+    await p.evaluate(() => (tones.length = 0));
+    await p.waitForTimeout(1500);
+    assert.equal(await p.evaluate(() => tones.length), 0);
+    assert.equal(await p.locator(".questGrid").count(), 1);
+    await click('[data-lang="' + lang + '"]');
     for (const level of [2, 3]) {
-      await click(`.questGrid article:first-child button:nth-of-type(${level})`);
+      await click(
+        `.questGrid article:first-child button:nth-of-type(${level})`,
+      );
       await click("#quest>button");
       for (let n = 0; n < 3; n++) {
-        if (n) await click("[data-action=next]");
+        if (n) await ready();
         await click("[data-action=skip]");
       }
       await p.waitForSelector("#quest>h2[data-saved]");
       await click("#quest>.questTools button:first-child");
-      const expected = level === 2
-        ? (lang === "en" ? "Light up notes 3" : "点亮音名 3")
-        : (lang === "en" ? "Find every match 1" : "找齐同名音 1");
+      const expected =
+        level === 2
+          ? lang === "en"
+            ? "Light up notes 3"
+            : "点亮音名 3"
+          : lang === "en"
+            ? "Find every match 1"
+            : "找齐同名音 1";
       assert.equal(await p.innerText("#quest h1"), expected);
       await click("#quest>.earBar button");
     }
@@ -240,7 +367,7 @@ try {
     await click("#quest>button");
     await click('[data-string="6"][data-fret="0"]');
     for (let n = 0; n < 2; n++) {
-      await click("[data-action=next]");
+      await ready();
       await click("[data-action=skip]");
     }
     await p.waitForSelector("#quest>h2[data-saved]");

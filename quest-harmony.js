@@ -36,7 +36,6 @@ function drill(el, ctx, t) {
   const pool = questions(mode, level);
   const qualityName = (q) => t(types[q][0], english(types[q][0]));
   let flipped = false,
-    attempted,
     skipped,
     assembly = [],
     q,
@@ -64,12 +63,23 @@ function drill(el, ctx, t) {
       el.querySelector("button").onclick = ctx.finish;
       return;
     }
-    skipped = attempted = hint = false;
+    skipped = hint = false;
     answer = null;
     heard = false;
     start = color ? null : performance.now();
     render();
     el.scrollIntoView({ block: "center" });
+    playTarget();
+  }
+  function playTarget() {
+    const current = q;
+    ctx.play(color ? chord(q.quality) : q.notes.map((n) => n.midi), () => {
+      if (q !== current || heard || !el.onclick || skipped || answer !== null)
+        return;
+      heard = true;
+      if (color) start = performance.now();
+      render();
+    });
   }
   const chord = (quality) =>
     types[quality].slice(2).map((step) => rootMidi(q.root) + step);
@@ -78,7 +88,7 @@ function drill(el, ctx, t) {
     const goal = notes[index],
       name = chordLabel(root, quality);
     const key = color ? quality : goal.string + "-" + goal.fret;
-    const done = skipped || answer === key;
+    const done = skipped || answer !== null;
     const state = (value) =>
       (done || hint) && value === key
         ? "qh-right"
@@ -99,8 +109,8 @@ function drill(el, ctx, t) {
           );
     const instruction = color
       ? t(
-          "先听目标，再选择和弦类型。可用同根音和弦作对比。",
-          "Listen first, then choose a quality. Compare chords on the same root.",
+          "听完自动播放的目标后选择和弦类型。可用同根音和弦作对比。",
+          "Listen to the automatic playback, then choose a quality. Compare chords on the same root.",
         )
       : build
         ? t(
@@ -128,7 +138,7 @@ function drill(el, ctx, t) {
     const visibleNotes = color
       ? []
       : build
-        ? notes.filter((n, i) => n === goal ? done : retry || i < index)
+        ? notes.filter((n, i) => (n === goal ? done : retry || i < index))
         : done
           ? notes
           : before;
@@ -149,7 +159,9 @@ function drill(el, ctx, t) {
           5,
           t,
           (s, f, label) => {
-            const current = visibleNotes.find((n) => n.string === s && n.fret === f);
+            const current = visibleNotes.find(
+              (n) => n.string === s && n.fret === f,
+            );
             const muted = !notes.some((n) => n.string === s);
             const value = s + "-" + f;
             const mark =
@@ -193,18 +205,16 @@ function drill(el, ctx, t) {
             .map((n) =>
               button("note-" + n.midi, `${n.string} · ${n.note} (${n.degree})`),
             )
-            .join("") +
-            (ctx.canAdvance() ? button("next", t("下一题", "Next"), "qh-primary") : ""),
+            .join(""),
         )
-      : answer
-        ? `<p class="qh-feedback">${t("再试一次，比较目标音。", "Try again. Compare with the target.")}</p>`
-        : "";
+      : "";
     const scroll = el.querySelector(".qh-scroll")?.scrollLeft || 0;
     el.innerHTML = `<h3>${title}</h3><p>${instruction}</p>${row(controls)}<div role="status">${hint && !done ? `<p>${clue}</p>` : ""}${feedback}</div>${choices}${color ? `<h4>${t("对比试听", "Compare by ear")}</h4>` + row(options.map((o) => button("compare-" + o, "▶ " + chordLabel(root, o) + " · " + qualityName(o) + (done || hint ? " · " + formula(o) : ""))).join("")) : ""}`;
     if (scroll) el.querySelector(".qh-scroll").scrollLeft = scroll;
     el.onclick = (e) => {
       const action = e.target.closest("button")?.dataset.qh;
-      if (!action) return;
+      if (!action || (ctx.locked() && !["stop", "flip"].includes(action)))
+        return;
       const value = action.slice(action.indexOf("-") + 1);
       if (action === "flip") {
         flipped = !flipped;
@@ -216,25 +226,13 @@ function drill(el, ctx, t) {
         ctx.stop();
         ctx.finish();
       }
-      if (action === "play") {
-        const current = q;
-        ctx.play(color ? chord(quality) : notes.map((n) => n.midi), () => {
-          if (q !== current || heard || !el.onclick) return;
-          heard = true;
-          if (color) start = performance.now();
-          render();
-        });
-      }
+      if (action === "play") playTarget();
       if (action === "before") ctx.play(before.map((n) => n.midi));
       if (action.startsWith("compare-")) ctx.play(chord(value));
       if (action.startsWith("note-")) ctx.play([Number(value)]);
       if (action === "hint") {
         hint = true;
         render();
-      }
-      if (action === "next" && done && ctx.canAdvance()) {
-        ctx.stop();
-        next();
       }
       if (
         !done &&
@@ -246,40 +244,37 @@ function drill(el, ctx, t) {
           color || skipped ? [null, null] : value.split("-").map(Number);
         if (!skipped) answer = value;
         const correct = answer === key;
-        if (!attempted)
-          ctx.record({
-            mode,
-            level,
-            target: q.target,
-            string,
-            fret,
-            correct,
-            hinted: hint || skipped,
-            ms: start === null ? 0 : Math.round(performance.now() - start),
-            at: Date.now(),
-          });
-        if (correct || skipped) {
-          ctx.resolve(
-            color
-              ? name
-              : name +
-                  " · " +
-                  goal.string +
-                  "/" +
-                  goal.fret +
-                  " · " +
-                  goal.note,
-            correct && !attempted && !hint,
-            skipped,
-          );
-        }
+        ctx.record({
+          mode,
+          level,
+          target: q.target,
+          string,
+          fret,
+          correct,
+          hinted: hint || skipped,
+          ms: start === null ? 0 : Math.round(performance.now() - start),
+          at: Date.now(),
+        });
+        ctx.resolve(
+          color
+            ? name
+            : name + " · " + goal.string + "/" + goal.fret + " · " + goal.note,
+          correct && !hint,
+          skipped,
+          correct,
+          next,
+        );
         render();
         if (string) {
           pluck(el, string);
           ctx.play([strings[6 - string] + fret]);
         } else if (skipped)
           ctx.play(color ? chord(quality) : notes.map((n) => n.midi));
-        attempted = true;
+        if (!correct && !color)
+          el.querySelector(".qh-right")?.scrollIntoView({
+            block: "nearest",
+            inline: "center",
+          });
       }
     };
   }

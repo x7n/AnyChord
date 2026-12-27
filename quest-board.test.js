@@ -65,14 +65,10 @@ try {
               check(log.events.length===1 && !retry.correct && !retry.hinted,"first answer");
               action("flip");
               check(cells()[0].dataset.string==="6","flip");
-              action("hint");
-              const targets = cells().filter(c=>c.dataset.state==="hint");
-              check(targets.length===count && targets.every(matches),"all positions");
-              for (const c of targets) { c.click(); c.click(); }
-              check(log.events.length===(mode==="all"?count+1:1),"repeat scoring");
-              check(log.events.slice(1).every(e=>e.hinted && e.correct),"hint flags");
-              check(!document.querySelector('[data-action=next]').hidden,"complete");
-              check(log.result,"settled");
+              const targets=cells().filter(c=>c.dataset.state==="hit");
+              check(targets.length===count && targets.every(matches),"reveal all positions");
+              check(log.result&&!log.result[1],"miss settles");
+              check(!document.querySelector('[data-action=next]'),"no manual step");
               mount(mode,level,lang,retry);
               check(log.notes.at(-1)[0]===n,"retry pitch");
               cells().find(matches).click();
@@ -125,7 +121,7 @@ try {
         }
         mount("octave", 2, lang, {target:"board1|exact|0|12|40|4|2"});
         document.querySelector('[data-string="6"][data-fret="1"]').click();
-        action("skip");
+        action("play");
         check(log.notes.at(-1)[0] === 40, "descending octave reveals E2");
         action("compare");
         check(log.notes.at(-1)[0] === 41, "comparison retains F2 after reveal");

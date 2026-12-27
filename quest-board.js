@@ -74,7 +74,7 @@ export function mountBoard(root, ctx) {
   let rule = jump || level === 3 ? "exact" : "degree";
   let lo = zone ? [0,5,9][level-1] : 0;
   let hi = zone ? lo+4 : free ? 24 : [5,12,24][level-1];
-  let q, skipped, flipped = false, hinted, last, complete, started, round = 0;
+  let q, missed, skipped, flipped = false, hinted, last, complete, started, round = 0;
   const tried = new Set(), found = new Set();
   const get = selector => host.querySelector(selector);
   const play = midi => { ctx.stop(); ctx.play([midi]); };
@@ -92,7 +92,7 @@ export function mountBoard(root, ctx) {
     tried.clear();
     found.clear();
     last = null;
-    skipped = hinted = complete = false;
+    missed = skipped = hinted = complete = false;
     round++;
     host.innerHTML = `
       <div class="qb-tools">
@@ -115,7 +115,7 @@ export function mountBoard(root, ctx) {
       <div class="qb-scroll"><div class="qb-neck"></div></div>
       <div class="qb-readout" role="status"></div>
       <div class="qb-tools">
-        ${free ? "" : button("compare",t("再听所选音","Hear selection")) + (retry ? "" : button("next",t("下一题 →","Next →")))}
+        ${free ? "" : button("compare",t("再听所选音","Hear selection"))}
         ${free ? button("finish",t("退出探索","Exit explore")) : ""}
       </div>
       <div class="qb-guide">${t("标准调弦 · 0 为空弦。每品升一个半音。低音弦到相邻高音弦通常升 5 个半音，3 弦到 2 弦只升 4 个，向高音弦跨过这里要多走一品。",
@@ -146,15 +146,15 @@ export function mountBoard(root, ctx) {
   function connect(){
     if (!last && !skipped) return;
     const from = q.anchor || found.values().next().value;
-    const to = skipped ? q.answers.find(p => !found.has(p)) : last;
+    const to = skipped || missed ? q.answers.find(p => !found.has(p)) : last;
     link(host, from, to);
   }
   const resize = new ResizeObserver(connect);
   resize.observe(host);
   function resolve(){
     const matched = [...found].map(p=>pitchName(p.midi)).join(" · ");
-    const label = (q.anchor ? pitchName(q.anchor.midi)+" → " : "") + (skipped ? targetName() : matched);
-    ctx.resolve(label, !skipped && !hinted && tried.size===found.size,skipped);
+    const label = (q.anchor ? pitchName(q.anchor.midi)+" → " : "") + (skipped || missed ? targetName() : matched);
+    ctx.resolve(label, !skipped && !missed && !hinted, skipped, !skipped && !missed, start);
   }
   function update() {
     const {anchor,answers,midi} = q;
@@ -191,7 +191,7 @@ export function mountBoard(root, ctx) {
     if (!free) {
       get('[data-action="compare"]').hidden = !last;
       get('[data-action="skip"]').hidden=complete;
-      if (!retry) get('[data-action="next"]').hidden = !complete || !ctx.canAdvance();
+
       get('[data-action="hint"]').hidden = complete || hinted;
     }
     if(skipped){
@@ -209,16 +209,16 @@ export function mountBoard(root, ctx) {
     const twin=twins.find(p=>p.string===last.string)||twins[0];
     const memory = (free || complete || hinted) && twin ? " · "+t("相邻八度 ","Octave ")+pitchName(twin.midi)+" · "+place(twin) : "";
     if (free) { status.textContent = selected+memory; return; }
-    if (complete || found.has(last)) {
+    if (!missed) {
       status.textContent = (complete ? t("完成！","Complete! ") : t("找到了！","Found! ")) + selected + memory;
     } else {
       const diff = last.midi-midi;
       const offset = rule === "degree" ? diff - 12*Math.round(diff/12) : diff;
       const n = Math.abs(offset);
       const why = diff%12 === 0 ? t("同名，八度不同。","Same note name, different octave. ") : "";
-      status.textContent = selected + " · " + why + t(
-        `比目标 ${targetName()} ${offset>0?"高":"低"} ${n} 个半音，再试一次。`,
-        `${n} semitone${n===1?"":"s"} too ${offset>0?"high":"low"} for ${targetName()}. Try again.`);
+      status.textContent = t("答案 · ","Answer · ")+answers.map(place).join(" / ")+" · "+selected + " · " + why + t(
+        `比目标 ${targetName()} ${offset>0?"高":"低"} ${n} 个半音。正确位置已点亮。`,
+        `${n} semitone${n===1?"":"s"} too ${offset>0?"high":"low"} for ${targetName()}. Correct positions are lit.`);
     }
   }
 
@@ -230,7 +230,7 @@ export function mountBoard(root, ctx) {
   };
   host.onclick = event => {
     const btn = event.target.closest("button");
-    if (!btn) return;
+    if (!btn || (ctx.locked() && !["stop","flip"].includes(btn.dataset.action))) return;
     switch (btn.dataset.action) {
       case "flip": flipped = !flipped; draw(); update(); return;
       case "play": return play(q.midi);
@@ -238,9 +238,7 @@ export function mountBoard(root, ctx) {
       case "compare": return play(last.midi);
       case "stop": return ctx.stop();
       case "finish": ctx.stop(); return ctx.finish();
-      case "next":
-        if (complete && ctx.canAdvance()) start();
-        return;
+
       case "skip":
         if(complete)return;
         skipped=complete=true;
@@ -253,24 +251,25 @@ export function mountBoard(root, ctx) {
         return;
     }
     const p = neck[(6-btn.dataset.string)*25 + +btn.dataset.fret];
+    if (!free && !complete && tried.has(p))return;
     play(p.midi);pluck(host,p.string);
     if (complete) return;
     last = p;
     if (!free) {
       const correct = q.answers.includes(p);
-      const record = all ? !tried.has(p) : !tried.size;
       tried.add(p);
       if (correct) found.add(p);
-      complete = all ? found.size === q.answers.length : correct;
-      if (record) {
-        const at = Date.now();
-        const event = {mode,level,target:q.target,string:p.string,fret:p.fret,correct,hinted,ms:at-started,at};
-        if (all && complete && !hinted && tried.size === found.size) event.cleanCompletion = true;
-        ctx.record(event);
-      }
+      missed=!correct;
+      complete=missed || !all || found.size===q.answers.length;
+      const at = Date.now();
+      const event = {mode,level,target:q.target,string:p.string,fret:p.fret,correct,hinted,ms:at-started,at};
+      if (all && complete && correct && !hinted) event.cleanCompletion = true;
+      ctx.record(event);
+      if(!complete)ctx.collect();
     }
     if(complete)resolve();
     update();
+    if(missed)center("hit");
   };
   start();
   return () => { resize.disconnect();ctx.stop(); host.remove(); };

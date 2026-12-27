@@ -138,7 +138,7 @@ try {
               window.played = onPlayed;
             },
             stop: () => {},
-            canAdvance: () => !retry && mode !== "review",
+            locked: () => false,
             resolve: (...args)=>window.result=args,
             finish: () => (window.finished = true),
             record: (e) => events.push(e),
@@ -187,7 +187,7 @@ try {
     if(await page.locator('[data-qh=skip]').count()) await click("skip");
     assert.equal(await page.locator('[data-qh^="answer-"]:enabled').count(), 0);
     assert.equal(await page.evaluate(() => events.length), 2);
-    await click("next");
+    assert.equal(await page.locator("[data-qh=next]").count(),0);
     await page.evaluate(() => {
       window.finished = false;
       mount("build", [], { target: "unsupported", level: 1 });
@@ -264,7 +264,6 @@ try {
     await page.evaluate(() => played());
     const minor = await page.innerText("[data-qh=answer-m]");
     await click("answer-m");
-    await click("skip");
     const chosen = lang === "zh" ? "你的选择" : "You chose";
     assert((await page.innerText(".qh-feedback")).includes(chosen + " " + minor));
     await page.evaluate(() => mount("color"));
@@ -282,7 +281,7 @@ try {
         press("play");
         const chord = plays.at(-1);
         for (const action of ["answer-3-2", "skip", "answer-1-0"]) {
-          if (previews.length) press("next");
+          if (previews.length) window.result[4]();
           press(action);
           press("flip");
           previews.push([...document.querySelectorAll('[data-qh^="note-"]')].map(button => {

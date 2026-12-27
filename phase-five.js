@@ -50,7 +50,9 @@ try {
       }
       const prompt = () => p.innerText(".qb-prompt");
       const target = await prompt();
+      const ready=tab=>tab.waitForSelector('.questMount:not([data-feedback]) .qb-prompt');
       const match = async (correct, tab = p) => {
+        await ready(tab);
         const degree = (await tab.innerText(".qb-prompt")).split(" · ").at(-2).split(" ").at(-1);
         const cells = tab.locator(".qb-neck button");
         const labels = await cells.allTextContents();
@@ -62,11 +64,9 @@ try {
       await click('[data-lang="' + lang + '"]');
       assert.equal(await prompt(), target);
       await match(false);
-      await match(true);
       await p.waitForFunction(k => localStorage.getItem(k), key);
       assert.equal((await data()).history.length, 1);
       for (let i = 0; i < 2; i++) {
-        await click("[data-action=next]");
         await match(true);
       }
       await p.waitForSelector("#quest > h2[data-saved]");
@@ -118,15 +118,12 @@ try {
           await tab.waitForSelector(".qb-prompt");
         }
         for (let i = 0; i < 3; i++) {
-          if (i) await click("[data-action=next]");
           await match(true);
         }
         await p.waitForSelector("#quest > h2[data-saved]");
         await match(true, second);
-        for (let i = 0; i < 1; i++) {
-          await second.click("[data-action=next]");
-          await match(true, second);
-        }
+        await second.evaluate(()=>{Math.random=()=>0});
+        await match(true, second);
         await click(".questTools button:nth-last-child(2)");
         await p.evaluate(k => new Promise(ready => {
           navigator.locks.request(k, () => new Promise(release => {
@@ -136,15 +133,10 @@ try {
         }), key);
         const queued = await data();
         await match(true);
-        for (const tab of [p, second]) {
-          await tab.evaluate(() => {
-            Math.random = () => 0;
-            document.querySelector("[data-action=next]").click();
-          });
-        }
+        await p.evaluate(()=>{Math.random=()=>0});
         await match(true);
         await match(false, second);
-        await match(true,second);
+        await second.waitForSelector("#quest>h2");
         await map();
         assert.deepEqual(await data(), queued);
         assert.equal(await p.locator(".questGrid").count(), 0);
@@ -181,7 +173,6 @@ try {
         await click(".questGrid button:enabled");
         await click("#quest>button");
         await match(true);
-        await click("[data-action=next]");
         await match(true);
         await map();
         await p.waitForSelector(".questGrid");
@@ -224,6 +215,13 @@ try {
       assert.match(await p.innerText(".questGrid article:first-child p"), /2$/);
       for (let i = 2; i <= 8; i++) {
         await click(".questGrid article:nth-child(" + i + ") button");
+        if(i===6)await p.evaluate(() => {
+              const resume = AudioContext.prototype.resume;
+              AudioContext.prototype.resume = function () {
+                AudioContext.prototype.resume = resume;
+                return Promise.reject(new Error("Audio unavailable"));
+              };
+            });
         await click("#quest>button");
         await p.waitForSelector(i < 6 ? ".qb-neck" : ".quest-harmony");
         await layout();
@@ -231,14 +229,6 @@ try {
         else {
           assert.equal(await p.locator("[data-qh=skip]").count(), 1);
           if (i === 6) {
-            await p.evaluate(() => {
-              const resume = AudioContext.prototype.resume;
-              AudioContext.prototype.resume = function () {
-                AudioContext.prototype.resume = resume;
-                return Promise.reject(new Error("Audio unavailable"));
-              };
-            });
-            await click("[data-qh=play]");
             await p.waitForSelector("#quest [role=alert]:not(:empty)");
             assert.equal(await p.locator('[data-qh^="answer-"]:enabled').count(), 0);
           }
