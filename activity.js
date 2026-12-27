@@ -19,8 +19,7 @@ export function historyRows() {
   const data = readActivity();
   return activities
     .filter((id) => data[id])
-    .map((id) => ({ ...data[id], id }))
-    .sort((a, b) => b.at - a.at);
+    .map((id) => ({ ...data[id], id }));
 }
 export function record(id, correct, ms = 0) {
   const data = readActivity();

@@ -1,8 +1,10 @@
 import { strings } from "./music.js";
 
+const frequency = (midi) => 440 * 2 ** ((midi - 69) / 12);
+
 export function frequencies(frets) {
   return frets.flatMap((f, i) =>
-    f < 0 ? [] : [440 * 2 ** ((strings[i] + f - 69) / 12)],
+    f < 0 ? [] : [frequency(strings[i] + f)],
   );
 }
 
@@ -60,4 +62,18 @@ export function click(at, strong, volume) {
       (strong ? 0.32 : 0.17) * volume,
       "sine",
     );
+}
+
+export function exercise(context, attacks) {
+  const start = context.currentTime + 0.015;
+  attacks.forEach((notes, i) => {
+    for (const midi of notes)
+      voice(
+        frequency(midi),
+        start + i * 0.85,
+        0.8,
+        0.21 / Math.sqrt(notes.length),
+        "triangle",
+      );
+  });
 }

@@ -1758,7 +1758,7 @@ aside #saved:hover {
     box-shadow: 0 -2px 18px #123a3010;
     border-top: 1px solid var(--edge);
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 2px;
     padding: 6px 3px calc(6px + env(safe-area-inset-bottom));
   }
@@ -2081,3 +2081,30 @@ aside #saved:hover {
 @media(max-width:720px){
 .pattern {grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+
+@media (min-width: 931px) and (max-width: 1200px) {
+  #primary button { padding-inline: 6px; }
+}
+@media (max-width: 930px) {
+  #primary [data-page="ear"] { white-space: normal; line-height: 1; }
+  #primary [data-page="ear"] span { max-width: 100%; }
+}
+#listening { padding: clamp(14px,3vw,32px); }
+.earBar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.earBar h1 { margin:0 auto 0 0; font-size:24px; }
+.earBar label:not([hidden]) { display:grid; gap:4px; font-size:13px; }
+#listening button:not([hidden]), #listening select {
+  min-height:44px; height:auto; border:1px solid #bccfc6; padding:8px 12px; white-space:normal;
+}
+#listening button:disabled { cursor:default; color:#52645e; background:#f5f7f6; }
+.earPlayer { margin:20px 0; padding:clamp(14px,3vw,30px); border-radius:15px; background:linear-gradient(115deg,#103e35,#256250); color:white; }
+.earPlayer p { margin:0 0 18px; font-size:18px; line-height:1.5; color:white; }
+.earPlayer button:hover { background:#346e5d; }
+#earPlay { background:#ffab7c; color:#162e27; font-weight:bold; }
+#earAnswers { display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr)); margin-bottom:18px; }
+#earAnswers button { font-size:16px; }
+#earAnswers .miss { color:#922d16; background:#fff1e7; border-color:#c35b36; }
+#earAnswers .hit, #earNext:enabled, #earReview[aria-pressed=true] { background:#185441; color:white; }
+#earFeedback { flex:1 1 180px; line-height:1.6; }
+.earStats { border-top:1px solid var(--edge); padding-top:16px; margin-top:16px; }
+#earScore { margin-right:auto; }

@@ -27,10 +27,22 @@ Desktop navigation runs across the top, with tools for the current section on th
 | Learn | Browse all 30 lessons by stage or jump to the current lesson. Open Reading music for TAB and notation. |
 | Chords | Look up shapes, compare chord colors, explore 14 progressions, open the diagram guide and view favorites. |
 | Practice | Choose Fretboard notes, Name the chord, Find the shape, Chord changes, Metronome, Rhythm, Strumming or Fingerpicking. |
+| Ear Training | Recognize scale degrees, ascending intervals, chord qualities and diatonic chords. |
 | Play | Enter degrees and view a compact chord chart. |
 | Profile | Review progress, language, practice history and saved diagrams in one place. |
 
 The recent activity list shows the last local date for each mode, ordered by recency. Quiz rows show correct first attempts over total scored attempts. The chart row counts successful previews. Selecting a row opens the corresponding tool. Chord changes show cumulative practice seconds.
+
+## Train your ear
+
+Open **Ear Training** from Home or the navigation bar. Start on **Easy** and use **Intermediate** or **Advanced** to expand the choices. Select **Play / Replay** to hear the question, or **Stop** to cut playback short.
+
+- **Scale degrees** plays the tonic and one target note. Choose a key and listen for 1, 3 or 5 at first. Advanced covers all seven degrees.
+- **Intervals** plays two ascending notes. Advanced covers one through twelve semitones. Both spellings of the six-semitone interval share one answer, Tritone.
+- **Chord quality** plays a single root-position chord. Start with major and minor triads, then add diminished and augmented triads and finally dominant, major and minor sevenths.
+- **Diatonic chords** plays the tonic followed by a root-position triad. Choose the degree of its root. Both degree drills offer 12 major and 12 natural minor keys. **Play tonic** repeats just the reference.
+
+Tap an answer to score your first attempt. After a miss, try again immediately. A correct answer shows the pitch or chord and semitone distances. **Next** plays a new question. **Review mistakes** restores the exact sound and difficulty. A correct first attempt on that question removes it from the queue. Review also counts toward your totals. Home and Profile show each drill separately.
 
 ## Read and keep time
 
@@ -114,9 +126,9 @@ Only the first attempt on a scored question counts toward accuracy and average r
 
 ## Browser storage
 
-Favorites, lesson progress and current lesson, language and string orientation keep their existing local storage keys. When you return to **Learn** or **Chord changes**, completion marks or session records refresh to include changes from other tabs. The open lesson and practice controls stay in place. Practice summaries use a separate `anychord-activity-v1` key for cumulative counts, scored response time and the last activity timestamp per tool. Timed change details use `anychord-switch-v1`. Earlier sessions without saved summaries cannot be reconstructed.
+Favorites, lesson progress and current lesson, language and string orientation keep their existing local storage keys. When you return to **Learn** or **Chord changes**, completion marks or session records refresh to include changes from other tabs. The open lesson and practice controls stay in place. Memory quizzes, degree chart previews and chord changes use `anychord-activity-v1` for cumulative counts, scored response time and the last activity timestamp per tool. These summaries omit chart text and individual answers. Timed change details use `anychord-switch-v1`. Earlier sessions without saved summaries cannot be reconstructed.
 
-The active chart, shape overrides, current quiz score and missed-question queue stay in memory while navigating. Reloading clears these temporary details, while the saved summaries remain. No chart text or individual answers are stored in the activity history. If browser storage is blocked, full or malformed, affected changes stay in memory for this page only. Each hostname and port has separate storage. Clearing site data removes these records. There is no cross-device sync.
+Ear Training saves totals, the last practice date and missed questions under one `anychord-ear-v1-` key per drill. Each missed question retains its key or starting pitch, difficulty and correct answer for review after reloading. The active chart, shape overrides, current memory quiz score and memory quiz missed-question queue stay in memory while navigating. Reloading clears these temporary details, while the saved summaries remain. If browser storage is blocked, full or malformed, affected changes stay in memory for this page only. Each hostname and port has separate storage. Clearing site data removes these records. There is no cross-device sync.
 
 ## Development and verification
 
@@ -133,7 +145,7 @@ The build writes to `dist/`. Browser tests require Google Chrome installed local
 npm run dev -- --port 5191
 ```
 
-All six browser suites default to `http://127.0.0.1:5191`. Keep the verification server running and run the tests in a second terminal in the project root. If you choose another independent port, set `PREVIEW_URL` to its matching loopback URL.
+All seven browser suites default to `http://127.0.0.1:5191`. Keep the verification server running and run the tests in a second terminal in the project root. If you choose another independent port, set `PREVIEW_URL` to its matching loopback URL.
 
 ```sh
 npm run test:browser
@@ -142,10 +154,12 @@ npm run test:bilingual
 npm run test:phase-one
 npm run test:phase-two
 npm run test:phase-three
+npm run test:phase-four
 ```
 
 To save local screenshots of the chord lookup, high-fret diagrams and progressions, run `SCREENSHOTS=1 npm run test:browser`. The suite writes PNGs to `.tools/screenshots/`, which Git ignores. Leave `SCREENSHOTS` unset to skip capture.
 
+- `ear.js` builds ear training questions and tracks reviews. The phase-four suite checks all 24 keys, Web Audio pitches, cleanup, first attempts and saved mistakes.
 - `studio.js` and `sound.js` implement comparisons, changes and Web Audio. The phase-two suite checks oscillator pitches, beat scheduling, playback cleanup, shape comparisons and time logs.
 - `navigation.js` manages navigation, Home and Profile. `activity.js` stores local practice summaries. The phase-one suite checks navigation, existing storage, language switching, touch access, linked pages and refresh behavior.
 - `music.js` handles spelling, fret labels and enumeration. `shapes.js` supplies fixed open and movable grips. `app.js` renders diagrams and manages lookup and favorites.
