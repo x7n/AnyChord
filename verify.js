@@ -1,3 +1,4 @@
+import { previewUrl } from "./preview-url.js";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { course } from "./course.js";
@@ -8,7 +9,7 @@ try {
   p.setDefaultTimeout(5000);
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(process.env.PREVIEW_URL || "http://127.0.0.1:5186");
+  await p.goto(previewUrl());
   const tab = async (i) => {
     await p.click(
       "#primary [data-page=" +
@@ -333,7 +334,7 @@ try {
     hasTouch: true,
   });
   phone.on("pageerror", (e) => errors.push(e.message));
-  await phone.goto(new URL(p.url()).origin);
+  await phone.goto(previewUrl());
   await phone.tap("#primary [data-page=notes]");
   await phone.tap('[aria-label="六弦二十四品"]');
   await phone.locator("#boardScroll").evaluate((el) => el.scrollIntoView());

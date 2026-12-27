@@ -1,3 +1,4 @@
+import { previewUrl } from "./preview-url.js";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { targets, matchTap } from "./musicianship.js";
@@ -25,9 +26,7 @@ try {
       return start.call(this, at);
     };
   });
-  await timing.goto(
-    (process.env.PREVIEW_URL || "http://127.0.0.1:5186") + "/#/rhythm",
-  );
+  await timing.goto(previewUrl("rhythm"));
   await timing.click("#rhythm .runRow button:first-child");
   await timing.waitForFunction(() => window.clicks.length === 12);
   const pad = timing.locator("#rhythm .runRow button:last-child");
@@ -129,9 +128,7 @@ try {
     const errors = [];
 
     page.on("pageerror", (e) => errors.push(e.message));
-    await page.goto(
-      (process.env.PREVIEW_URL || "http://127.0.0.1:5186") + "/#/learn",
-    );
+    await page.goto(previewUrl("learn"));
     const press = (s) => (width < 500 ? page.tap(s) : page.click(s));
     async function check(en) {
       if (en)

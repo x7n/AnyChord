@@ -1,3 +1,4 @@
+import { previewUrl } from "./preview-url.js";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { frequencies } from "./sound.js";
@@ -86,9 +87,7 @@ try {
         ),
       );
     };
-    await page.goto(
-      (process.env.PREVIEW_URL || "http://127.0.0.1:5186") + "/#/chords",
-    );
+    await page.goto(previewUrl("chords"));
     assert.equal(await page.title(), "AnyChord · 吉他和弦指法库");
     if (width === 1360) {
       const ax = await page.context().newCDPSession(page);
@@ -217,8 +216,7 @@ try {
   }
   const context = await browser.newContext();
   const [a, b] = await Promise.all([context.newPage(), context.newPage()]);
-  const base = process.env.PREVIEW_URL || "http://127.0.0.1:5186";
-  await a.goto(base + "/#/chords");
+  await a.goto(previewUrl("chords"));
   const old = {
     f: [0, 2, 2, -1, -1, -1], fingers: [0, 1, 3, 0, 0, 0],
     notes: [4, 11, 4, -1, -1, -1], pos: 2, level: 2,
@@ -232,7 +230,7 @@ try {
       ),
     old,
   );
-  await b.goto(base + "/#/profile");
+  await b.goto(previewUrl("profile"));
   await b.waitForSelector("#profileCards .tag");
   assert.equal(await b.textContent("#profileCards .tag"), "入门");
   const profileHeart = b.locator("#profileCards [data-key]");
@@ -460,9 +458,7 @@ try {
     });
     window.AudioContext = undefined;
   });
-  await denied.goto(
-    (process.env.PREVIEW_URL || "http://127.0.0.1:5186") + "/#/chords",
-  );
+  await denied.goto(previewUrl("chords"));
   await denied.click("header [data-lang=en]");
   assert.match(
     await denied.innerText("#storageWarning"),

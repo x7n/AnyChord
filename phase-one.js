@@ -1,7 +1,7 @@
+import { previewUrl } from "./preview-url.js";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({ channel: "chrome" });
-const url = process.env.PREVIEW_URL || "http://127.0.0.1:5186";
 const legacy = {
   "anychord-v1": JSON.stringify({
     "0_C_major_-1_3_2_0_1_0": [
@@ -51,7 +51,7 @@ try {
         assert.deepEqual(text, []);
       }
     };
-    await page.goto(url);
+    await page.goto(previewUrl());
     assert(await page.isVisible("#home .empty"));
     assert.equal(await page.locator("#primary button").count(), 5);
     assert.equal(
@@ -225,7 +225,7 @@ try {
         null, { at: 1e20 }, { at: 1000, pair: "C ↔ G", seconds: 5, bpm: "80", meter: "4/4" },
       ]),
     };
-    await page.goto(url + "/#/profile");
+    await page.goto(previewUrl("profile"));
     await page.evaluate((data) => {
       for (const [key, value] of Object.entries(data)) localStorage.setItem(key, value);
     }, damaged);

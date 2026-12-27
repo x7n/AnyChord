@@ -1,3 +1,4 @@
+import { previewUrl } from "./preview-url.js";
 import { diagramFrets } from "./expectations.js";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
@@ -8,7 +9,7 @@ try {
   const page = await browser.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(error));
-  await page.goto(process.env.PREVIEW_URL || "http://127.0.0.1:5186");
+  await page.goto(previewUrl());
   await page.click('#primary [data-page="chords"]');
   await page.waitForSelector(".card", { timeout: 5000 });
   assert.equal(await page.locator("#grid .card").count(), 4);

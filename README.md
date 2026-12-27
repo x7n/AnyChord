@@ -133,10 +133,9 @@ The build writes to `dist/`. Browser tests require Google Chrome installed local
 npm run dev -- --port 5191
 ```
 
-Keep it running and set the matching URL in a second terminal in the project root.
+All six browser suites default to `http://127.0.0.1:5191`. Keep the verification server running and run the tests in a second terminal in the project root. If you choose another independent port, set `PREVIEW_URL` to its matching loopback URL.
 
 ```sh
-export PREVIEW_URL=http://127.0.0.1:5191
 npm run test:browser
 npm run test:extended
 npm run test:bilingual

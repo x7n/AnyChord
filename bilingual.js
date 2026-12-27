@@ -1,3 +1,4 @@
+import { previewUrl } from "./preview-url.js";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { lessonsEn } from "./lessons.en.js";
@@ -9,7 +10,7 @@ try {
   const p = await browser.newPage();
   p.on("pageerror", (e) => errors.add(e.message));
   p.setDefaultTimeout(5000);
-  await p.goto(process.env.PREVIEW_URL || "http://127.0.0.1:5186");
+  await p.goto(previewUrl());
   const click = (s) => p.locator(s).click();
   const lang = (l) => click('header [data-lang="' + l + '"]');
   const tab = async (i) => {
