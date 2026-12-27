@@ -16,6 +16,8 @@ const resources = {
   ...studioEn,
   ...readingEn,
   ...guides,
+  听力闯关: "Ear quests",
+  听辨音量: "Listening volume",
   听力: "Ear Training",
   听音猜级数: "Scale degrees",
   音程识别: "Intervals",
@@ -401,6 +403,7 @@ export function setupLanguage() {
   }
   function set(language) {
     observer.disconnect();
+    const changed = en !== (language === "en");
     en = language === "en";
     document.documentElement.lang = en ? "en" : "zh-CN";
     buttons.forEach((b) =>
@@ -409,6 +412,7 @@ export function setupLanguage() {
         b.dataset.lang === document.documentElement.lang,
       ),
     );
+    if (changed) document.dispatchEvent(new Event("languageChange"));
     walk(document.documentElement);
     observe();
   }

@@ -1,3 +1,4 @@
+import { setupQuest } from "./quest.js";
 import { course, readCourse } from "./course.js";
 import { activities, historyRows } from "./activity.js";
 
@@ -5,6 +6,7 @@ import { earModes, earHistory, earTitle, earTraining } from "./ear.js";
 
 const $ = (s) => document.querySelector(s);
 const pages = {
+  quest: ["听力闯关", "M5 21V3l14 4-14 5"],
   reading: ["识谱课堂", "M3 6h18M3 10h18M3 14h18M3 18h18"],
   rhythm: ["节奏训练", "M2 13h5l3-9 4 16 3-7h5"],
   strum: ["扫弦训练", "M7 3v18l-4-4m14 4V3l4 4"],
@@ -41,6 +43,7 @@ for (const id of earModes)
     "M3 15v-4a9 9 0 0 1 18 0v4M3 12h4v8H5a2 2 0 0 1-2-2zM21 12h-4v8h2a2 2 0 0 0 2-2z",
   ];
 const panels = {
+  quest: "quest",
   ...Object.fromEntries(earModes.map((id) => [id, "listening"])),
   reading: "reading",
   rhythm: "rhythm",
@@ -66,7 +69,7 @@ const labels = {
   play: "级数谱练习",
 };
 const group = (id) =>
-  earModes.includes(id)
+  id === "quest" || earModes.includes(id)
     ? "ear"
     : id === "reading"
       ? "learn"
@@ -160,7 +163,8 @@ export function jump(target) {
 }
 export function navigation(activate, favorites, lesson) {
   earTraining();
-  $("#earModes").innerHTML = earModes.map((id) => button(id)).join("");
+  setupQuest();
+  $("#earModes").innerHTML = ["quest", ...earModes].map((id) => button(id)).join("");
   $("#primary").innerHTML = ["home", "learn", "chords", "notes", "ear", "play"]
     .map((id) => button(id, true))
     .join("");
@@ -174,6 +178,7 @@ export function navigation(activate, favorites, lesson) {
     "lab",
     "changes",
     "metro",
+    "quest",
     "ear",
     "play",
   ]

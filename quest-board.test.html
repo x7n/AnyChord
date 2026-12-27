@@ -1,0 +1,26 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>指板测试 / Board tests</title>
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./quest-board.css">
+<main></main>
+<script type="module">
+  import { mountBoard } from "./quest-board.js";
+  let clean;
+  window.mount = (mode,level,lang,retry) => {
+    clean?.();
+    document.documentElement.lang = lang;
+    window.log = {notes:[],events:[],finished:false,stopped:0};
+    clean = mountBoard(document.querySelector("main"), {
+      mode, level, lang, retry, history:[],
+      play: notes => log.notes.push(notes),
+      stop: () => log.stopped++,
+      locked: () => !!log.result,
+      record: event => log.events.push(event),
+      resolve: (...args) => log.result=args,
+      finish: () => log.finished = true,
+    });
+  };
+  mount("light",1,"zh");
+</script>

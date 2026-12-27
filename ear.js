@@ -16,7 +16,7 @@ const degrees = [
   [1, 2, 3, 4, 5, 6, 7],
 ];
 const qualities = ["major", "m", "dim", "aug", "7", "maj7", "m7"];
-const intervals = [
+export const intervals = [
   "",
   "小二度",
   "大二度",

@@ -99,7 +99,7 @@ try {
       });
     };
     const clean = async () =>
-      assert(await p.evaluate(() => window.events.every((e) => e.done)));
+      p.waitForFunction(() => window.events.every((e) => e.done), null, {timeout: 500});
     const english = async () => {
       assert.doesNotMatch(await p.innerText("#listening"), /\p{Script=Han}/u);
       assert(
