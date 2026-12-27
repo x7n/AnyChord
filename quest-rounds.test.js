@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { previewUrl } from "./preview-url.js";
-import { stages } from "./quest-lessons.js";
+import { lessons, stages } from "./quest-lessons.js";
 
 const browser = await chromium.launch({ channel: "chrome" });
 try {
@@ -34,6 +34,49 @@ try {
     );
     await p.reload();
     const click = (s) => (width === 360 ? p.tap(s) : p.click(s));
+    await p.evaluate(() => {
+      window.tones = [];
+      const start = OscillatorNode.prototype.start;
+      OscillatorNode.prototype.start = function (...args) {
+        window.tones.push(this.frequency.value);
+        return start.apply(this, args);
+      };
+    });
+    const checkPlayback = async (mode, skip) => {
+      const board = stages.indexOf(mode) < 5;
+      const attr = board ? "data-action" : "data-qh";
+      const control = name => `[${attr}="${name}"]`;
+      const state = () => p.evaluate(() => [
+        localStorage.getItem("anychord-quests-v1"),
+        document.querySelector("#quest>h2").textContent,
+        document.querySelector(".questLoot").textContent,
+      ]);
+      const settled = await state();
+      const listen = async selector => {
+        await p.evaluate(() => { window.tones = []; });
+        await click(selector);
+        await p.waitForFunction(() => window.tones.length > 0);
+        return p.evaluate(() => window.tones.length);
+      };
+      await listen(control("play"));
+      if (mode !== "color") await click(control("flip"));
+      if (board) {
+        assert.equal(await listen(control("ref")), 1);
+        if (!skip) assert.equal(await listen(control("compare")), 1);
+      } else if (mode === "color") {
+        assert.equal(await listen(control("compare-major")), 3);
+      } else {
+        if (mode === "transform") await listen(control("before"));
+        assert.equal(await listen('[data-qh^="note-"]'), 1);
+      }
+      await click(control("stop"));
+      assert(await p.isHidden(control("next")));
+      if (board)
+        await p.evaluate(() => document.querySelector("[data-action=next]")?.click());
+      assert(await p.isHidden(control("skip")));
+      assert(await p.isHidden(control("hint")));
+      assert.deepEqual(await state(), settled);
+    };
     for (const [index, mode] of stages.entries()) {
       const board = index < 5,
         total = mode === "all" ? 2 : 3;
@@ -95,10 +138,7 @@ try {
         }
         await p.waitForSelector("#quest>h2[data-saved]");
         assert.equal(await p.locator(".questLoot span").count(), total);
-        assert.equal(
-          await p.locator(".questMount").evaluate((el) => el.inert),
-          true,
-        );
+        await checkPlayback(mode, skip);
         assert(
           await p.evaluate(
             () => document.documentElement.scrollWidth <= innerWidth,
@@ -121,6 +161,20 @@ try {
           assert(await p.isDisabled(".questGrid article:last-child button:nth-of-type(2)"));
       }
       console.log(width, mode, "retry, completion, skip and exit passed");
+    }
+    for (const mode of ["light", "build"]) {
+      await click(".questTools button:nth-child(3)");
+      const item = p.locator(".questMount [data-qh]").filter({
+        hasText: lessons[mode][lang === "en" ? 1 : 0],
+      }).first();
+      if (width === 360) await item.tap();
+      else await item.click();
+      const board = mode === "light";
+      await click(board ? "[data-action=hint]" : "[data-qh=hint]");
+      await click(board ? '[data-state="hint"]' : 'button:has(.qh-right)');
+      await p.waitForSelector("#quest>h2[data-saved]");
+      await checkPlayback(mode, false);
+      await click("#quest>.earBar button");
     }
     await p.evaluate(() => { Math.random = () => 0; });
     for (const [mode, string, fret] of [

@@ -138,6 +138,7 @@ try {
               window.played = onPlayed;
             },
             stop: () => {},
+            canAdvance: () => !retry && mode !== "review",
             resolve: (...args)=>window.result=args,
             finish: () => (window.finished = true),
             record: (e) => events.push(e),
@@ -169,8 +170,7 @@ try {
       ),
       [[event.target, true, true]],
     );
-    await click("next");
-    assert(await page.evaluate(() => window.finished));
+    assert.equal(await page.locator("[data-qh=next]").count(), 0);
     await page.evaluate(() => mount("color"));
     if (lang === "en")
       assert.equal(await page.innerText('[data-qh="answer-major"]'), "Major triad");

@@ -267,10 +267,6 @@ export function setupQuest() {
       }
       root.querySelector(".questLoot")?.remove();
       settled = true;
-      mount.inert = true;
-      mount
-        .querySelectorAll("button:not(.slot button),select")
-        .forEach((b) => (b.hidden = true));
       const hits = results.filter((r) => r.clean).length;
       const score = !hits
         ? 0
@@ -355,6 +351,7 @@ export function setupQuest() {
         record,
         finish: map,
         resolve,
+        canAdvance: () => !settled && token === version,
         beginReview: progress,
         stop: silence,
         play: (notes, onPlayed) => {

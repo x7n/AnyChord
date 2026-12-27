@@ -191,7 +191,7 @@ export function mountBoard(root, ctx) {
     if (!free) {
       get('[data-action="compare"]').hidden = !last;
       get('[data-action="skip"]').hidden=complete;
-      if (!retry) get('[data-action="next"]').hidden = !complete;
+      if (!retry) get('[data-action="next"]').hidden = !complete || !ctx.canAdvance();
       get('[data-action="hint"]').hidden = complete || hinted;
     }
     if(skipped){
@@ -223,6 +223,7 @@ export function mountBoard(root, ctx) {
   }
 
   if (!retry) host.onchange = ({target}) => {
+    if (complete) return;
     if (target.hasAttribute("data-rule")) rule = target.value;
     else { lo = +target.value; hi = lo+4; }
     round--; start();
@@ -237,12 +238,14 @@ export function mountBoard(root, ctx) {
       case "compare": return play(last.midi);
       case "stop": return ctx.stop();
       case "finish": ctx.stop(); return ctx.finish();
-      case "next": return start();
+      case "next":
+        if (complete && ctx.canAdvance()) start();
+        return;
       case "skip":
         if(complete)return;
         skipped=complete=true;
         if(!tried.size||all)ctx.record({mode,level,target:q.target,string:null,fret:null,correct:false,hinted:true,ms:Date.now()-started,at:Date.now()});
-        update();center("hit");play(q.midi);resolve();return;
+        resolve();update();center("hit");play(q.midi);return;
       case "hint":
         hinted = true;
         update();
@@ -266,8 +269,8 @@ export function mountBoard(root, ctx) {
         ctx.record(event);
       }
     }
-    update();
     if(complete)resolve();
+    update();
   };
   start();
   return () => { resize.disconnect();ctx.stop(); host.remove(); };

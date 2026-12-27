@@ -194,11 +194,7 @@ function drill(el, ctx, t) {
               button("note-" + n.midi, `${n.string} · ${n.note} (${n.degree})`),
             )
             .join("") +
-            button(
-              "next",
-              retry ? t("完成复习", "Finish review") : t("下一题", "Next"),
-              "qh-primary",
-            ),
+            (ctx.canAdvance() ? button("next", t("下一题", "Next"), "qh-primary") : ""),
         )
       : answer
         ? `<p class="qh-feedback">${t("再试一次，比较目标音。", "Try again. Compare with the target.")}</p>`
@@ -236,10 +232,9 @@ function drill(el, ctx, t) {
         hint = true;
         render();
       }
-      if (action === "next") {
+      if (action === "next" && done && ctx.canAdvance()) {
         ctx.stop();
-        if (retry) ctx.finish();
-        else next();
+        next();
       }
       if (
         !done &&
@@ -263,12 +258,6 @@ function drill(el, ctx, t) {
             ms: start === null ? 0 : Math.round(performance.now() - start),
             at: Date.now(),
           });
-        render();
-        if (string) {
-          pluck(el, string);
-          ctx.play([strings[6 - string] + fret]);
-        } else if (skipped)
-          ctx.play(color ? chord(quality) : notes.map((n) => n.midi));
         if (correct || skipped) {
           ctx.resolve(
             color
@@ -284,6 +273,12 @@ function drill(el, ctx, t) {
             skipped,
           );
         }
+        render();
+        if (string) {
+          pluck(el, string);
+          ctx.play([strings[6 - string] + fret]);
+        } else if (skipped)
+          ctx.play(color ? chord(quality) : notes.map((n) => n.midi));
         attempted = true;
       }
     };

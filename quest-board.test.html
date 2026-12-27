@@ -16,6 +16,7 @@
       mode, level, lang, retry, history:[],
       play: notes => log.notes.push(notes),
       stop: () => log.stopped++,
+      canAdvance: () => !retry,
       record: event => log.events.push(event),
       resolve: (...args) => log.result=args,
       finish: () => log.finished = true,
