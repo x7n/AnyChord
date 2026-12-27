@@ -237,8 +237,8 @@ export function studies(t) {
         "maj9",
         t("做自己的选择", "Make your own choice"),
         t(
-          "先辨认九音，再把两边移到适合歌手的调，换把位并保存。",
-          "Identify the ninth, then transpose both sides for a singer, try another grip and save.",
+          "先辨认九音，再换把位并保存。",
+          "Identify the ninth, then try another grip and save.",
         ),
         t(
           "B 加入 D，同时省掉 G。若高声部与人声挤在一起，试试只留大七，或换一个低些的把位。",

@@ -1,4 +1,4 @@
-import { curriculum, studies } from "./color-lessons.js";
+import { curriculum } from "./color-lessons.js";
 import {
   fixed,
   choices,
@@ -266,41 +266,6 @@ export function arrange(diagram, stop, lab) {
             "Fixed C3 root, no doublings, ninths voiced above the octave.",
           ) +
           "</p>";
-      const extras = { 1: [2], 3: [8], 4: [7] }[data.id];
-      if (extras) {
-        html +=
-          "<details><summary>" +
-          t("更多同根对照", "More comparisons on C") +
-          "</summary>" +
-          extras
-            .map((i) => {
-              const row = studies(t)[0][i];
-              return (
-                "<h3>" +
-                row[2] +
-                "</h3><p>" +
-                row[3] +
-                "</p>" +
-                [0, 1]
-                  .map((j) =>
-                    btn(
-                      "fixed" + i + j,
-                      "▶ " + (row[j] === "major" ? "C" : "C" + row[j]),
-                    ),
-                  )
-                  .join("") +
-                "<p>" +
-                row[4] +
-                "</p>" +
-                btn(
-                  "extra" + i,
-                  t("转入真实指法盲听", "Compare real grips blind"),
-                )
-              );
-            })
-            .join("") +
-          "</details>";
-      }
       if (current[5] === "route")
         html +=
           "<p>" +
@@ -327,8 +292,8 @@ export function arrange(diagram, stop, lab) {
       html +=
         "<p>" +
         t(
-          "在选择器或挑战中保存两种指法与理由。重开后仍可调整，也可用任一收藏的 B 与当前 A 比较。",
-          "Save a pair and your reasoning in Choices or Challenge. Reopen to edit, or compare any saved B against your current A.",
+          "在选择器或挑战中保存两种指法与理由。重开后仍可调整。",
+          "Save a pair and your reasoning in Choices or Challenge. Reopen to edit.",
         ) +
         "</p>" +
         list
@@ -342,7 +307,6 @@ export function arrange(diagram, stop, lab) {
               fields[0][1][ctx[0]] +
               '</b><p class="savedNote" translate="no"></p>' +
               btn("open" + i, t("重开", "Reopen")) +
-              btn("compare" + i, t("对比 B", "Compare B")) +
               btn("remove" + i, t("删除", "Delete")) +
               "</article>",
           )
@@ -377,13 +341,10 @@ export function arrange(diagram, stop, lab) {
         html +=
           "<p>" +
           t(
-            "橙色为不同音，删除线为省略音，绿色为同八度共同音。移调时优先保留转位，再选接近的音区，指法可能改变。",
-            "Orange marks different tones, strikeout means omitted and green marks shared pitches. Transposition favors the same inversion and a nearby register. Grips may change.",
+            "橙色为不同音，删除线为省略音，绿色为同八度共同音。",
+            "Orange marks different tones, strikeout means omitted and green marks shared pitches.",
           ) +
-          '</p><div class="workActions">' +
-          btn("down", t("两边降半音", "Both −1 semitone")) +
-          btn("up", t("两边升半音", "Both +1 semitone")) +
-          "</div>";
+          "</p>";
       html += cards();
       if (tab === 0 || tab === 2) {
         html +=
@@ -487,8 +448,6 @@ export function arrange(diagram, stop, lab) {
       const i = Number(act.match(/\d+$/)?.[0]);
       if (act.startsWith("go")) return go(i);
       if (act.startsWith("play")) return play(notes(i));
-      if (act.startsWith("fixed"))
-        return play(fixed(studies(t)[0][+act.at(-2)][+act.at(-1)]));
       if (act.startsWith("route"))
         return play(routes[+act.at(-2)][+act.at(-1)].notes);
       if (act === "x") {
@@ -561,10 +520,6 @@ export function arrange(diagram, stop, lab) {
       }
       if (act === "complete") return next();
       if (act === "edit") return loadPair(active, 4);
-      if (act.startsWith("extra")) {
-        const row = studies(t)[0][i];
-        return loadPair(lessonPair(row), 2);
-      }
       if (act === "save") {
         storage.setItem(
           bookKey,
@@ -589,13 +544,6 @@ export function arrange(diagram, stop, lab) {
       if (act.startsWith("open")) {
         ({ pair, ctx, note } = list[i]);
         return show(4);
-      }
-      if (act.startsWith("compare")) {
-        loadPair([pair[0], list[i].pair[1]], 4);
-        panel.querySelector("[role=status]").textContent =
-          t("已导入收藏的 B，沿用当前情境：", "Imported saved B into the current context · ") +
-          grip(pair[1]).chord;
-        return;
       }
       if (act === "evaluate") {
         if (!note.trim()) {
@@ -635,8 +583,6 @@ export function arrange(diagram, stop, lab) {
           ),
         ];
       }
-      if (act === "up" || act === "down")
-        pair = models.map((g) => transpose(g, act === "up" ? 1 : -1));
       reset();
       render();
     };

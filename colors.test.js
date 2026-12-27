@@ -137,15 +137,13 @@ try {
           for (const [i, pitches] of example.pitches.entries())
             await hear("play" + i, pitches, example.source);
         }
-        const extra = {
-          2: ["fixed21", [48, 51, 55, 58], "Cm7"],
-          4: ["fixed81", [48, 52, 55, 58, 62], "C9"],
-          5: ["fixed71", [48, 52, 56], "C augmented"],
-        }[number];
-        if (extra) {
-          await p.locator("#arrange details").nth(1).locator("summary").click();
-          await hear(...extra);
-        }
+        if (number <= 5)
+          assert.equal(
+            await p.locator("#arrange summary, #arrange button").filter({
+              hasText: /More comparisons on C|更多同根对照|Compare real grips blind|转入真实指法盲听/,
+            }).count(),
+            0,
+          );
         await check(en);
       }
       await jump(p, 0);
@@ -247,8 +245,14 @@ try {
         assert.match(await feedback.nth(3).innerText(), sections[i % 3]);
         await check(en);
       }
-      await act("up");
+      assert.doesNotMatch(await p.innerText("#arrange"), /Both .1 semitone|两边[升降]半音/);
+      const rootA = p.locator('#arrange [data-field="root0"]');
+      const original = await rootA.inputValue();
+      await set("root1", 7);
+      assert.equal(await rootA.inputValue(), original);
+      assert.match(await p.innerText("#arrange article h3 >> nth=1"), /^B · G/);
       await act("save");
+      assert.doesNotMatch(await p.innerText("#arrange"), /Compare B|对比 B/);
       await check(en);
       assert.equal(
         await p.locator(".savedNote").first().innerText(),
@@ -313,8 +317,8 @@ try {
     p.once("dialog", dialog => dialog.accept());
     await act("remove0");
     assert.equal(await p.locator(".savedNote").first().innerText(), "other tab");
-    await act("compare0");
-    assert.equal(await p.inputValue("#arrange textarea"), "");
+    await act("open0");
+    assert.equal(await p.inputValue("#arrange textarea"), "other tab");
     const selectors = p.locator("#arrange .contextGrid select");
     const lastOptions = await selectors.evaluateAll(nodes =>
       nodes.map(node => node.options.length - 1),
