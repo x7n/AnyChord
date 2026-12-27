@@ -2,6 +2,10 @@ import { strings } from "./music.js";
 
 export const levels = ["入门", "进阶", "高级"];
 
+export function diagramStart({ f, pos }) {
+  return Math.max(...f) <= 4 ? 1 : pos;
+}
+
 // Low to high, frets followed by fingers. Zero means no fretting finger.
 const open = {
   major:

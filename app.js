@@ -3,7 +3,7 @@ import { storage } from "./storage.js";
 import { studio, listenButton } from "./studio.js";
 import { setupLanguage } from "./i18n.js";
 import { study } from "./study.js";
-import { selections, levels } from "./shapes.js";
+import { selections, levels, diagramStart } from "./shapes.js";
 import {
   chordLabel,
   keyOptions,
@@ -147,9 +147,9 @@ $("#sort").onchange = render;
 function diagram(v, r, n, t, mode = "normal") {
   const compact = mode === "compact",
     quiz = mode === "quiz";
-  const { f, notes, bar, fingers, pos } = v,
+  const { f, notes, bar, fingers } = v,
     map = tones(r, n, t);
-  const start = Math.max(...f) <= 4 ? 1 : pos;
+  const start = diagramStart(v);
   const x = (i) => 36 + 30 * i,
     y = (a) => 44 + (a - start) * 32;
   let s =

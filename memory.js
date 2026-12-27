@@ -66,6 +66,9 @@ const aliases = {
   sus: "sus4",
 };
 const setKey = (a) => [...new Set(a)].sort((a, b) => a - b).join(",");
+const sounding = (v) => setKey(v.notes.filter((x) => x >= 0));
+const chordSet = (root, quality) =>
+  setKey(quality.slice(2).map((x) => (root + x) % 12));
 export function matches(input, q) {
   if (!q.v) {
     const note = readName(input);
@@ -84,9 +87,7 @@ export function matches(input, q) {
   const { root, suffix } = parsed;
   const type = Object.hasOwn(aliases, suffix) ? aliases[suffix] : suffix;
   return (
-    Object.hasOwn(types, type) &&
-    setKey(types[type].slice(2).map((x) => (root + x) % 12)) ===
-      setKey(q.v.notes.filter((x) => x >= 0))
+    Object.hasOwn(types, type) && chordSet(root, types[type]) === sounding(q.v)
   );
 }
 const pool = [];
@@ -109,11 +110,10 @@ for (let root = 0; root < 12; root++)
       if (!v.omitted) pool.push({ root, type, v });
 const id = (q) => (q.v ? q.v.f.join(",") : [q.key, q.string, q.fret].join("-"));
 const sample = (arr) => arr[Math.floor(Math.random() * arr.length)];
-const sounding = (v) => setKey(v.notes.filter((x) => x >= 0));
 const interpretations = new Map();
 for (let r = 0; r < 12; r++)
   for (const t of Object.values(types)) {
-    const key = setKey(t.slice(2).map((x) => (r + x) % 12));
+    const key = chordSet(r, t);
     interpretations.set(key, (interpretations.get(key) || 0) + 1);
   }
 const chordName = (q) => chordLabel(flats[q.root], q.type);

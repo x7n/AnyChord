@@ -3,7 +3,7 @@ import {
   types, spell, fretLabel, steps, qualityAt, chordLabel,
   keyOptions, keyTonics, qualityAliases,
 } from "./music.js";
-import { selections, levels } from "./shapes.js";
+import { selections, levels, diagramStart } from "./shapes.js";
 
 const aliases = {
   ...qualityAliases,
@@ -105,7 +105,7 @@ export function practice(diagram) {
             "</b>" +
             diagram(v, root, name, type, "compact") +
             "<span>" +
-            fretLabel(Math.max(...v.f) <= 4 ? 1 : v.pos) +
+            fretLabel(diagramStart(v)) +
             "起 · " +
             levels[v.level] +
             "</span>";

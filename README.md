@@ -75,7 +75,7 @@ Open **Practice → Chord changes**. Choose two grips, read the finger numbers f
 
 The transposition demonstration moves open C up two frets. Strings 3 and 1 must move from open to fret 2 as well. Later lessons examine when a substitution fails. For instance, replacing F with Fm introduces A♭ against a sustained A. Replacing G7 with D♭7 preserves two pitches enharmonically but changes the bass. Use your instrument to check these examples by ear.
 
-**Progressions** includes 14 common patterns, each with 12 key choices for its mode. Explore the Canon bass pattern and its descending-bass variation, four-chord loops, major and minor 2–5–1 patterns and cadences. Each detail view explains the function of each step, a variation and a practice idea. Select a chord to look up its shapes. Slash chords filter by the actual lowest pitch.
+**Progressions** includes 14 common patterns, each with 12 key choices for its mode. Explore the Canon bass pattern and its descending-bass variation, four-chord loops, major and minor 2–5–1 patterns and cadences. Each detail view explains the function of each step, a variation and a practice idea. Select a chord to look up its shapes. Slash chords open the **Inversion** view, which filters shapes by their lowest sounding pitch. Switching between sharps and flats keeps that bass pitch. Choose **All shapes** to clear the filter.
 
 ### Two ways to read degrees
 
@@ -108,13 +108,13 @@ Select a small diagram to enlarge it and change only that occurrence. Repeated c
 
 The fretboard covers all 150 positions from open through fret 24. String 1 starts at the top. **Flip strings** reverses the rows without changing the question. Scroll horizontally on narrow screens. Fret spacing is adapted for touch.
 
-The default key is C major. Scale degrees follow the chosen major or natural minor scale. Each fret adds one semitone. String 6 at fret 2 is F♯ or G♭, degree ♯4 or ♭5 in C major and degree 3 in D major. **Show all degrees** displays a reference overlay. Hiding it again leaves the current question unscored. Independent scoring resumes with a fresh question.
+The default key is C major. Scale degrees follow the chosen major or natural minor scale. Each fret adds one semitone. String 6 at fret 2 is F♯ or G♭, degree ♯4 or ♭5 in C major and degree 3 in D major. Using **Show all degrees** before your first attempt makes the question unscored, even if you hide the overlay again. Hide it and start a fresh question to resume scoring. Showing degrees after your first attempt preserves the recorded result.
 
-Only the first attempt counts toward accuracy and average response time. Correcting a missed tap leaves the first result in review. Revealing an answer adds it to review and skipping does not score. The fretboard advances automatically after a correct choice. Each mode tracks its own results.
+Only the first attempt on a scored question counts toward accuracy and average response time. A miss or a reveal on that attempt adds the question to **Review mistakes**. Correcting a missed tap keeps it there until you answer it correctly on a future scored first attempt. Skipping an unanswered question does not score. The fretboard advances automatically after a correct choice. Each mode tracks its own results.
 
 ## Browser storage
 
-Favorites, lesson progress and current lesson, language and string orientation keep their existing local storage keys. Practice summaries use a separate `anychord-activity-v1` key for cumulative counts, scored response time and the last activity timestamp per tool. Timed change details use `anychord-switch-v1`. Earlier sessions without saved summaries cannot be reconstructed.
+Favorites, lesson progress and current lesson, language and string orientation keep their existing local storage keys. When you return to **Learn** or **Chord changes**, completion marks or session records refresh to include changes from other tabs. The open lesson and practice controls stay in place. Practice summaries use a separate `anychord-activity-v1` key for cumulative counts, scored response time and the last activity timestamp per tool. Timed change details use `anychord-switch-v1`. Earlier sessions without saved summaries cannot be reconstructed.
 
 The active chart, shape overrides, current quiz score and missed-question queue stay in memory while navigating. Reloading clears these temporary details, while the saved summaries remain. No chart text or individual answers are stored in the activity history. If browser storage is blocked or full, affected changes stay in memory for this page only. Each hostname and port has separate storage. Clearing site data removes these records. There is no cross-device sync.
 
@@ -151,9 +151,9 @@ All browser suites default to port 5186. To test an existing server at another a
 
 The library uses standard E2 A2 D3 G3 B3 E4 tuning. Each string can be muted, open or fretted up to fret 15. The search allows four consecutive frets, four fingers and one barre. At least three strings must sound, or two for power chords. Four or more sounding strings can skip one inside string. Inversions and doubled tones are allowed.
 
-The current search returns 66,873 complete voicings. The library also includes 60 marked seventh or ninth voicings without the perfect fifth. The shortlist and alternatives contain 576 shapes across 12 roots and 21 qualities. Movable grips use the bass string as the root reference. The shortlist favors different string sets, registers and top notes, removing duplicate starting positions and direct octave copies of open grips. Diminished, augmented and minor add9 shapes are marked as alternatives because usage frequency has not been established.
+The search includes complete voicings and explicitly marked seventh and ninth shapes that omit the perfect fifth. For current totals of complete voicings, selected shapes and reverse-quiz targets, see the output of `npm test`. Movable grips use the bass string as the root reference. The shortlist favors different string sets, registers and top notes, removing duplicate starting positions and direct octave copies of open grips. Diminished, augmented and minor add9 shapes are marked as alternatives because usage frequency has not been established.
 
-Difficulty is an estimate based on position, reach, gaps and fingering. The model does not account for individual hands, thumb fretting, multiple barres or alternate tunings. Shapes have not all been played by a human. The reverse quiz uses 175 complete target shapes with unique interpretations within the supported chord dictionary. The naming quiz accepts a defined set of aliases. Neither quiz can infer a unique harmonic function from pitches alone.
+Difficulty is an estimate based on position, reach, gaps and fingering. The model does not account for individual hands, thumb fretting, multiple barres or alternate tunings. Shapes have not all been played by a human. The reverse quiz uses complete target shapes with unique interpretations within the supported chord dictionary. The naming quiz accepts a defined set of aliases. Neither quiz can infer a unique harmonic function from pitches alone.
 
 ## Teaching references
 
