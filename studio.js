@@ -1,4 +1,4 @@
-import { storage } from "./storage.js";
+import { storage, validDate } from "./storage.js";
 import { flats, types, tones, fretLabel, chordLabel } from "./music.js";
 import { selections } from "./shapes.js";
 import { unlock, silence, chord, click } from "./sound.js";
@@ -167,7 +167,15 @@ function pair(panel, diagram, training) {
 }
 const logKey = "anychord-switch-v1";
 function logRows() {
-  return JSON.parse(storage.getItem(logKey) || "[]");
+  return storage.read(logKey, [], (rows) =>
+    Array.isArray(rows) ? rows.filter((row) =>
+      validDate(row?.at) && typeof row.pair === "string" &&
+      ["string", "number"].includes(typeof row.bpm) &&
+      Number(row.bpm) >= 30 && Number(row.bpm) <= 240 &&
+      ["2/4", "3/4", "4/4", "5/4", "6/8"].includes(row.meter) &&
+      Number.isSafeInteger(row.seconds) && row.seconds > 0
+    ) : [],
+  );
 }
 function history() {
   const rows = logRows();

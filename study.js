@@ -1,7 +1,7 @@
 import { storage } from "./storage.js";
 import { navigation, jump } from "./navigation.js";
 import { memory } from "./memory.js";
-import { course, stages } from "./course.js";
+import { course, stages, courseKey, readCourse } from "./course.js";
 import { practice } from "./practice.js";
 import { paths, resolve } from "./harmony.js";
 import { selections } from "./shapes.js";
@@ -235,9 +235,6 @@ export function study({ buttons, diagram, lookup, favorites }) {
         );
     }
   }
-  const storeKey = "anychord-course-v1";
-  const readCourse = () => JSON.parse(storage.getItem(storeKey) || "{}");
-  const readDone = () => new Set(readCourse().done || []);
   let refreshProgress;
   $("#lesson").addEventListener("toolEnter", () => refreshProgress());
   const entries = [];
@@ -268,10 +265,11 @@ export function study({ buttons, diagram, lookup, favorites }) {
     const unit = course[id];
     const body = $("#topic");
     function saveLesson(completed) {
-      const latest = readDone();
+      const state = readCourse();
+      const latest = new Set(state.done);
       if (completed === true) latest.add(id);
       if (completed === false) latest.delete(id);
-      storage.setItem(storeKey, JSON.stringify({ id, done: [...latest] }));
+      storage.setItem(courseKey, JSON.stringify({ ...state, id, done: [...latest] }));
       refreshProgress(latest);
     }
     $("#resume").onclick = () => {
@@ -279,7 +277,7 @@ export function study({ buttons, diagram, lookup, favorites }) {
       jump(body);
     };
     $('[data-jump="topic"]').onclick = () => saveLesson();
-    refreshProgress = (done = readDone()) => {
+    refreshProgress = (done = new Set(readCourse().done)) => {
       $("#meter").textContent =
         "已完成 " + done.size + " / " + course.length + " 课";
       $("#bar").value = done.size;

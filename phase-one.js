@@ -1,11 +1,17 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
-import { selections } from "./shapes.js";
 const browser = await chromium.launch({ channel: "chrome" });
 const url = process.env.PREVIEW_URL || "http://127.0.0.1:5186";
 const legacy = {
   "anychord-v1": JSON.stringify({
-    "0_C_major_-1_3_2_0_1_0": [selections(0, "major")[0], 0, "C", "major"],
+    "0_C_major_-1_3_2_0_1_0": [
+      {
+        f: [-1, 3, 2, 0, 1, 0], fingers: [0, 3, 2, 0, 1, 0],
+        notes: [-1, 0, 4, 7, 0, 4], pos: 1, level: 0,
+        omitted: false, hint: "开放指型",
+      },
+      0, "C", "major",
+    ],
   }),
   "anychord-course-v1": JSON.stringify({ id: 29, done: [0, 3, 18, 29] }),
   "anychord-language": "en",
@@ -62,6 +68,10 @@ try {
     await page.reload();
     assert(await page.isVisible("#profile"));
     assert.equal(await page.locator("#profileCards .card").count(), 1);
+    assert.equal(await page.getAttribute("#profileCards [data-key]", "data-key"),
+      "0_C_major_-1_3_2_0_1_0");
+    assert.equal(await page.getAttribute("#profileCards .diagram", "aria-label"),
+      "C · Fingers – 3 2 – 1 – · Strings 6 to 1 Mute Fret 3 Fret 2 Open Fret 1 Open");
     assert.match(await page.innerText("#profileSettings"), /4 \/ 30/);
     await check();
     await press("#profile [data-lang=zh-CN]");
@@ -128,6 +138,7 @@ try {
     );
     await press("#profileCards [data-key]");
     assert.equal(await page.locator("#profileCards .card").count(), 0);
+    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem("anychord-v1"))), {});
     await primary("chords");
     assert.equal(await page.locator("#grid [aria-pressed=true]").count(), 0);
     await press("#chordMenu [data-page=progress]");
@@ -186,8 +197,61 @@ try {
       await page.press("#home .continue", "Enter");
       await visibleFocus("#topic");
     }
+    if (width === 320) {
+      for (const id of ["notes", "name", "shape", "changes", "metro", "rhythm", "strum", "picking"]) {
+        await primary("notes");
+        await press("#modes [data-page=" + id + "]");
+        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        assert(await page.evaluate(() => scrollY > 0));
+        await primary("notes");
+        assert.equal(await page.evaluate(() => scrollY), 0);
+        assert.equal(await page.getAttribute("#modes [aria-current]", "data-page"), id);
+      }
+    }
     assert.deepEqual(errors, []);
     console.log("Phase one", width, "OK");
+    await page.close();
+  }
+  for (const course of ["null", '{"id":3,"done":{}}', "{"]) {
+    const page = await browser.newPage();
+    page.setDefaultTimeout(4000);
+    const damaged = {
+      "anychord-course-v1": course,
+      "anychord-v1": JSON.stringify({ ...JSON.parse(legacy["anychord-v1"]), broken: [null] }),
+      "anychord-activity-v1": JSON.stringify({
+        notes: null, name: { total: 3, correct: 2, ms: 1200, at: 1000 },
+      }),
+      "anychord-switch-v1": JSON.stringify([
+        null, { at: 1e20 }, { at: 1000, pair: "C ↔ G", seconds: 5, bpm: "80", meter: "4/4" },
+      ]),
+    };
+    await page.goto(url + "/#/profile");
+    await page.evaluate((data) => {
+      for (const [key, value] of Object.entries(data)) localStorage.setItem(key, value);
+    }, damaged);
+    await page.reload();
+    assert(await page.isVisible("#storageWarning"));
+    assert.equal(await page.innerText("#profile .activity b"), "2 / 3");
+    await page.click("#profileCards [data-key]");
+    assert.equal(await page.locator("#profileCards .card").count(), 0);
+    await page.click("#primary [data-page=learn]");
+    await page.click("#complete");
+    assert.equal(await page.getAttribute("#complete", "aria-pressed"), "true");
+    await page.click("#account button");
+    assert.match(await page.innerText("#profileSettings"), /1 \/ 30/);
+    await page.click("#primary [data-page=notes]");
+    await page.click("#reveal");
+    await page.click("#modes [data-page=changes]");
+    assert.match(await page.innerText("#changeLog"), /C ↔ G/);
+    await page.click("#changes .transport button");
+    await page.waitForFunction(() => parseInt(document.querySelector("#changes output").value) >= 1);
+    await page.click("#changes .transport button");
+    assert.equal(await page.locator("#changeLog p").count(), 2);
+    await page.click("#account button");
+    assert.equal(await page.innerText("#profile .activity [data-page=notes] b"), "0 / 1");
+    assert.deepEqual(await page.evaluate((keys) =>
+      Object.fromEntries(keys.map((key) => [key, localStorage.getItem(key)])),
+    Object.keys(damaged)), damaged);
     await page.close();
   }
 } finally {

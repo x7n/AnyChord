@@ -271,7 +271,7 @@ export function memory(diagram, buttons) {
       board.append(...row);
     scroller.scrollLeft = left;
   }
-  orient(storage.getItem(preference) === "true");
+  orient(storage.getItem(preference, ["true", "false"]) === "true");
   flip.onclick = () => {
     const reversed = !board.classList.contains("reversed");
     orient(reversed);
@@ -348,7 +348,7 @@ export function memory(diagram, buttons) {
       board.querySelector("[aria-current]")?.removeAttribute("aria-current");
       target.setAttribute("aria-current", "true");
       const focused = board.querySelector("button:focus-visible");
-      if (focused && focused !== target) revealFocus(focused);
+      if (focused) revealFocus(focused);
       else if (center)
         scroller.scrollLeft = target.offsetLeft - scroller.clientWidth / 2;
     } else if (mode === 2) {

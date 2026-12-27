@@ -1,3 +1,4 @@
+import { storage, isRecord } from "./storage.js";
 import { pitches, flats } from "./music.js";
 export const stages = [
   "认识吉他",
@@ -297,3 +298,16 @@ export const course = rows.map(
     demo,
   }),
 );
+
+export const courseKey = "anychord-course-v1";
+export function readCourse() {
+  const valid = (id) => Number.isInteger(id) && id >= 0 && id < course.length;
+  return storage.read(courseKey, {}, (data) => {
+    if (!isRecord(data)) return {};
+    const result = { ...data };
+    if (!valid(data.id)) delete result.id;
+    if (Array.isArray(data.done)) result.done = [...new Set(data.done.filter(valid))];
+    else delete result.done;
+    return result;
+  });
+}

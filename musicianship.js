@@ -134,6 +134,8 @@ function trainer(panel, choices) {
     extra.textContent = extras;
   }
   function reset() {
+    pad.disabled = true;
+    pad.removeAttribute("aria-disabled");
     hit = extras = 0;
     total = targets(actions, 1).length;
     feedback.textContent = count.textContent = "";
@@ -163,9 +165,10 @@ function trainer(panel, choices) {
     toggle.textContent = active ? "结束跟拍" : "开始跟拍";
     bpm.disabled = active;
     variants.forEach((b) => (b.disabled = active));
-    pad.disabled = true;
   }
-  function stop(message = "") {
+  function stop(message = "", finished = false) {
+    pad.disabled = !finished;
+    pad.setAttribute("aria-disabled", "true");
     if (!running) return;
     cancelAnimationFrame(frame);
     silence();
@@ -177,7 +180,7 @@ function trainer(panel, choices) {
   function tick() {
     const elapsed = ctx.currentTime - start;
     if (elapsed >= 8 * beat) {
-      stop("练习结束");
+      stop("练习结束", true);
       return;
     }
     const index = Math.floor((elapsed * 2) / beat);
@@ -193,7 +196,6 @@ function trainer(panel, choices) {
         c.classList.toggle("now", index >= 0 && i === index % 8),
       );
     }
-    pad.disabled = false;
     // Keep expired targets available for delayed input events.
     for (const target of remaining) {
       if (target >= elapsed - tolerance) break;
@@ -221,13 +223,14 @@ function trainer(panel, choices) {
         start = ctx.currentTime + 0.08 + 4 * beat;
         for (let i = -4; i < 8; i++)
           click(start + i * beat, i % 4 === 0, i % 2 === 0 ? 1 : 0.65);
+        pad.disabled = false;
         tick();
       },
       () => stop("声音不可用"),
     );
   };
   function tap(event) {
-    if (!running || pad.disabled) return;
+    if (pad.disabled) return;
     const delay = Math.max(0, performance.now() - event.timeStamp);
     const time = ctx.currentTime - start - delay / 1000;
     if (time < -tolerance || time >= beat * 8) return;

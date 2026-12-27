@@ -116,7 +116,7 @@ Only the first attempt on a scored question counts toward accuracy and average r
 
 Favorites, lesson progress and current lesson, language and string orientation keep their existing local storage keys. When you return to **Learn** or **Chord changes**, completion marks or session records refresh to include changes from other tabs. The open lesson and practice controls stay in place. Practice summaries use a separate `anychord-activity-v1` key for cumulative counts, scored response time and the last activity timestamp per tool. Timed change details use `anychord-switch-v1`. Earlier sessions without saved summaries cannot be reconstructed.
 
-The active chart, shape overrides, current quiz score and missed-question queue stay in memory while navigating. Reloading clears these temporary details, while the saved summaries remain. No chart text or individual answers are stored in the activity history. If browser storage is blocked or full, affected changes stay in memory for this page only. Each hostname and port has separate storage. Clearing site data removes these records. There is no cross-device sync.
+The active chart, shape overrides, current quiz score and missed-question queue stay in memory while navigating. Reloading clears these temporary details, while the saved summaries remain. No chart text or individual answers are stored in the activity history. If browser storage is blocked, full or malformed, affected changes stay in memory for this page only. Each hostname and port has separate storage. Clearing site data removes these records. There is no cross-device sync.
 
 ## Development and verification
 
@@ -127,9 +127,16 @@ npm test
 npm run build
 ```
 
-The build writes to `dist/`. Browser tests require Google Chrome installed locally. Keep `npm run dev` running and use a second terminal in the project root.
+The build writes to `dist/`. Browser tests require Google Chrome installed locally. Start an independent loopback server for verification. Leave ports 5186–5188 untouched.
 
 ```sh
+npm run dev -- --port 5191
+```
+
+Keep it running and set the matching URL in a second terminal in the project root.
+
+```sh
+export PREVIEW_URL=http://127.0.0.1:5191
 npm run test:browser
 npm run test:extended
 npm run test:bilingual
@@ -137,8 +144,6 @@ npm run test:phase-one
 npm run test:phase-two
 npm run test:phase-three
 ```
-
-All browser suites default to port 5186. To test an existing server at another address, set `PREVIEW_URL` in the test terminal, for example `export PREVIEW_URL=http://127.0.0.1:5187` in a POSIX shell.
 
 - `studio.js` and `sound.js` implement comparisons, changes and Web Audio. The phase-two suite checks oscillator pitches, beat scheduling, playback cleanup, shape comparisons and time logs.
 - `navigation.js` manages navigation, Home and Profile. `activity.js` stores local practice summaries. The phase-one suite checks navigation, existing storage, language switching, touch access, linked pages and refresh behavior.

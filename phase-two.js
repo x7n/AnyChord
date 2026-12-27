@@ -184,7 +184,11 @@ try {
   const [a, b] = await Promise.all([context.newPage(), context.newPage()]);
   const base = process.env.PREVIEW_URL || "http://127.0.0.1:5186";
   await a.goto(base + "/#/chords");
-  const old = { ...selections(4, "5")[0], level: 2 };
+  const old = {
+    f: [0, 2, 2, -1, -1, -1], fingers: [0, 1, 3, 0, 0, 0],
+    notes: [4, 11, 4, -1, -1, -1], pos: 2, level: 2,
+    omitted: false, hint: "开放指型",
+  };
   await a.evaluate(
     (v) =>
       localStorage.setItem(
@@ -197,6 +201,9 @@ try {
   await b.waitForSelector("#profileCards .tag");
   assert.equal(await b.textContent("#profileCards .tag"), "入门");
   const profileHeart = b.locator("#profileCards [data-key]");
+  assert.equal(await profileHeart.getAttribute("data-key"), "4_E_5_0_2_2_-1_-1_-1");
+  assert.equal(await b.getAttribute("#profileCards .diagram", "aria-label"),
+    "E5 · 按弦指号 – 1 3 – – – · 六弦至一弦 空弦 二品 二品 不弹 不弹 不弹");
   await profileHeart.focus();
   await a.locator("#grid [data-key]").first().click();
   await b.waitForSelector('#grid [data-key][aria-pressed=true]', {
@@ -219,6 +226,9 @@ try {
   await b.waitForSelector("dialog [data-key][aria-pressed=false]");
   assert(await heart.evaluate((el) => el === document.activeElement));
   await heart.click();
+  assert.deepEqual(await b.evaluate(() =>
+    JSON.parse(localStorage.getItem("anychord-v1"))["4_E_5_0_2_2_-1_-1_-1"]),
+    [{ ...old, level: 0 }, 4, "E", "5"]);
   assert(await heart.evaluate((el) => el === document.activeElement));
   assert.equal(await b.textContent("dialog .card:first-child .tag"), "入门");
   await b.keyboard.press("Tab");

@@ -1,5 +1,4 @@
-import { storage } from "./storage.js";
-import { course } from "./course.js";
+import { course, readCourse } from "./course.js";
 import { activities, historyRows } from "./activity.js";
 
 const $ = (s) => document.querySelector(s);
@@ -90,7 +89,7 @@ function button(id, primary = false) {
   );
 }
 function dashboard(id, favorites) {
-  const state = JSON.parse(storage.getItem("anychord-course-v1") || "{}");
+  const state = readCourse();
   const unit = course[state.id],
     count = state.done?.length || 0;
   const current = $("#" + id);
@@ -237,7 +236,7 @@ export function navigation(activate, favorites, lesson) {
     if (!b) return;
     if (b.matches(".continue")) {
       go("learn", true);
-      const latest = JSON.parse(storage.getItem("anychord-course-v1") || "{}");
+      const latest = readCourse();
       lesson(course[latest?.id]?.id ?? 0);
       return;
     }
@@ -246,9 +245,9 @@ export function navigation(activate, favorites, lesson) {
       jump($("#" + b.dataset.jump));
       return;
     }
-    const id = b.dataset.page;
-    if (id === "notes" && b.closest("#primary") && group(current) === "notes")
-      return;
+    const id = b.dataset.page === "notes" && b.closest("#primary") && group(current) === "notes"
+      ? current
+      : b.dataset.page;
     const dashboardLink = !!b.closest("#home,#profile");
     go(id, dashboardLink);
     if (dashboardLink) focusTarget($("#" + panels[id]));

@@ -811,7 +811,8 @@ figcaption p {
   background: #195445;
   color: white;
 }
-.study button:disabled {
+.study button:disabled,
+.study button[aria-disabled="true"] {
   opacity: 0.5;
 }
 #practiceStatus {
@@ -976,6 +977,7 @@ figcaption p {
   line-height: 1.4;
 }
 #board button {
+  scroll-margin: 4px;
   position: relative;
   isolation: isolate;
   height: 44px;

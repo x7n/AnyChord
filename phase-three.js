@@ -72,6 +72,31 @@ try {
   );
   await timing.click("#modes [data-page=strum]");
   assert(await pad.isDisabled());
+  for (const [id, input, last, total] of [
+    ["rhythm", "Enter", 2.625, 8],
+    ["strum", "click", 2.8125, 12],
+    ["picking", "pointerdown", 2.8125, 16],
+    ["picking", " ", 2.8125, 16],
+  ]) {
+    await timing.click("#modes [data-page=" + id + "]");
+    const panel = timing.locator("#" + id);
+    await panel.locator("input").press("End");
+    await timing.evaluate(() => { window.clicks = []; });
+    await panel.locator(".runRow button:first-child").click();
+    await timing.waitForFunction(() => window.clicks.length === 12);
+    await offset(3.1);
+    await panel.locator("input:enabled").waitFor();
+    await panel.locator(".runRow button:last-child").evaluate((button, { input, last }) => {
+      const event = input === "pointerdown"
+        ? new PointerEvent(input, { isPrimary: true })
+        : input === "click" ? new MouseEvent(input) : new KeyboardEvent("keydown", { key: input });
+      Object.defineProperty(event, "timeStamp", { value: performance.now() - (3.1 - last) * 1000 });
+      button.dispatchEvent(event);
+      button.click();
+    }, { input, last });
+    assert.deepEqual(await panel.locator(".drill b").allTextContents(), ["1 / " + total, "0"]);
+    assert.match(await panel.innerText("[role=status]"), /合拍/);
+  }
   await timing.close();
   console.log("Audio clock, early/late, duplicate, missed and exit OK");
   for (const width of [1360, 390, 320]) {

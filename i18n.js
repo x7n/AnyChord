@@ -393,6 +393,6 @@ export function setupLanguage() {
         set(b.dataset.lang);
       }),
   );
-  set(storage.getItem(key));
+  set(storage.getItem(key, ["zh-CN", "en"]));
   document.querySelectorAll(".languages").forEach((el) => (el.hidden = false));
 }
