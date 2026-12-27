@@ -125,6 +125,13 @@ function drill(el, ctx, t) {
       (!done && !hint ? button("hint", t("提示", "Hint")) : "") +
       (!color ? button("flip", t("翻转弦序", "Flip strings")) : "") +
       (!done ? button("skip", t("揭晓并跳过", "Reveal & skip")) : "");
+    const visibleNotes = color
+      ? []
+      : build
+        ? notes.filter((n, i) => n === goal ? done : retry || i < index)
+        : done
+          ? notes
+          : before;
     const choices = color
       ? row(
           options
@@ -142,18 +149,7 @@ function drill(el, ctx, t) {
           5,
           t,
           (s, f, label) => {
-            const current = (
-              build
-                ? notes.filter(
-                    (n, i) =>
-                      i < index ||
-                      (done && i === index) ||
-                      (retry && (done || n !== goal)),
-                  )
-                : done
-                  ? notes
-                  : before
-            ).find((n) => n.string === s && n.fret === f);
+            const current = visibleNotes.find((n) => n.string === s && n.fret === f);
             const muted = !notes.some((n) => n.string === s);
             const value = s + "-" + f;
             const mark =
@@ -193,7 +189,7 @@ function drill(el, ctx, t) {
     const feedback = done
       ? `<p class="qh-feedback">${answer === key ? t("正确", "Correct") : t("答案", "Answer")} · ${name} ${qualityName(quality)} (${formula(quality)})${detail}${change}</p>` +
         row(
-          (color ? [] : notes)
+          visibleNotes
             .map((n) =>
               button("note-" + n.midi, `${n.string} · ${n.note} (${n.degree})`),
             )

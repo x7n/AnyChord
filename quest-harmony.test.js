@@ -162,6 +162,7 @@ try {
     await check();
     await click("hint");
     await click("answer-4-2");
+    assert.equal(await page.locator('[data-qh^="note-"]').count(), 5);
     assert.deepEqual(
       await page.evaluate(() =>
         events.map((e) => [e.target, e.hinted, e.correct]),
@@ -270,22 +271,37 @@ try {
     await click("skip");
     assert(!(await page.innerText(".qh-feedback")).includes(chosen));
 
-    const draws = await page.evaluate(() => {
+    const assembly = await page.evaluate(() => {
       const random = Math.random;
-      let count = 0;
-      Math.random = () => { count++; return 0; };
+      let draws = 0;
+      const previews = [];
+      Math.random = () => { draws++; return 0; };
       try {
         mount("build");
-        for (let i = 0; i < 3; i++) {
-          document.querySelector("[data-qh=skip]").click();
-          if (i < 2) document.querySelector("[data-qh=next]").click();
+        const press = key => document.querySelector(`[data-qh="${key}"]`).click();
+        press("play");
+        const chord = plays.at(-1);
+        for (const action of ["answer-3-2", "skip", "answer-1-0"]) {
+          if (previews.length) press("next");
+          press(action);
+          press("flip");
+          previews.push([...document.querySelectorAll('[data-qh^="note-"]')].map(button => {
+            button.click();
+            return [Number(button.textContent.split(" · ")[0]), ...plays.at(-1)];
+          }));
         }
-        return count;
+        return { draws, chord, previews };
       } finally {
         Math.random = random;
       }
     });
-    assert.equal(draws, 1);
+    assert.equal(assembly.draws, 1);
+    assert.deepEqual(assembly.chord, [45, 52, 57, 61, 64]);
+    assert.deepEqual(assembly.previews, [
+      [[5, 45], [4, 52], [3, 57]],
+      [[5, 45], [4, 52], [3, 57], [2, 61]],
+      [[5, 45], [4, 52], [3, 57], [2, 61], [1, 64]],
+    ]);
     assert.deepEqual(await page.evaluate(() => events.slice(-3).map(e => e.target)),
       ["h1:A:major:-:2", "h1:A:major:-:3", "h1:A:major:-:4"]);
     const original = { ...event, mode: "interval", target: "board:unchanged" };
