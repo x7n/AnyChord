@@ -35,6 +35,10 @@ try {
     timing.evaluate((seconds) => {
       window.clockTime = window.clicks[4] + seconds;
     }, seconds);
+  await timing.keyboard.press("Tab");
+  assert(await pad.evaluate(button => button.matches(":focus")));
+  await pad.press("Enter");
+  assert.equal(await timing.innerText("#rhythm [role=status]"), "");
   await offset(-0.08);
   await pad.click();
   assert.match(await timing.innerText("#rhythm [role=status]"), /偏早 -80 ms/);
@@ -50,6 +54,9 @@ try {
   await timing.waitForFunction(
     () => document.querySelector("#rhythm [role=status]").innerText === "漏拍",
   );
+  await offset(2.25);
+  await pad.press("Enter");
+  assert.match(await timing.innerText("#rhythm [role=status]"), /合拍 0 ms/);
   await timing.click("#modes [data-page=strum]");
   assert(await pad.isDisabled());
   await timing.close();

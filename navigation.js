@@ -95,7 +95,6 @@ function dashboard(id, favorites) {
     count = state.done?.length || 0;
   const current = $("#" + id);
   const resume = current.querySelector(".continue");
-  resume.dataset.lesson = unit?.id ?? 0;
   resume.innerHTML =
     "<span>" +
     (unit ? "继续学习" : "开始学习") +
@@ -238,7 +237,8 @@ export function navigation(activate, favorites, lesson) {
     if (!b) return;
     if (b.matches(".continue")) {
       go("learn", true);
-      lesson(Number(b.dataset.lesson));
+      const latest = JSON.parse(storage.getItem("anychord-course-v1") || "{}");
+      lesson(course[latest?.id]?.id ?? 0);
       return;
     }
     if (b.dataset.jump) {

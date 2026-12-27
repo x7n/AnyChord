@@ -1,6 +1,7 @@
 import { unlock, silence, click } from "./sound.js";
 
-const strings = ["E", "B", "G", "D", "A", "E"];
+import { strings as tuning, pitches } from "./music.js";
+const strings = [...tuning].reverse().map(note => pitches[note % 12]);
 const tab = [
   [1, 0],
   [2, 3],
@@ -191,7 +192,7 @@ function trainer(panel, choices) {
         c.classList.toggle("now", index >= 0 && i === index % 8),
       );
     }
-    pad.disabled = elapsed < -tolerance;
+    pad.disabled = false;
     while (remaining.length && remaining[0] < elapsed - tolerance) {
       remaining.shift();
       feedback.textContent = "漏拍";
@@ -223,7 +224,7 @@ function trainer(panel, choices) {
   function tap() {
     if (!running || pad.disabled) return;
     const time = ctx.currentTime - start;
-    if (time >= beat * 8) return;
+    if (time < -tolerance || time >= beat * 8) return;
     const i = matchTap(remaining, time, tolerance);
     if (i < 0) {
       extras++;

@@ -263,8 +263,8 @@ try {
   await b.click("[data-jump=topic]");
   assert.equal(await b.evaluate(() => document.activeElement.id), "topic");
   for (const [panel, index] of [["home", 9], ["profile", 10]]) {
-    await a.locator("#chapters button").nth(index).click();
     await b.click(panel === "home" ? "#primary [data-page=home]" : "#account button");
+    await a.locator("#chapters button").nth(index).click();
     await b.click("#" + panel + " .continue");
     assert.equal(await b.evaluate(() => document.activeElement.id), "topic");
     assert.equal(
