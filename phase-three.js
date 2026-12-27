@@ -36,16 +36,16 @@ try {
       window.clockTime = window.clicks[4] + seconds;
     }, seconds);
   await timing.keyboard.press("Tab");
-  assert(await pad.evaluate(button => button.matches(":focus")));
+  assert(await pad.evaluate((button) => button.matches(":focus")));
   await pad.press("Enter");
   assert.equal(await timing.innerText("#rhythm [role=status]"), "");
   await offset(-0.08);
   await pad.click();
-  assert.match(await timing.innerText("#rhythm [role=status]"), /偏早 -80 ms/);
+  assert.match(await timing.innerText("#rhythm [role=status]"), /偏早 -\d+ ms/);
   await pad.press("Enter");
   await offset(0.83);
   await pad.press("Space");
-  assert.match(await timing.innerText("#rhythm [role=status]"), /偏晚 80 ms/);
+  assert.match(await timing.innerText("#rhythm [role=status]"), /偏晚 \d+ ms/);
   assert.deepEqual(await timing.locator("#rhythm .drill b").allTextContents(), [
     "2 / 8",
     "1",
@@ -54,9 +54,22 @@ try {
   await timing.waitForFunction(
     () => document.querySelector("#rhythm [role=status]").innerText === "漏拍",
   );
+  // A delayed input should still match the target just marked missed.
+  await pad.evaluate((button) => {
+    const event = new KeyboardEvent("keydown", { key: "Enter" });
+    Object.defineProperty(event, "timeStamp", {
+      value: performance.now() - 200,
+    });
+    button.dispatchEvent(event);
+  });
+  assert.match(await timing.innerText("#rhythm [role=status]"), /合拍/);
+  assert.equal(await timing.innerText("#rhythm .drill b"), "3 / 8");
   await offset(2.25);
   await pad.press("Enter");
-  assert.match(await timing.innerText("#rhythm [role=status]"), /合拍 0 ms/);
+  assert.match(
+    await timing.innerText("#rhythm [role=status]"),
+    /合拍 -?\d+ ms/,
+  );
   await timing.click("#modes [data-page=strum]");
   assert(await pad.isDisabled());
   await timing.close();
@@ -122,10 +135,22 @@ try {
           for (const [i, n] of [4, 6, 4].entries()) {
             await press(scope + ".variants button:nth-child(" + (i + 1) + ")");
             assert.equal(await page.locator(scope + ".attack").count(), n);
+            if (i === 1)
+              assert.deepEqual(
+                await page
+                  .locator(scope + ".pattern > div")
+                  .evaluateAll((cells) =>
+                    cells.map((cell) => cell.classList.contains("attack")),
+                  ),
+                [true, true, false, true, true, true, false, true],
+              );
             await check(en);
           }
         }
-        await page.press(scope + "input", "End");
+        await page
+          .locator(scope.trim())
+          .getByRole("slider", { name: /BPM/ })
+          .press("End");
         assert.equal(await page.innerText(scope + "output"), "160");
         await press(scope + ".runRow button:first-child");
         await page.waitForSelector(scope + ".now").catch(async (err) => {

@@ -34,8 +34,8 @@ export const readingEn = {
   附点: "Dotted rhythm",
   "四四拍按强、弱、次强、弱点按。第一拍的点击音较高。":
     "Tap strong, weak, medium, weak in 4/4. Beat one has a higher click.",
-  "在第一拍后半拍进入，延续到第二拍后半拍。第三、四拍重复。":
-    "Attack on the offbeat after one and sustain until the offbeat after two. Repeat on beats three and four.",
+  "第一拍前、后半拍各点一次，延续过第二拍的前半拍，在第二拍后半拍再点一次。第三、四拍重复。":
+    "Tap on one and its offbeat, hold through beat two and tap on its offbeat. Repeat on beats three and four.",
   "附点四分接八分，长短比为三比一。横线表示延续，不再点按。":
     "Follow a dotted quarter with an eighth, a 3 to 1 ratio. Dashes mean hold without tapping again.",
   "↓ 从粗弦扫向细弦，↑ 反向。括号为空扫，保持摆动但不触弦。×↓ 轻贴弦闷扫，■ 用掌缘切断余音。":

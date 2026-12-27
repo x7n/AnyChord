@@ -1,7 +1,7 @@
 import { unlock, silence, click } from "./sound.js";
 
 import { strings as tuning, pitches } from "./music.js";
-const strings = [...tuning].reverse().map(note => pitches[note % 12]);
+const strings = [...tuning].reverse().map((note) => pitches[note % 12]);
 const tab = [
   [1, 0],
   [2, 3],
@@ -65,7 +65,7 @@ const patterns = {
     ],
     [
       "切分",
-      "在第一拍后半拍进入，延续到第二拍后半拍。第三、四拍重复。",
+      "第一拍前、后半拍各点一次，延续过第二拍的前半拍，在第二拍后半拍再点一次。第三、四拍重复。",
       ["拍击", "拍击", "—", "拍击", "拍击", "拍击", "—", "拍击"],
     ],
     [
@@ -105,7 +105,7 @@ function trainer(panel, choices) {
 <div class="variants">${choices.length > 1 ? choices.map(([name]) => `<button>${name}</button>`).join(" ") : ""}</div>
 <p></p><div class="pattern"></div>
 <p>预备四拍，再练两小节。点按橙色标记的动作（含切音），或跟随提示自行弹奏。只计点按时间，不检测弹奏。</p>
-<label>BPM <output>80</output><input type="range" min="40" max="160" value="80"></label>
+<label for="${panel.id}-tempo">BPM <output>80</output><input id="${panel.id}-tempo" type="range" min="40" max="160" value="80"></label>
 <div class="runRow"><button>开始跟拍</button><button disabled>跟拍点按</button></div>
 <div class="drill"><div class="count"></div><div role="status"></div>
 <span>点按命中</span> <b></b> · <span>多余点按</span> <b></b></div></section>`;
@@ -117,7 +117,8 @@ function trainer(panel, choices) {
     feedback = find("[role=status]");
   const [score, extra] = panel.querySelectorAll(".drill b");
   const [toggle, pad] = panel.querySelectorAll(".runRow button");
-  let actions,
+  let lastMiss,
+    actions,
     frame,
     running = false,
     hit,
@@ -193,8 +194,11 @@ function trainer(panel, choices) {
       );
     }
     pad.disabled = false;
-    while (remaining.length && remaining[0] < elapsed - tolerance) {
-      remaining.shift();
+    // Keep expired targets available for delayed input events.
+    for (const target of remaining) {
+      if (target >= elapsed - tolerance) break;
+      if (target <= lastMiss) continue;
+      lastMiss = target;
       feedback.textContent = "漏拍";
     }
     frame = requestAnimationFrame(tick);
@@ -209,6 +213,7 @@ function trainer(panel, choices) {
     delete count.dataset.step;
     beat = 60 / Number(bpm.value);
     tolerance = Math.min(0.14, beat * 0.23);
+    lastMiss = -1;
     remaining = targets(actions, beat);
     unlock(
       (audio) => {
@@ -221,9 +226,10 @@ function trainer(panel, choices) {
       () => stop("声音不可用"),
     );
   };
-  function tap() {
+  function tap(event) {
     if (!running || pad.disabled) return;
-    const time = ctx.currentTime - start;
+    const delay = Math.max(0, performance.now() - event.timeStamp);
+    const time = ctx.currentTime - start - delay / 1000;
     if (time < -tolerance || time >= beat * 8) return;
     const i = matchTap(remaining, time, tolerance);
     if (i < 0) {
@@ -237,15 +243,15 @@ function trainer(panel, choices) {
     update();
   }
   pad.onpointerdown = (e) => {
-    if (e.button === 0 && e.isPrimary) tap();
+    if (e.button === 0 && e.isPrimary) tap(e);
   };
   pad.onclick = (e) => {
-    if (!e.detail) tap();
+    if (!e.detail) tap(e);
   };
   pad.onkeydown = (e) => {
     if ([" ", "Enter"].includes(e.key)) {
       e.preventDefault();
-      if (!e.repeat) tap();
+      if (!e.repeat) tap(e);
     }
   };
   document.addEventListener("toolExit", () => stop());
