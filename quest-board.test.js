@@ -1,0 +1,113 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { createServer } from "vite";
+
+const server = await createServer({server:{host:"127.0.0.1",port:0}});
+await server.listen();
+let browser;
+try {
+  browser = await chromium.launch(process.env.CHROME ? {channel:"chrome"} : {});
+  for (const width of [360,1280]) {
+    const page = await browser.newPage({viewport:{width,height:820},hasTouch:width===360});
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    await page.goto(server.resolvedUrls.local[0]+"quest-board.test.html");
+    await page.waitForSelector(".qb-neck");
+    for (const lang of ["zh","en"]) {
+      await page.evaluate(lang => {
+        const check = (ok, name) => { if (!ok) throw Error(name); };
+        const action = name => document.querySelector('[data-action="'+name+'"]').click();
+        const cells = () => [...document.querySelectorAll("[data-string]")];
+        const pitch = c => [0,64,59,55,50,45,40][c.dataset.string]+Number(c.dataset.fret);
+        const select = (key,val) => {
+          const field = document.querySelector("[data-"+key+"]");
+          field.value = val;
+          field.dispatchEvent(new Event("change",{bubbles:true}));
+        };
+        for (const mode of ["light","all","explore","interval","octave","zone"]) {
+          for (const level of [1,2,3]) {
+            mount(mode,level,lang);
+            check(document.documentElement.scrollWidth <= innerWidth,"page overflow");
+            check(/翻转/.test(document.body.innerText) === (lang==="zh"),"language");
+            if (mode === "explore") {
+              check(cells().length===150,"full neck");
+              for (const c of cells()) {
+                c.click();
+                check(log.notes.at(-1)[0]===pitch(c),"explore tuning");
+              }
+              check(!log.events.length,"explore scoring");
+              continue;
+            }
+            const jump = ["interval","octave"].includes(mode);
+            for (const rule of jump ? ["exact"] : ["degree","exact"]) {
+              mount(mode,level,lang);
+              if (!jump) select("rule",rule);
+              if (mode==="zone") select("zone","20");
+              const n = log.notes.at(-1)[0];
+              const matches = c => rule==="degree" ? (pitch(c)-n)%12===0 : pitch(c)===n;
+              const count = cells().filter(matches).length;
+              check(count >= (mode==="all" ? 2 : 1),"solvable");
+              if (jump) {
+                const start = cells().find(c=>c.dataset.state==="start");
+                const d = Math.abs(pitch(start)-n);
+                check(mode==="octave" ? d===12 : d>0 && d<=12,"interval");
+              }
+              const wrong = cells().find(c=>!matches(c));
+              wrong.click();
+              wrong.click();
+              check(log.notes.at(-1)[0]===pitch(wrong),"audio");
+              const retry = log.events[0];
+              check(log.events.length===1 && !retry.correct && !retry.hinted,"first answer");
+              action("flip");
+              check(cells()[0].dataset.string==="6","flip");
+              action("hint");
+              const targets = cells().filter(c=>c.dataset.state==="hint");
+              check(targets.length===count && targets.every(matches),"all positions");
+              for (const c of targets) { c.click(); c.click(); }
+              check(log.events.length===(mode==="all"?count+1:1),"repeat scoring");
+              check(log.events.slice(1).every(e=>e.hinted && e.correct),"hint flags");
+              check(!document.querySelector('[data-action=next]').hidden,"complete");
+              mount(mode,level,lang,retry);
+              check(log.notes.at(-1)[0]===n,"retry pitch");
+              cells().find(matches).click();
+              check(log.events[0].target===retry.target && log.events[0].correct,"retry target");
+              action("finish");
+              check(log.finished && log.stopped,"finish");
+            }
+          }
+        }
+        mount("interval",1,lang,{target:"board1|exact|0|5|59|3|0"});
+        document.querySelector('[data-string="2"][data-fret="0"]').click();
+        check(log.events[0].correct,"G to B");
+        for (const rule of ["degree","exact"]) {
+          mount("light",3,lang,{target:"board1|"+rule+"|0|24|64|0|0"});
+          document.querySelector('[data-string="6"][data-fret="12"]').click();
+          check(log.events[0].correct === (rule==="degree"),"octave matching");
+          if (rule==="exact") check(/八度|octave/.test(document.querySelector(".qb-readout").textContent),"octave teaching");
+        }
+        mount("zone",2,lang);
+        for (let i=0;i<=20;i++) {
+          select("zone",String(i));
+          check(cells().length===30 && cells().some(c=>pitch(c)===log.notes.at(-1)[0]),"zone");
+        }
+        mount("octave",3,lang,{target:"board1|exact|0|24|76|6|24"});
+        const startCell = document.querySelector('[data-state=start]').getBoundingClientRect();
+        check(startCell.left>48 && startCell.right<=innerWidth,"visible anchor");
+        action("hint");
+        const hintCell = document.querySelector('[data-state=hint]').getBoundingClientRect();
+        check(hintCell.left>48 && hintCell.right<=innerWidth,"visible hint");
+        mount("explore",3,lang);
+      },lang);
+      const last = page.locator('[data-string="6"][data-fret="24"]');
+      if (width===360) await last.tap();
+      else await last.click();
+      assert.deepEqual(await page.evaluate(()=>log.notes.at(-1)),[64]);
+    }
+    assert.deepEqual(errors,[]);
+    await page.close();
+    console.log("Board tests passed",width);
+  }
+} finally {
+  await browser?.close();
+  await server.close();
+}
