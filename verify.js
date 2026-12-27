@@ -1,17 +1,9 @@
+import { checkContrast } from "./expectations.js";
 import { previewUrl } from "./preview-url.js";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { course } from "./course.js";
 import { paths } from "./harmony.js";
-function checkContrast(foreground, background) {
-  const luminance = (color) => color.match(/\d+/g).slice(0, 3).reduce((sum, channel, i) => {
-    const v = channel / 255;
-    return sum + [0.2126, 0.7152, 0.0722][i] *
-      (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
-  }, 0);
-  const [dark, light] = [foreground, background].map(luminance).sort((a, b) => a - b);
-  assert((light + 0.05) / (dark + 0.05) >= 4.5, `WCAG AA small text: ${foreground} on ${background}`);
-}
 
 const browser = await chromium.launch({ channel: "chrome" });
 try {
