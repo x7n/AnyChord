@@ -207,7 +207,7 @@ export function mountBoard(root, ctx) {
     const selected = place(last) + " · " + describe(last.midi);
     const twins = neck.filter(p=>p.midi===last.midi+12 || p.midi===last.midi-12);
     const twin=twins.find(p=>p.string===last.string)||twins[0];
-    const memory = twin ? " · "+t("相邻八度 ","Octave ")+pitchName(twin.midi)+" · "+place(twin) : "";
+    const memory = (free || complete || hinted) && twin ? " · "+t("相邻八度 ","Octave ")+pitchName(twin.midi)+" · "+place(twin) : "";
     if (free) { status.textContent = selected+memory; return; }
     if (complete || found.has(last)) {
       status.textContent = (complete ? t("完成！","Complete! ") : t("找到了！","Found! ")) + selected + memory;

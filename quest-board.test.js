@@ -101,6 +101,28 @@ try {
             }
           }
         }
+        const readout = () => document.querySelector(".qb-readout").textContent;
+        const octave = lang === "zh" ? "相邻八度" : "Octave";
+        const openE = () => document.querySelector('[data-string="6"][data-fret="0"]').click();
+        mount("explore", 2, lang);
+        openE();
+        check(readout().includes(octave + " E3"), "explore teaches E2 to E3");
+        for (const level of [2, 3]) {
+          for (const hint of [false, true]) {
+            mount("all", level, lang, {target:`board1|degree|0|${level === 2 ? 12 : 24}|40|0|0`});
+            openE();
+            action("flip");
+            check(!readout().includes("E3") && !readout().includes("12"), "unaided E set hides fret 12");
+            if (hint) {
+              action("hint");
+              check(readout().includes(octave + " E3"), "hint reveals E3");
+            }
+            cells().filter(c => pitch(c) % 12 === 4 && pitch(c) !== 40).forEach(c => c.click());
+            check(readout().includes(octave), "completed set teaches octaves");
+            check(log.result[1] === !hint, "only unaided sets are clean");
+            check(log.events.slice(1).every(e => e.hinted === hint), "hint applies to remaining positions");
+          }
+        }
         mount("octave", 2, lang, {target:"board1|exact|0|12|40|4|2"});
         document.querySelector('[data-string="6"][data-fret="1"]').click();
         action("skip");

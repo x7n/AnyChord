@@ -80,6 +80,8 @@ function transact(commit) {
 }
 const t = (zh, en) => (document.documentElement.lang === "en" ? en : zh);
 const title = (mode) => t(...lessons[mode]);
+const unlockedLevel = (best, mode) =>
+  !best[mode + 1] ? 1 : best[mode + 2] ? 3 : 2;
 const stars = (n) => "★".repeat(n) + "☆".repeat(3 - n);
 
 export function setupQuest() {
@@ -166,7 +168,7 @@ export function setupQuest() {
       const card = document.createElement("article");
       grid.append(card);
       const open = !i || data.best[stages[i - 1] + 1];
-      const unlocked = !data.best[mode + 1] ? 1 : data.best[mode + 2] ? 3 : 2;
+      const unlocked = unlockedLevel(data.best, mode);
       const suggested = Math.min(unlocked, recommendLevel(data.history, mode));
       card.innerHTML = `<h2>0${i + 1} · ${title(mode)}</h2><p>${open ? t("推荐等级 ", "Suggested level ") + suggested : t("先通过上一关", "Clear the previous stage")}</p>`;
       for (let level = 1; level <= 3; level++) {
@@ -246,7 +248,7 @@ export function setupQuest() {
       });
       progress();
     }
-    function resolve(label, clean, skipped) {
+    async function resolve(label, clean, skipped) {
       if (settled || token !== version) return;
       results.push({ label, clean, skipped });
       progress();
@@ -309,17 +311,24 @@ export function setupQuest() {
         loot.append(chip);
       }
       stats.replaceWith(summary, loot);
-      saved.then(() => (summary.dataset.saved = "true"));
+      summary.tabIndex = -1;
+      summary.focus({ preventScroll: true });
+      root.scrollIntoView({ block: "start" });
+      await saved;
+      if (token !== version) return;
+      summary.dataset.saved = "true";
       const actions = document.createElement("div");
       actions.className = "questTools";
       loot.after(actions);
-      if (challenge && score) {
+      if (challenge) {
+        const { best } = read();
+        const unlocked = unlockedLevel(best, mode);
         const next = stages[stages.indexOf(mode) + 1];
-        if (next && (level === 1 || level === 3))
+        if (next && best[mode + 1] && (level === 1 || level >= unlocked))
           action(actions, t("下一关 · ", "Next stage · ") + title(next), () =>
             intro(next, 1),
           );
-        else if (level < 3)
+        else if (level < unlocked)
           action(actions, t("下一等级", "Next level"), () =>
             intro(mode, level + 1),
           );
@@ -327,17 +336,9 @@ export function setupQuest() {
       action(
         actions,
         challenge ? t("重练", "Replay") : t("选择复习题", "Choose review"),
-        async () => {
-          await saved;
-          if (token === version) run(mode, level);
-        },
+        () => run(mode, level),
       );
       action(actions, t("休息 · 回地图", "Rest · Map"), map);
-      actions.inert = true;
-      saved.then(() => (actions.inert = false));
-      summary.tabIndex = -1;
-      summary.focus({ preventScroll: true });
-      root.scrollIntoView({ block: "start" });
     }
     try {
       const render = isBoardMode(mode)
