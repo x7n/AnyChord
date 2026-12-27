@@ -144,7 +144,10 @@ export function mountBoard(root, ctx) {
     board.innerHTML = neckHTML(lo,hi,flipped,(s,f)=>`<button type="button" data-string="${s}" data-fret="${f}"><span></span></button>`);
   }
   function connect(){
-    if(last) link(host, q.anchor || [...found][0], last);
+    if (!last && !skipped) return;
+    const from = q.anchor || found.values().next().value;
+    const to = skipped ? q.answers.find(p => !found.has(p)) : last;
+    link(host, from, to);
   }
   const resize = new ResizeObserver(connect);
   resize.observe(host);

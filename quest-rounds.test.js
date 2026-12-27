@@ -110,8 +110,50 @@ try {
       }
       console.log(width, mode, "retry, completion, skip and exit passed");
     }
-    await click(".questGrid article:first-child button:nth-of-type(3)");
     await p.evaluate(() => { Math.random = () => 0; });
+    for (const [mode, string, fret] of [
+      ["octave", 4, 2],
+      ["interval", 6, 4],
+      ["all", 4, 2],
+    ]) {
+      await click(`.questGrid article:nth-child(${stages.indexOf(mode) + 1}) button`);
+      await click("#quest>button");
+      const checkLink = async () => {
+        const endpoints = await p.locator(".pitch-link path").evaluate((path) => {
+          const matrix = path.getScreenCTM();
+          return [0, path.getTotalLength()].map((distance) => {
+            const point = path.getPointAtLength(distance).matrixTransform(matrix);
+            const slot = [...document.querySelectorAll(".qb-neck .slot")].find((cell) => {
+              const rect = cell.getBoundingClientRect();
+              return rect.left < point.x && point.x < rect.right &&
+                rect.top < point.y && point.y < rect.bottom;
+            });
+            return slot && [+slot.dataset.course, +slot.dataset.position];
+          });
+        });
+        assert.deepEqual(endpoints, [[6, 0], [string, fret]], mode);
+      };
+      if (mode === "all") await click('[data-string="6"][data-fret="0"]');
+      await click('[data-string="6"][data-fret="1"]');
+      await click("[data-action=skip]");
+      await checkLink();
+      await click("[data-action=flip]");
+      await checkLink();
+      await p.setViewportSize({ width: width === 360 ? 620 : 480, height: 800 });
+      await p.evaluate(() => new Promise(resolve =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+      await checkLink();
+      await p.setViewportSize({ width, height: 800 });
+      assert.equal(await p.getAttribute(".qb-last", "data-fret"), "1");
+      if (mode !== "all") {
+        await click("[data-action=next]");
+        await click("[data-action=skip]");
+        await checkLink();
+        assert(await p.isHidden("[data-action=compare]"));
+      }
+      await click("#quest>.earBar button");
+    }
+    await click(".questGrid article:first-child button:nth-of-type(3)");
     await click("#quest>button");
     await click('[data-string="6"][data-fret="0"]');
     for (let n = 0; n < 2; n++) {

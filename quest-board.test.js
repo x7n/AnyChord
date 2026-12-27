@@ -101,6 +101,12 @@ try {
             }
           }
         }
+        mount("octave", 2, lang, {target:"board1|exact|0|12|40|4|2"});
+        document.querySelector('[data-string="6"][data-fret="1"]').click();
+        action("skip");
+        check(log.notes.at(-1)[0] === 40, "descending octave reveals E2");
+        action("compare");
+        check(log.notes.at(-1)[0] === 41, "comparison retains F2 after reveal");
         for (const target of ["", "board2|exact|0|5|64|0|0", "board1|degree|0|5|64|0|1",
           "board1|exact|0|5|41|0|0", "board1|exact|0|5|64|0|0|extra"]) {
           mount("light",1,lang,{target});
