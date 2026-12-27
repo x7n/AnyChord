@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open [AnyChord on the local development server](http://127.0.0.1:5186). Select **EN** in the header for English or **中文** for Simplified Chinese. Chinese is the initial default. Switching languages keeps the active page, lesson, chart, selected shapes and quiz question in place.
+Open [AnyChord on the local development server](http://127.0.0.1:5186). Select **EN** in the header for English or **中文** for Simplified Chinese. Chinese is the initial default. Switching languages keeps the active page, lesson, chart, selected shapes and free-practice quiz question in place. For the exception during a challenge, see [Ear quests](#ear-quests).
 
 For a quick tour, open **Chords** and compare the four C major diagrams. Then open **Play** and its **Degree chart**, select C major, enter `1564` and choose **Preview**. Change to D major and watch the chord names and shapes update.
 
@@ -27,7 +27,7 @@ Desktop navigation runs across the top, with tools for the current section on th
 | Learn | Browse all 30 lessons by stage or jump to the current lesson. Open Reading music for TAB and notation. |
 | Chords | Look up shapes, compare chord colors, explore 14 progressions, open the diagram guide and view favorites. |
 | Practice | Choose Fretboard notes, Name the chord, Find the shape, Chord changes, Metronome, Rhythm, Strumming or Fingerpicking. |
-| Ear Training | Recognize scale degrees, ascending intervals, chord qualities and diatonic chords. |
+| Ear Training | Open [Ear quests](#ear-quests) or practice freely. Recognize scale degrees, ascending intervals, chord qualities and diatonic chords. |
 | Play | Enter degrees and view a compact chord chart. |
 | Profile | Review progress, language, practice history and saved diagrams in one place. |
 
@@ -145,7 +145,7 @@ The build writes to `dist/`. Browser tests require Google Chrome installed local
 npm run dev -- --port 5191
 ```
 
-All seven browser suites default to `http://127.0.0.1:5191`. Keep the user preview running and run the tests in a second terminal in the project root. If you choose another independent port, set `PREVIEW_URL` to its matching loopback URL.
+The seven browser suites below default to `http://127.0.0.1:5191`. Keep the user preview running and run the tests in a second terminal in the project root. If you choose another independent port, set `PREVIEW_URL` to its matching loopback URL.
 
 ```sh
 npm run test:browser
@@ -187,13 +187,13 @@ Difficulty is an estimate based on position, reach, gaps and fingering. The mode
 
 Open **Ear quests** from Home or Ear Training. The original four free drills remain available without unlocking anything. Both sections share a saved listening volume (default 80%, zero mutes). Playback uses synthesized isolated tones and chords. Stop or replay fades the previous sound first.
 
-The map has eight stages with three levels each. Read the tip, start, make at least three first attempts and choose **Finish**. One unaided hit earns one star, 60% earns two and 100% earns three. Clear level 1 to open the next stage. Clear each difficulty to unlock the next one. Each unaided first-try success earns 10 XP and a consecutive-hit bonus of up to 5 XP. Misses and hints break the streak. Explore, Heatmap and Review are always available.
+The map has eight stages with three levels each. Read the tip, start, make at least three first attempts and choose **Finish**. At least one unaided hit earns a star. Unaided first-attempt accuracy of 60% or higher earns two stars and 100% earns three. Clear level 1 to open the next stage. Clear each difficulty to unlock the next one. The map suggests an unlocked level based on recent accuracy, response time, hint use and attempt count for that stage. Each unaided first-try success earns 10 XP and a consecutive-hit bonus of up to 5 XP. Misses and hints break the streak. Explore, Heatmap and Review are always available.
 
-The browser keeps your best stars, XP and up to 2,000 recent quest attempts locally. Each record stores the mode, level, original target, selected string and fret where applicable, correctness, hint use, elapsed milliseconds and timestamp. Pending reviews retain their target, last scheduling attempt, stage and due date separately from the 2,000-attempt limit. Older saves rebuild schedules from the attempts still available. Web Locks serialize saves across tabs when supported. Without locks, simultaneous changes in different tabs can overwrite each other. If storage is unavailable, progress lasts only in the current tab until reload.
+The browser keeps your best stars, XP and up to 2,000 recent quest attempts locally. Each record stores the mode, level, original target, selected string and fret where applicable, correctness, hint use, elapsed milliseconds and timestamp. Pending reviews retain their target, last scheduling attempt, stage and due date separately from the 2,000-attempt limit. Older saves rebuild schedules from the attempts still available. Quest saves use local storage and, when available, an IndexedDB transaction to keep the latest progress across tabs. Web Locks also order saves when supported. If both mechanisms are unavailable, simultaneous saves in different tabs can overwrite each other. If storage is unavailable, progress lasts only in the current tab until reload.
 
 Switching language during a quest returns to the map. Recorded attempts and XP remain, while stars require finishing the round.
 
-The board starts in C major. **Flip strings** reverses the row order without changing the target or your progress. Match a degree across octaves or select exact pitch. Try finding all matching positions, navigating by intervals or octaves and limiting the fret range. **Explore** lets you hear individual positions without scoring. In chord stages, compare colors, fill in missing chord tones and move one voice to transform a chord. The heatmap groups accuracy, response time, hints and sample count by the position you tapped, including wrong answers. Chord colors have no position and count only toward overall statistics. Review uses the original question regardless of where you tapped. A missed or hinted target enters Review immediately. Correct answers without a hint reschedule that target for 10 minutes, one day, three days and then seven days. In **Find every match**, each position keeps its own first attempt. Only the last position of a round completed without misses or hints advances review, once. You can review early.
+The quest board uses C major. **Flip strings** reverses the row order without changing the target or your progress. Match a degree across octaves or select exact pitch. Try finding all matching positions, navigating by intervals or octaves and limiting the fret range. **Explore** lets you hear individual positions without scoring. In chord stages, compare colors, fill in missing chord tones and change the indicated string to form the target open chord. The heatmap groups accuracy, response time, hints and sample count by the position you tapped, including wrong answers. **Chord colors** attempts appear only in the heatmap’s overall statistics because they have no position. Review uses the original question regardless of where you tapped. A missed or hinted target enters Review immediately. Unaided first-try successes reschedule that target for 10 minutes, one day, three days and then seven days. In **Find every match**, each position keeps its own first attempt. Only the last position of a round completed without misses or hints advances review, once. You can review early.
 
 For isolated quest verification with Chrome, leave the user preview on 5191 untouched. Start a dedicated loopback server with `npm run dev -- --port 5298`. In a second terminal, run the board, harmony and bilingual desktop and phone checks.
 
