@@ -146,7 +146,7 @@ $("#acc").onclick = () => {
 };
 $("#key").onchange = keyChange;
 $("#sort").onchange = render;
-function diagram(v, r, n, t, mode = "normal") {
+function diagram(v, r, n, t, mode = "normal", id) {
   const compact = mode === "compact",
     quiz = mode === "quiz";
   const { f, notes, bar, fingers } = v,
@@ -155,7 +155,9 @@ function diagram(v, r, n, t, mode = "normal") {
   const x = (i) => 36 + 30 * i,
     y = (a) => 44 + (a - start) * 32;
   let s =
-    '<svg class="diagram" viewBox="' +
+    '<svg class="diagram"' +
+    (id ? ` id="${id}"` : "") +
+    ' viewBox="' +
     (compact ? "20 0 182 162" : "0 0 222 190") +
     '" role="img" aria-label="' +
     (quiz ? "猜和弦" : chordLabel(n, t)) +
@@ -235,7 +237,9 @@ function diagram(v, r, n, t, mode = "normal") {
   });
   return s + "</svg>";
 }
+let cardSerial = 0;
 function card(v, r, n, t, favorites, saved = false) {
+  const id = "grip-" + ++cardSerial;
   const key = [r, n, t, ...v.f].join("_");
   return (
     '<section class="card" data-pos="' +
@@ -246,7 +250,7 @@ function card(v, r, n, t, favorites, saved = false) {
     levels[v.level] +
     "</span><span>" +
     (saved ? chordLabel(n, t) : fretLabel(v.pos)) +
-    '</span><button aria-label="收藏指法" aria-pressed="' +
+    `</span><button aria-label="收藏指法" aria-describedby="${id}" aria-pressed="` +
     !!favorites[key] +
     '" data-key="' +
     key +
@@ -255,9 +259,9 @@ function card(v, r, n, t, favorites, saved = false) {
     '</button></div><button class="zoom" data-id="' +
     key +
     '">' +
-    diagram(v, r, n, t) +
+    diagram(v, r, n, t, "normal", id) +
     "</button>" +
-    listenButton(v) +
+    listenButton(v, id) +
     (v.hint ? '<p class="hint">' + v.hint + "</p>" : "") +
     "</section>"
   );
@@ -364,8 +368,8 @@ document.addEventListener("click", (e) => {
         " · " +
         types[t][0] +
         "</h3>" +
-        diagram(v, r, n, t) +
-        listenButton(v) +
+        diagram(v, r, n, t, "normal", "enlarged-grip") +
+        listenButton(v, "enlarged-grip") +
         (v.hint ? '<p class="hint">' + v.hint + "</p>" : "") +
         guide,
     );

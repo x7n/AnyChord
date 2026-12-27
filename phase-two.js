@@ -24,6 +24,20 @@ for (let root = 0; root < 12; root++)
         v.f.flatMap((f, i) => (f < 0 ? [] : [[40, 45, 50, 55, 59, 64][i] + f])),
       );
     }
+async function checkVoicings(page, scope) {
+  const linked = await page.locator(scope).evaluate((root) => {
+    const diagrams = [...document.querySelectorAll(".diagram[id]")];
+    const controls = [...root.querySelectorAll("[data-key], .hear")];
+    return new Set(diagrams.map((svg) => svg.id)).size === diagrams.length &&
+      controls.length > 0 && controls.every((control) => {
+        const diagram = control.closest(".card, .example, article").querySelector(".diagram");
+        return document.getElementById(control.getAttribute("aria-describedby")) === diagram &&
+          /按弦指号|Fingers/.test(diagram.getAttribute("aria-label"));
+      });
+  });
+  assert(linked, scope);
+}
+
 const browser = await chromium.launch({ channel: "chrome" });
 try {
   for (const width of [1360, 390, 320]) {
@@ -76,12 +90,31 @@ try {
       (process.env.PREVIEW_URL || "http://127.0.0.1:5186") + "/#/chords",
     );
     assert.equal(await page.title(), "AnyChord · 吉他和弦指法库");
+    if (width === 1360) {
+      const ax = await page.context().newCDPSession(page);
+      for (const [locale, save, listen, grip] of [
+        ["zh-CN", "收藏指法", "▶ 试听", "C · 按弦指号 – 3 2 – 1 – · 六弦至一弦 不弹 三品 二品 空弦 一品 空弦"],
+        ["en", "Save shape", "▶ Listen", "C · Fingers – 3 2 – 1 – · Strings 6 to 1 Mute Fret 3 Fret 2 Open Fret 1 Open"],
+      ]) {
+        await language(locale);
+        const { nodes } = await ax.send("Accessibility.getFullAXTree");
+        for (const action of [save, listen])
+          assert(nodes.some((node) => node.role.value === "button" &&
+            node.name?.value === action && node.description?.value === grip), action);
+      }
+      await ax.detach();
+      await press("#views button:last-child");
+      await checkVoicings(page, "#grid");
+      await press("#views button:first-child");
+    }
     await language("en");
     assert.equal(await page.title(), "AnyChord · Guitar chord library");
     await page.reload();
     assert.equal(await page.title(), "AnyChord · Guitar chord library");
     await press("#lookup .hear");
     await page.waitForFunction(() => sounds.length >= 5);
+    assert.equal(await page.innerText("#lookup .hear"), "■ Stop");
+    await checkVoicings(page, "#grid");
     assert.deepEqual(
       await page.evaluate(() =>
         sounds.map((x) => Math.round(69 + 12 * Math.log2(x.hz / 440))),
@@ -133,6 +166,7 @@ try {
       );
       await check();
     }
+    await checkVoicings(page, "#lab");
     await press("#lab .hear");
     await press("#lab .side:last-child .hear");
     await language("zh-CN");
@@ -143,6 +177,7 @@ try {
     await language("en");
     await check();
     assert.match(await page.innerText("#changes .compare"), /Keep/);
+    await checkVoicings(page, "#changes");
     await page.fill("#changes input[type=number]", "200");
     await page.selectOption("#changes .clock select", "2/4");
     await page.evaluate(() => (sounds.length = 0));
@@ -204,6 +239,7 @@ try {
   assert.equal(await profileHeart.getAttribute("data-key"), "4_E_5_0_2_2_-1_-1_-1");
   assert.equal(await b.getAttribute("#profileCards .diagram", "aria-label"),
     "E5 · 按弦指号 – 1 3 – – – · 六弦至一弦 空弦 二品 二品 不弹 不弹 不弹");
+  await checkVoicings(b, "#profileCards");
   await profileHeart.focus();
   await a.locator("#grid [data-key]").first().click();
   await b.waitForSelector('#grid [data-key][aria-pressed=true]', {
@@ -220,6 +256,7 @@ try {
   );
   await b.click("#saved");
   const heart = b.locator("dialog [data-key]").first();
+  await checkVoicings(b, "dialog[open]");
   await heart.focus();
   await a.click("#saved");
   await a.locator("dialog [data-key]").first().click();
@@ -235,6 +272,7 @@ try {
   assert(await b.locator("dialog .zoom:focus").count());
   await b.keyboard.press("Enter");
   assert.equal(await b.locator("dialog article > .diagram").count(), 1);
+  await checkVoicings(b, "dialog[open]");
   assert.equal(await b.evaluate(() => document.activeElement.id), "close");
   await b.keyboard.press("Enter");
   assert.equal(await b.evaluate(() => document.activeElement.id), "saved");

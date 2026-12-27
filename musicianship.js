@@ -179,6 +179,13 @@ function trainer(panel, choices) {
   }
   function tick() {
     const elapsed = ctx.currentTime - start;
+    // Keep expired targets available for delayed input events.
+    for (const target of remaining) {
+      if (target >= elapsed - tolerance) break;
+      if (target <= lastMiss) continue;
+      lastMiss = target;
+      feedback.textContent = "漏拍";
+    }
     if (elapsed >= 8 * beat) {
       stop("练习结束", true);
       return;
@@ -195,13 +202,6 @@ function trainer(panel, choices) {
       Array.from(grid.children).forEach((c, i) =>
         c.classList.toggle("now", index >= 0 && i === index % 8),
       );
-    }
-    // Keep expired targets available for delayed input events.
-    for (const target of remaining) {
-      if (target >= elapsed - tolerance) break;
-      if (target <= lastMiss) continue;
-      lastMiss = target;
-      feedback.textContent = "漏拍";
     }
     frame = requestAnimationFrame(tick);
   }

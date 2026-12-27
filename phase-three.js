@@ -96,18 +96,26 @@ try {
       button.dispatchEvent(new MouseEvent("click", { detail: 1 }));
     });
     assert.deepEqual(await panel.locator(".drill b").allTextContents(), ["2 / " + total, "0"]);
-    await offset(3.1);
+    await offset(id === "picking" ? 2.625 : last - 0.375);
+    await panel.locator(".pattern .now").waitFor();
+    await timing.evaluate(() => new Promise(requestAnimationFrame));
+    await tapPad.evaluate((button) => button.click());
+    await offset(last + 0.0675);
+    await timing.evaluate(() => new Promise(requestAnimationFrame));
+    assert.match(await panel.locator("[role=status]").innerText(), /合拍/);
+    await offset(3.01);
     await panel.locator("input:enabled").waitFor();
+    assert.equal(await panel.locator("[role=status]").innerText(), "漏拍");
     await tapPad.evaluate((button, { input, last }) => {
       const event = input === "pointerdown"
         ? new PointerEvent(input, { pointerType: "touch", pointerId: 3, isPrimary: false })
         : input === "click" ? new MouseEvent(input) : new KeyboardEvent("keydown", { key: input });
-      Object.defineProperty(event, "timeStamp", { value: performance.now() - (3.1 - last) * 1000 });
+      Object.defineProperty(event, "timeStamp", { value: performance.now() - (3.01 - last) * 1000 });
       button.dispatchEvent(event);
       button.click();
     }, { input, last });
-    assert.deepEqual(await panel.locator(".drill b").allTextContents(), ["3 / " + total, "0"]);
-    assert.match(await panel.innerText("[role=status]"), /合拍/);
+    assert.deepEqual(await panel.locator(".drill b").allTextContents(), ["4 / " + total, "0"]);
+    assert.match(await panel.locator("[role=status]").innerText(), /合拍/);
   }
   await timing.close();
   console.log("Audio clock, early/late, duplicate, missed and exit OK");

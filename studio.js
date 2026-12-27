@@ -27,9 +27,9 @@ const moods = {
   maj9: "九音和大七音增添层次，低音区密集排列容易混浊。",
   m9: "九音为小七和弦增加细腻摩擦，适合疏朗配音。",
 };
-export function listenButton(v) {
+export function listenButton(v, id) {
   return (
-    '<button class="hear" data-sound="' +
+    `<button class="hear" aria-describedby="${id}" data-sound="` +
     v.f.join(",") +
     '" aria-pressed="false">▶ 试听</button>'
   );
@@ -68,6 +68,7 @@ function pair(panel, diagram, training) {
     const [root, type, shape] = box.querySelectorAll("select");
     type.value = i ? (training ? "m" : "maj7") : "major";
     root.value = training && i ? 9 : 0;
+    const id = panel.id + "-grip-" + i;
     const data = { box };
     function update(reset) {
       const r = +root.value,
@@ -85,8 +86,8 @@ function pair(panel, diagram, training) {
         (x) => map[x],
       );
       box.querySelector(".example").innerHTML =
-        diagram(v, r, n, t) +
-        listenButton(v) +
+        diagram(v, r, n, t, "normal", id) +
+        listenButton(v, id) +
         "<p>" +
         notes.join(" · ") +
         "</p>" +
