@@ -83,6 +83,15 @@ try {
   for (const [width, language] of [[320, "en"], [390, "zh-CN"]]) {
     await page.setViewportSize({ width, height: 440 });
     await page.click('header [data-lang="' + language + '"]');
+    const checkDisclosure = async (expanded) => {
+      const toggle = typeButtons.last();
+      const labels = language === "en" ? ["More", "Less"] : ["更多", "收起"];
+      assert((await toggle.innerText()).startsWith(labels[Number(expanded)]));
+      assert.equal(await toggle.getAttribute("aria-expanded"), String(expanded));
+      assert.equal(await toggle.getAttribute("aria-pressed"), null);
+      assert.equal(await page.locator("#types [aria-pressed=true]").count(), 1);
+    };
+    await checkDisclosure(false);
     await page.focus("#acc");
     for (let i = 0; i < 10; i++) {
       await page.keyboard.press("Tab");
@@ -92,6 +101,7 @@ try {
     await page.keyboard.press("Enter");
     assert.equal(await typeButtons.count(), 22);
     await checkTypeFocus(21);
+    await checkDisclosure(true);
     for (let i = 20; i >= 0; i--) {
       await page.keyboard.press("Shift+Tab");
       await checkTypeFocus(i);
@@ -104,10 +114,26 @@ try {
     await page.keyboard.press("Space");
     assert.equal(await typeButtons.count(), 10);
     await checkTypeFocus(9);
+    await checkDisclosure(false);
     for (let i = 8; i >= 0; i--) {
       await page.keyboard.press("Shift+Tab");
       await checkTypeFocus(i);
     }
+    await typeButtons.last().press("Enter");
+    await typeButtons.nth(20).press("Enter");
+    await checkTypeFocus(20);
+    await checkDisclosure(true);
+    assert.equal(await page.innerText("#types [aria-pressed=true]"), "m9");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Space");
+    await checkTypeFocus(10);
+    await checkDisclosure(false);
+    assert.equal(await typeButtons.count(), 11);
+    assert.equal(await page.innerText("#types [aria-pressed=true]"), "m9");
+    await typeButtons.first().press("Enter");
+    await checkTypeFocus(0);
+    await checkDisclosure(false);
+    assert.equal(await typeButtons.count(), 10);
   }
   await page.setViewportSize({ width: 375, height: 812 });
   await typeButtons.last().click();

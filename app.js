@@ -74,14 +74,16 @@ function keyChange() {
 }
 function buttons(id, items, active, fn) {
   const el = $(id);
+  const disclosure = id === "#types" ? items.length - 1 : -1;
   const focused =
-    id === "#types" && document.activeElement === el.lastElementChild
-      ? items.length - 1
+    disclosure >= 0 && document.activeElement === el.lastElementChild
+      ? disclosure
       : [...el.children].indexOf(document.activeElement);
   el.innerHTML = items
     .map(
-      (s, i) =>
-        '<button aria-pressed="' + (i === active) + '">' + s + "</button>",
+      (s, i) => i === disclosure
+        ? `<button aria-expanded="${expanded}">${s}</button>`
+        : `<button aria-pressed="${i === active}">${s}</button>`,
     )
     .join("");
   Array.from(el.children).forEach((b, i) => {
