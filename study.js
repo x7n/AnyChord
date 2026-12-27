@@ -1,9 +1,11 @@
+import { storage } from "./storage.js";
+import { navigation, jump } from "./navigation.js";
 import { memory } from "./memory.js";
-import { course, stages } from "./course.js";
+import { course, stages, courseKey, readCourse } from "./course.js";
 import { practice } from "./practice.js";
 import { paths, resolve } from "./harmony.js";
 import { selections } from "./shapes.js";
-import { fretLabel, strings, types, tones } from "./music.js";
+import { fretLabel, strings, types, tones, chordLabel, keyTonics } from "./music.js";
 
 const $ = (s) => document.querySelector(s);
 const moved = {
@@ -14,22 +16,9 @@ const moved = {
 };
 moved.notes = moved.f.map((x, i) => (x < 0 ? -1 : (strings[i] + x) % 12));
 
-export function study({ buttons, diagram, major, minor, lookup }) {
-  const activate = memory(diagram, buttons, major, minor);
-  const panels = ["#lookup", "#lesson", "#progress", "#practice", "#memory"];
-  function tab(i) {
-    panels.forEach((id, j) => ($(id).hidden = i !== j));
-    activate(i === 4);
-    window.scrollTo(0, 0);
-    buttons(
-      "#tabs",
-      ["查和弦", "乐理课堂", "和弦走向", "级数谱练习", "记忆练习"],
-      i,
-      tab,
-    );
-  }
-  tab(0);
-  practice(diagram, major, minor);
+export function study({ buttons, diagram, lookup, favorites }) {
+  const activate = memory(diagram, buttons);
+  practice(diagram);
   const figure = (v, r, n, t, caption) =>
     "<figure>" +
     diagram(v, r, n, t) +
@@ -117,8 +106,8 @@ export function study({ buttons, diagram, major, minor, lookup }) {
                 0,
                 "C",
                 t,
-                "<b>C" +
-                  (t === "major" ? "" : t) +
+                "<b>" +
+                  chordLabel("C", t) +
                   " · " +
                   types[t][0] +
                   "</b><br>" +
@@ -246,19 +235,13 @@ export function study({ buttons, diagram, major, minor, lookup }) {
         );
     }
   }
-  const storeKey = "anychord-course-v1";
-  const state = JSON.parse(localStorage.getItem(storeKey) || "{}");
-  const done = new Set(state.done || []);
+  let refreshProgress;
+  $("#lesson").addEventListener("toolEnter", () => refreshProgress());
   const entries = [];
-  function jump(target) {
-    target.focus({ preventScroll: true });
-    target.scrollIntoView({ block: "start" });
-  }
   stages.forEach((name, i) => {
     const group = document.createElement("section");
     const heading = document.createElement("h3");
     heading.textContent = "阶段 " + (i + 1) + " · " + name;
-    heading.tabIndex = -1;
     group.append(heading);
     for (const unit of course.filter((u) => u.stage === i)) {
       const entry = document.createElement("button");
@@ -278,12 +261,23 @@ export function study({ buttons, diagram, major, minor, lookup }) {
     button.onclick = () => jump(heading);
     $("#stages").append(button);
   });
-  $("#resume").onclick = () => jump($("#topic"));
   function lesson(id, scroll = true) {
     const unit = course[id];
     const body = $("#topic");
-    function refresh() {
-      localStorage.setItem(storeKey, JSON.stringify({ id, done: [...done] }));
+    function saveLesson(completed) {
+      const state = readCourse();
+      const latest = new Set(state.done);
+      if (completed === true) latest.add(id);
+      if (completed === false) latest.delete(id);
+      storage.setItem(courseKey, JSON.stringify({ ...state, id, done: [...latest] }));
+      refreshProgress(latest);
+    }
+    $("#resume").onclick = () => {
+      saveLesson();
+      jump(body);
+    };
+    $('[data-jump="topic"]').onclick = () => saveLesson();
+    refreshProgress = (done = new Set(readCourse().done)) => {
       $("#meter").textContent =
         "已完成 " + done.size + " / " + course.length + " 课";
       $("#bar").value = done.size;
@@ -306,7 +300,7 @@ export function study({ buttons, diagram, major, minor, lookup }) {
         ? "已完成 ✓ · 撤销"
         : "标记完成";
       $("#complete").setAttribute("aria-pressed", done.has(id));
-    }
+    };
     body.innerHTML = "";
     if (unit.demo != null) demonstrate(unit.demo);
     else {
@@ -359,47 +353,47 @@ export function study({ buttons, diagram, major, minor, lookup }) {
         (b.onclick = () => {
           entries[id].focus({ preventScroll: true });
           entries[id].parentElement.scrollIntoView({ block: "start" });
+          entries[id].scrollIntoView({ block: "nearest" });
         }),
     );
     body.querySelectorAll(".courseLinks button").forEach(
       (b, j) =>
         (b.onclick = () => {
-          tab(0);
+          navigate("chords");
           lookup(0, unit.chords[j]);
-          $("#summary").scrollIntoView();
+          jump($("#summary"));
         }),
     );
     if (unit.path != null) {
       const link = document.createElement("button");
       link.textContent = "走向 · " + paths[unit.path].title;
       link.onclick = () => {
-        tab(2);
+        navigate("progress");
         const mode = Number(paths[unit.path].minor);
         keys[mode] = mode ? 9 : 0;
         detail(unit.path);
-        $("#detail").scrollIntoView();
+        jump($("#detail"));
       };
       body.querySelector(".courseLinks").append(link);
     }
-    $("#complete").onclick = () => {
-      if (done.has(id)) done.delete(id);
-      else done.add(id);
-      refresh();
-    };
+    $("#complete").onclick = (event) =>
+      saveLesson(event.currentTarget.getAttribute("aria-pressed") !== "true");
     if ($("#prev")) $("#prev").onclick = () => lesson(id - 1);
     if ($("#next")) $("#next").onclick = () => lesson(id + 1);
-    refresh();
-    if (scroll) jump(body);
+    if (scroll) {
+      saveLesson();
+      jump(body);
+    }
   }
   $("#bar").max = course.length;
-  lesson(course[state.id] ? state.id : 0, false);
+  lesson(course[readCourse().id]?.id ?? 0, false);
   let selected = 0;
   const keys = [0, 9];
   function detail(i) {
     selected = i;
     const path = paths[i],
       mode = Number(path.minor);
-    const names = mode ? minor : major;
+    const names = keyTonics.slice(mode * 12, mode * 12 + 12);
     const k = keys[mode];
     const chords = path.symbols.map((s) => resolve(k, names[k], s));
     $("#progressKey").innerHTML = names
@@ -453,9 +447,9 @@ export function study({ buttons, diagram, major, minor, lookup }) {
       .forEach(
         (b, j) =>
           (b.onclick = () => {
-            tab(0);
+            navigate("chords");
             lookup(k + 12 * mode, chords[j]);
-            $("#summary").scrollIntoView();
+            jump($("#summary"));
           }),
       );
   }
@@ -471,14 +465,14 @@ export function study({ buttons, diagram, major, minor, lookup }) {
       (b, i) =>
         (b.onclick = () => {
           detail(i);
-          if (matchMedia("(max-width:760px)").matches)
-            $("#detail").scrollIntoView();
+          if (matchMedia("(max-width:760px)").matches) jump($("#detail"));
         }),
     );
   $("#progressKey").onchange = (e) => {
     keys[Number(paths[selected].minor)] = e.target.selectedIndex;
     detail(selected);
   };
-  $("#backList").onclick = () => $("#paths").scrollIntoView();
+  $("#backList").onclick = () => jump($("#paths"));
   detail(0);
+  const navigate = navigation(activate, favorites, lesson);
 }

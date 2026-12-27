@@ -1,15 +1,25 @@
+import { checkContrast } from "./expectations.js";
+import { previewUrl } from "./preview-url.js";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { course } from "./course.js";
 import { paths } from "./harmony.js";
+
 const browser = await chromium.launch({ channel: "chrome" });
 try {
   const p = await browser.newPage();
   p.setDefaultTimeout(5000);
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(process.env.PREVIEW_URL || "http://127.0.0.1:5186");
-  const tab = (i) => p.locator("#tabs button").nth(i).click();
+  await p.goto(previewUrl());
+  const tab = async (i) => {
+    await p.click(
+      "#primary [data-page=" +
+        ["chords", "learn", "chords", "play", "notes"][i] +
+        "]",
+    );
+    if (i === 2) await p.click("#chordMenu [data-page=progress]");
+  };
   const fits = async () =>
     assert(
       await p.evaluate(
@@ -89,12 +99,25 @@ try {
   assert(
     await p.locator("#topic").evaluate((el) => el === document.activeElement),
   );
-  await p.locator(".backDirectory").first().click();
-  assert(
-    await p
-      .locator("#chapters [aria-current]")
-      .evaluate((el) => el === document.activeElement),
-  );
+  async function checkReturn() {
+    assert(
+      await p.locator("#chapters [aria-current]").evaluate((entry) => {
+        const rect = entry.getBoundingClientRect();
+        const nav = document.querySelector("#primary");
+        const bottom = getComputedStyle(nav).position === "fixed"
+          ? nav.getBoundingClientRect().top : innerHeight;
+        return entry === document.activeElement &&
+          rect.top >= 0 && rect.bottom <= bottom;
+      }),
+    );
+  }
+  await p.setViewportSize({ width: 390, height: 300 });
+  await p.locator(".backDirectory").first().press("Enter");
+  await checkReturn();
+  await p.press("#chapters [aria-current]", "Enter");
+  await p.locator(".backDirectory").last().press("Enter");
+  await checkReturn();
+  await p.setViewportSize({ width: 1280, height: 850 });
   await click("#complete");
   for (const width of [1360, 390, 320]) {
     await p.setViewportSize({ width, height: 850 });
@@ -103,11 +126,7 @@ try {
     for (const u of course) {
       await openLesson(u);
       await p.locator(".backDirectory").last().click();
-      assert(
-        await p
-          .locator("#chapters [aria-current]")
-          .evaluate((el) => el === document.activeElement),
-      );
+      await checkReturn();
     }
     await p.locator("#stages button").nth(4).click();
     await fits();
@@ -162,7 +181,6 @@ try {
     assert(Math.abs(y - (await p.evaluate(() => scrollY))) < 3);
     assert.match(await btns.nth(160).innerText(), /一品/);
     assert.match(await btns.nth(161).innerText(), /八品/);
-    await p.screenshot({ path: ".tools/sheet" + width + ".png" });
     await click("#restore");
     assert.match(await btns.nth(161).innerText(), /一品/);
     await tab(4);
@@ -180,6 +198,16 @@ try {
         .locator("#pad button")
         .filter({ hasText: new RegExp("^" + label + "$") });
     const tap = async (label) => keycap(label).click();
+    const checkPad = async (state) => {
+      const [text, mark, background] = await p.locator("#pad ." + state).first().evaluate((button) => [
+        getComputedStyle(button).color,
+        getComputedStyle(button, "::after").color,
+        getComputedStyle(button).backgroundColor,
+      ]);
+      checkContrast(text, background);
+      checkContrast(mark, background);
+      return background;
+    };
     const metric = async () =>
       (await p.innerText("#results"))
         .match(/正确 (\d+) \/ (\d+)/)
@@ -240,13 +268,16 @@ try {
     assert.deepEqual(await metric(), [good, total]);
     await click("#another");
     await click('[aria-label="一弦二十四品"]');
+    const natural = await keycap("C").evaluate((b) => getComputedStyle(b).backgroundColor);
     await tap("C");
     await tap("D");
+    assert.notEqual(await checkPad("incorrect"), natural);
     assert.equal(await p.locator("#pad .incorrect").count(), 2);
     assert.equal(await prompt(), same);
     assert.doesNotMatch(await p.innerText("#feedback"), /八度|E|正确/);
     assert.deepEqual(await metric(), [good, total + 1]);
     await tap("E");
+    await checkPad("correct");
     await tap("C");
     assert.match(await p.innerText("#feedback"), /改对.*2 个八度/);
     assert.deepEqual(await metric(), [good, total + 1]);
@@ -258,11 +289,9 @@ try {
     assert.equal(await prompt(), same);
     await click("#answerMode button:last-child");
     await tap("2");
+    await checkPad("correct");
     assert.match(await p.innerText("#feedback"), /正确.*2 个八度/);
     assert(await p.isDisabled("#review"));
-    await p
-      .locator("#boardScroll")
-      .screenshot({ path: ".tools/board" + width + ".png" });
     await p.selectOption("#noteKey", { index: 0 });
     await click('[aria-label="六弦二品"]');
     await tap("♭5");
@@ -279,20 +308,44 @@ try {
     assert(await p.isDisabled("#review"));
     await fits();
     await click("#flipStrings");
+    await p.evaluate(() => {
+      window.savedRandom = Math.random;
+      Math.random = () => 0;
+    });
     await click("#modes button:nth-child(2)");
+    await p.evaluate(() => {
+      Math.random = window.savedRandom;
+    });
+    assert.match(
+      await p.getAttribute("#anonymous svg", "aria-label"),
+      /不弹 三品 二品 空弦 一品 空弦/,
+    );
     assert.match(
       await p.getAttribute("#anonymous svg", "aria-label"),
       /^猜和弦/,
     );
     assert.doesNotMatch(await p.textContent("#anonymous"), /[A-G]/);
-    assert.equal(await p.locator('#anonymous [fill="#e76a35"]').count(), 0);
+    const fingerColors = () => p.locator("#anonymous circle").evaluateAll(
+      (dots) => dots.map((dot) => getComputedStyle(dot).fill),
+    );
+    const hidden = await fingerColors();
+    assert.equal(hidden.length, 3);
+    assert.equal(new Set(hidden).size, 1);
     await click("#reveal");
+    const [root, third, octave] = await fingerColors();
+    assert.notEqual(root, hidden[0]);
+    assert.equal(third, hidden[1]);
+    assert.equal(octave, root);
+    checkContrast("rgb(255, 255, 255)", root);
+    const rootNote = p.locator("#anonymous").getByText("C", { exact: true });
+    checkContrast(await rootNote.first().evaluate((note) => getComputedStyle(note).fill), "rgb(255, 255, 255)");
     assert.match(await p.innerText("#feedback"), /半音/);
     const solved = (await p.innerText("#feedback"))
       .split("　")[1]
       .split(" · ")[0];
     await click("#review");
-    await p.fill("#guess", solved);
+    assert.equal(solved, "C");
+    await p.fill("#guess", "C");
     await click("#submitGuess");
     assert.match(await p.innerText("#feedback"), /正确/);
     assert(await p.isDisabled("#review"));
@@ -309,8 +362,8 @@ try {
     hasTouch: true,
   });
   phone.on("pageerror", (e) => errors.push(e.message));
-  await phone.goto(p.url());
-  await phone.tap("#tabs button:last-child");
+  await phone.goto(previewUrl());
+  await phone.tap("#primary [data-page=notes]");
   await phone.tap('[aria-label="六弦二十四品"]');
   await phone.locator("#boardScroll").evaluate((el) => el.scrollIntoView());
   const y = async () => (await phone.locator("#pad").boundingBox()).y;
@@ -325,7 +378,7 @@ try {
   assert.equal(await y(), initial);
   await phone.tap("#flipStrings");
   await phone.reload();
-  await phone.tap("#tabs button:last-child");
+  await phone.tap("#primary [data-page=notes]");
   assert.equal(
     await phone.locator("#board strong").first().innerText(),
     "六弦",

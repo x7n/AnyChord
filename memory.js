@@ -1,11 +1,14 @@
-import { strings, pitches, flats, types, fretLabel, tones } from "./music.js";
+import { storage } from "./storage.js";
+import { activities, record } from "./activity.js";
+import {
+  strings, pitches, flats, types, fretLabel, tones, steps,
+  chordLabel, keyLabels, keyOptions, keyTonics, qualityAliases,
+} from "./music.js";
 import { selections } from "./shapes.js";
 
 export function pitchAt(string, fret) {
   return (strings[string] + fret) % 12;
 }
-const steps = (key) =>
-  key >= 12 ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11];
 export function degrees(pc, key = 0) {
   const delta = (pc - key + 24) % 12;
   const scale = steps(key);
@@ -32,7 +35,7 @@ export function readName(input) {
     .replaceAll("♯", "#")
     .replaceAll("♭", "b");
   const m = /^([a-gA-G])([#b]*)(.*)$/.exec(s);
-  if (!m) return null;
+  if (!m || /#b|b#/.test(m[2]) || m[2].length > 2) return null;
   const root =
     (pitches.indexOf(m[1].toUpperCase()) +
       [...m[2]].reduce((n, x) => n + (x === "#" ? 1 : -1), 0) +
@@ -41,39 +44,31 @@ export function readName(input) {
   return { root, suffix: m[3] };
 }
 const aliases = {
+  ...qualityAliases,
   "": "major",
-  M: "major",
   maj: "major",
   Maj: "major",
   Maj7: "maj7",
   Min: "m",
   Min7: "m7",
-  大: "major",
-  大三: "major",
-  小: "m",
-  小三: "m",
   min: "m",
   minor: "m",
   "-": "m",
   M7: "maj7",
   Δ7: "maj7",
-  大七: "maj7",
   min7: "m7",
   "-7": "m7",
-  小七: "m7",
-  属七: "7",
-  减: "dim",
   "°": "dim",
   "°7": "dim7",
-  减七: "dim7",
-  增: "aug",
   "+": "aug",
   ø7: "m7b5",
   ø: "m7b5",
-  半减七: "m7b5",
   sus: "sus4",
 };
 const setKey = (a) => [...new Set(a)].sort((a, b) => a - b).join(",");
+const sounding = (v) => setKey(v.notes.filter((x) => x >= 0));
+const chordSet = (root, quality) =>
+  setKey(quality.slice(2).map((x) => (root + x) % 12));
 export function matches(input, q) {
   if (!q.v) {
     const note = readName(input);
@@ -92,9 +87,7 @@ export function matches(input, q) {
   const { root, suffix } = parsed;
   const type = Object.hasOwn(aliases, suffix) ? aliases[suffix] : suffix;
   return (
-    Object.hasOwn(types, type) &&
-    setKey(types[type].slice(2).map((x) => (root + x) % 12)) ===
-      setKey(q.v.notes.filter((x) => x >= 0))
+    Object.hasOwn(types, type) && chordSet(root, types[type]) === sounding(q.v)
   );
 }
 const pool = [];
@@ -117,17 +110,19 @@ for (let root = 0; root < 12; root++)
       if (!v.omitted) pool.push({ root, type, v });
 const id = (q) => (q.v ? q.v.f.join(",") : [q.key, q.string, q.fret].join("-"));
 const sample = (arr) => arr[Math.floor(Math.random() * arr.length)];
-const sounding = (v) => setKey(v.notes.filter((x) => x >= 0));
 const interpretations = new Map();
 for (let r = 0; r < 12; r++)
   for (const t of Object.values(types)) {
-    const key = setKey(t.slice(2).map((x) => (r + x) % 12));
+    const key = chordSet(r, t);
     interpretations.set(key, (interpretations.get(key) || 0) + 1);
   }
-const chordName = (q) => flats[q.root] + (q.type === "major" ? "" : q.type);
-export const reversePool = pool.filter(
-  (q) => interpretations.get(sounding(q.v)) === 1,
-);
+const chordName = (q) => chordLabel(flats[q.root], q.type);
+export function reverseTargets(grips) {
+  const unique = grips.filter((q) => interpretations.get(sounding(q.v)) === 1);
+  const sounds = new Set(unique.map((q) => sounding(q.v)));
+  return sounds.size >= 4 ? unique : [];
+}
+export const reversePool = reverseTargets(pool);
 export function alternatives(target) {
   const used = new Set([sounding(target.v)]);
   const candidates = reversePool
@@ -152,7 +147,6 @@ export function alternatives(target) {
     choices.push(q);
     if (choices.length === 4) break;
   }
-  if (choices.length !== 4) return null;
   for (let i = 3; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [choices[i], choices[j]] = [choices[j], choices[i]];
@@ -174,19 +168,13 @@ function contrast(target, other) {
     chordName(target) + " ↔ " + chordName(other) + " · " + lines.join("，")
   );
 }
-export function memory(diagram, buttons, major, minor) {
+export function memory(diagram, buttons) {
   const $ = (s) => document.querySelector(s);
   const board = $("#board"),
     answer = $("#guess");
   const key = $("#noteKey"),
     toggle = $("#showDegrees");
-  key.innerHTML = [major, minor]
-    .flatMap((names, i) =>
-      names.map(
-        (n) => "<option>" + n + (i ? " 自然小调" : " 大调") + "</option>",
-      ),
-    )
-    .join("");
+  key.innerHTML = keyOptions;
   let shown = false,
     assisted = false,
     first = true,
@@ -265,32 +253,41 @@ export function memory(diagram, buttons, major, minor) {
     label,
     ...cells.slice(i * 25, i * 25 + 25).map((cell) => cell.b),
   ]);
+  const scroller = board.parentElement;
+  function revealFocus(control) {
+    queueMicrotask(() => {
+      if (control.matches(":focus-visible"))
+        control.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
+  }
+  board.addEventListener("focusin", ({ target }) => {
+    revealFocus(target);
+  });
   function orient(reversed) {
-    const left = board.parentElement.scrollLeft;
+    const left = scroller.scrollLeft;
     flip.setAttribute("aria-pressed", String(reversed));
     board.classList.toggle("reversed", reversed);
     for (const row of reversed ? [...rows].reverse() : rows)
       board.append(...row);
-    board.parentElement.scrollLeft = left;
+    scroller.scrollLeft = left;
   }
-  orient(localStorage.getItem(preference) === "true");
+  orient(storage.getItem(preference, ["true", "false"]) === "true");
   flip.onclick = () => {
     const reversed = !board.classList.contains("reversed");
     orient(reversed);
-    localStorage.setItem(preference, String(reversed));
+    storage.setItem(preference, String(reversed));
   };
   function paint() {
     const k = key.selectedIndex;
-    const name = k < 12 ? major[k] + " 大调" : minor[k - 12] + " 自然小调";
     $("#prompt").textContent =
       stringNames[current.string] +
       " · " +
       fretLabel(current.fret) +
       " 是几级？";
     $("#rules").textContent =
-      name +
+      keyLabels[k] +
       "，1 是主音 " +
-      name.split(" ")[0] +
+      keyTonics[k] +
       "。按所选音阶从 1 数到 7，每品升一个半音。♯ 升半音，♭ 降半音，例如 ♯1 和 ♭2 等音。范围仅限制随机出题。";
     for (const { b, s, f } of cells) {
       const degree = shown ? degrees(pitchAt(s, f), k)[0] : "";
@@ -304,11 +301,13 @@ export function memory(diagram, buttons, major, minor) {
     toggle.setAttribute("aria-pressed", shown);
     $("#hintStatus").textContent = assisted
       ? "本题已显示全部音阶，不计分。隐藏全部音阶后从下一题恢复计分。"
-      : "点击任意弦品可选题，左右滑动查看高把位。";
+      : !first && shown
+        ? "首答已计分，显示全部音阶不会改变记录。"
+        : "点击任意弦品可选题，左右滑动查看高把位。";
   }
   toggle.onclick = () => {
     shown = !shown;
-    assisted ||= shown;
+    assisted ||= first && shown;
     paint();
   };
   key.onchange = () => {
@@ -348,12 +347,12 @@ export function memory(diagram, buttons, major, minor) {
       const target = cells[(5 - q.string) * 25 + q.fret].b;
       board.querySelector("[aria-current]")?.removeAttribute("aria-current");
       target.setAttribute("aria-current", "true");
-      if (center)
-        board.parentElement.scrollLeft =
-          target.offsetLeft - board.parentElement.clientWidth / 2;
+      const focused = board.querySelector("button:focus-visible");
+      if (focused) revealFocus(focused);
+      else if (center)
+        scroller.scrollLeft = target.offsetLeft - scroller.clientWidth / 2;
     } else if (mode === 2) {
       const options = alternatives(q);
-      if (!options) return next();
       const area = $("#reverse");
       area.replaceChildren();
       $("#prompt").textContent = "选择指法 · " + chordName(q);
@@ -366,6 +365,7 @@ export function memory(diagram, buttons, major, minor) {
           option.type,
           "quiz",
         );
+        b.setAttribute("aria-describedby", "prompt");
         b.onclick = () => finish(false, b, option);
         area.append(b);
       }
@@ -394,6 +394,7 @@ export function memory(diagram, buttons, major, minor) {
         pitches[q.root],
         q.type,
         "quiz",
+        "guessDiagram",
       );
     }
     stats();
@@ -422,23 +423,18 @@ export function memory(diagram, buttons, major, minor) {
   }
   function change(i) {
     mode = i;
-    buttons(
-      "#modes",
-      ["指板认音", "看图猜和弦", "看和弦名选指法"],
-      mode,
-      change,
-    );
     $("#boardArea").hidden = !!mode;
     $("#guessForm").hidden = mode !== 1;
     $("#anonymous").hidden = mode !== 1;
     $("#reverse").hidden = mode !== 2;
-    answer.placeholder = "如 C、F#m、Bbmaj7";
-    if (mode)
+    if (mode === 1) {
+      answer.placeholder = "如 C、F#m、Bbmaj7";
       $("#rules").textContent =
         "接受等音与同音集的其他和弦名。大小写有区别，m 表示小三，M 表示大三。";
-    if (mode === 2)
+    } else if (mode === 2) {
       $("#rules").textContent =
         "四张图中只有一张符合目标和弦。点错可重选，只记首答。";
+    }
     next();
   }
   function finish(reveal, button, option) {
@@ -455,13 +451,13 @@ export function memory(diagram, buttons, major, minor) {
         ? sounding(q.v) === sounding(option.v)
         : matches(mode ? answer.value : button.textContent, q));
     const ms = elapsed + performance.now() - start;
-    const practice = !mode && assisted && !reveal;
+    const practice = !mode && assisted;
     const retry = !first;
     if (first) firstMs = ms;
-    if (reveal && retry) a.wrong.set(id(q), q);
     if (first && !practice) {
       a.ms += ms;
       a.total++;
+      record(activities[mode], ok, ms);
       if (ok) {
         a.correct++;
         a.wrong.delete(id(q));
@@ -499,8 +495,7 @@ export function memory(diagram, buttons, major, minor) {
           : pitches[q.root],
         map = tones(q.root, n, q.type);
       why =
-        n +
-        (q.type === "major" ? "" : q.type) +
+        chordLabel(n, q.type) +
         " · " +
         types[q.type][0] +
         "。从低到高 " +
@@ -518,7 +513,7 @@ export function memory(diagram, buttons, major, minor) {
           .map((x) => map[(x + q.root) % 12])
           .join("、") +
         "。同音集可有其他解释。";
-      $("#anonymous").innerHTML = diagram(q.v, q.root, n, q.type);
+      $("#anonymous").innerHTML = diagram(q.v, q.root, n, q.type, "normal", "guessDiagram");
     } else {
       const base = pitchAt(q.string, 0),
         pc = pitchAt(q.string, q.fret);
@@ -542,14 +537,16 @@ export function memory(diagram, buttons, major, minor) {
     }
     $("#feedback").textContent =
       (practice
-        ? "✓ 提示练习答对，不计分"
+        ? reveal
+          ? "提示练习揭晓，不计分"
+          : "✓ 提示练习答对，不计分"
         : ok
           ? retry
             ? "✓ 改对了，保留首答记录"
             : "✓ 正确"
           : reveal
             ? "已揭晓，计入错题"
-            : "再试一次") +
+            : "回答错误，请到「错题复练」中复习") +
       " · " +
       (firstMs / 1000).toFixed(1) +
       " 秒　" +
@@ -561,10 +558,20 @@ export function memory(diagram, buttons, major, minor) {
     if (mode) finish(false);
   };
   $("#reveal").onclick = () => finish(true);
-  $("#another").onclick = next;
+  function focusQuestion() {
+    const control =
+      mode === 0 ? pad.firstElementChild : mode === 1 ? answer : $("#reverse button");
+    control.focus();
+    revealFocus(control);
+  }
+  $("#another").onclick = () => {
+    next();
+    focusQuestion();
+  };
   $("#review").onclick = () => {
     if (!mode) shown = false;
     ask(sample([...states[mode].wrong.values()]));
+    focusQuestion();
   };
   for (const el of [$("#low"), $("#high")])
     el.onchange = () => {
@@ -573,10 +580,10 @@ export function memory(diagram, buttons, major, minor) {
           el.selectedIndex;
       next();
     };
-  return (visible) => {
+  return (visible, selected) => {
+    if (visible && (!current || mode !== selected)) change(selected);
     if (visible && !active) {
-      if (!current) change(0);
-      else if (pending) next();
+      if (pending) next();
       start = performance.now();
     } else if (!visible && active) elapsed += performance.now() - start;
     active = visible;

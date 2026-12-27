@@ -1,3 +1,4 @@
+import "./favorites.test.js";
 import { enumerate, types, tones, pitches, flats, strings } from "./music.js";
 import assert from "node:assert/strict";
 let total = 0,
@@ -189,17 +190,12 @@ assert.deepEqual(resolve(8, "G♯", "5(7)").notes, ["D♯", "F♯♯", "A♯", "
 console.log(paths.length * 12, "transpositions");
 
 import { fretLabel } from "./music.js";
-assert.deepEqual([-1, 0, 1, 2, 9, 10, 11, 12, 15].map(fretLabel), [
-  "不弹",
-  "空弦",
-  "一品",
-  "二品",
-  "九品",
-  "十品",
-  "十一品",
-  "十二品",
-  "十五品",
-]);
+import { diagramFrets, formulas, fretNames } from "./expectations.js";
+assert.deepEqual(Array.from({ length: 26 }, (_, i) => fretLabel(i - 1)), fretNames);
+assert.throws(
+  () => diagramFrets("六弦至一弦 未知 三品 二品 空弦 一品 空弦"),
+  /Unknown fret label/,
+);
 
 import { course, stages } from "./course.js";
 import { parseInput, convert } from "./practice.js";
@@ -236,7 +232,6 @@ for (let s = 0; s < 6; s++)
     assert(matches(pitches[pc], q) && matches(flats[pc], q));
     if (f >= 12) assert.equal(pc, pitchAt(s, f - 12));
   }
-assert.equal(fretLabel(24), "二十四品");
 for (const [r, t, yes, no] of [
   [0, "major", ["C", "Cmaj", "B#"], ["Cm", "G"]],
   [1, "m", ["C#m", "Dbmin"], ["Db"]],
@@ -282,6 +277,11 @@ assert.equal(degreePitch("8"), null);
 console.log("24 keys × 150 positions, accidentals and enharmonics OK");
 
 import { reversePool, alternatives } from "./memory.js";
+const reverseSounds = reversePool.map(({ v }) => {
+  const notes = v.f.flatMap((f, i) => (f < 0 ? [] : [(strings[i] + f) % 12]));
+  return [...new Set(notes)].sort().join();
+});
+assert(new Set(reverseSounds).size >= 4);
 for (const target of reversePool) {
   const opts = alternatives(target);
   assert.equal(opts.length, 4);
@@ -316,3 +316,26 @@ for (const target of reversePool) {
   }
 }
 console.log(reversePool.length, "unambiguous reverse questions");
+
+for (const [root, bass] of [
+  [0, 48],
+  [5, 53],
+]) {
+  const shape = selections(root, "major").find((v) => v.pos === 8);
+  const midi = shape.f.flatMap((f, i) => (f < 0 ? [] : [strings[i] + f]));
+  assert.equal(Math.max(...midi), 72);
+  assert.equal(Math.min(...midi), bass);
+}
+
+for (const [key, labels] of [
+  [0, "1 ♯1 2 ♯2 3 4 ♯4 5 ♯5 6 ♯6 7"],
+  [21, "3 ♯3 4 ♯4 5 6 ♯6 7 ♯7 1 ♯1 2"],
+]) {
+  labels
+    .split(" ")
+    .forEach((degree, pc) => assert.equal(degrees(pc, key)[0], degree));
+}
+assert(!matches("C#b", { root: 0, v: selections(0, "major")[0] }));
+for (const [t, data] of Object.entries(types))
+  assert.deepEqual(data.slice(2), formulas[t]);
+for (const root of [4, 9]) assert.equal(selections(root, "5")[0].level, 0);

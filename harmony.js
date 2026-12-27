@@ -1,4 +1,4 @@
-import { spell, tones, types } from "./music.js";
+import { spell, tones, types, chordLabel } from "./music.js";
 
 // Numerals are relative to the parallel major scale, even in minor.
 const symbols = {
@@ -14,7 +14,6 @@ const symbols = {
   "4m": [4, 5, "m"],
   5: [5, 7, "major"],
   "5(7)": [5, 7, "7"],
-  "5m": [5, 7, "m"],
   "6m": [6, 9, "m"],
   "♭6": [6, 8, "major"],
   "♭7": [7, 10, "major"],
@@ -30,8 +29,7 @@ export function resolve(key, tonic, symbol) {
   const map = tones(root, name, type);
   const notes = types[type].slice(2).map((x) => map[(root + x) % 12]);
   const bass = inversion ? notes[1] : notes[0];
-  const chord =
-    name + (type === "major" ? "" : type) + (inversion ? "/" + bass : "");
+  const chord = chordLabel(name, type, inversion ? bass : "");
   return { root, name, type, chord, notes, bass };
 }
 

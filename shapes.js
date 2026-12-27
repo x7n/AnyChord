@@ -1,4 +1,11 @@
-import { strings } from "./music.js";
+import { isRecord } from "./storage.js";
+import { strings, spell, types } from "./music.js";
+
+export const levels = ["入门", "进阶", "高级"];
+
+export function diagramStart({ f, pos }) {
+  return Math.max(...f) <= 4 ? 1 : pos;
+}
 
 // Low to high, frets followed by fingers. Zero means no fretting finger.
 const open = {
@@ -56,6 +63,11 @@ const movable = {
   madd9: ["x5325x/032140 五弦根音", "xx5335/003114 四弦根音"],
 };
 
+function omitsFifth(root, type, notes) {
+  return ["9", "maj9", "m9", "7"].includes(type) &&
+    !notes.includes((root + 7) % 12);
+}
+
 export function selections(root, type) {
   const options = [];
   function add(pattern, shiftable) {
@@ -79,12 +91,16 @@ export function selections(root, type) {
       if (j > i) bar = { i, j, n, fret: f[i] };
     }
     const notes = f.map((x, i) => (x < 0 ? -1 : (strings[i] + x) % 12));
-    const omitted =
-      ["9", "maj9", "m9", "7"].includes(type) &&
-      !notes.includes((root + 7) % 12);
+    const omitted = omitsFifth(root, type, notes);
     const pos = Math.min(...f.filter((x) => x > 0));
     const level =
-      Math.max(...f) - pos === 3 || f.slice(bass, -1).includes(-1)
+      Math.max(...f) - pos === 3 ||
+      f
+        .slice(
+          bass,
+          f.findLastIndex((x) => x >= 0),
+        )
+        .includes(-1)
         ? 2
         : shiftable || bar || fingers.includes(4)
           ? 1
@@ -118,4 +134,49 @@ export function selections(root, type) {
     picks.push(v);
   }
   return picks;
+}
+
+export function validFavorite([key, args]) {
+  if (!Array.isArray(args) || args.length !== 4) return false;
+  const [v, root, name, type] = args;
+  if (!isRecord(v) || !Number.isInteger(root) || root < 0 || root > 11 ||
+      typeof name !== "string" || !/^[A-G][♯♭]{0,2}$/.test(name) ||
+      spell(name, 1, root) !== name ||
+      typeof type !== "string" || !Object.hasOwn(types, type)) return false;
+
+  const { f, fingers, notes, bar, pos, level, hint, omitted = false } = v;
+  const six = (a) => Array.isArray(a) && a.length === 6 && a.every(Number.isInteger);
+  if (!six(f) || !six(fingers) || !six(notes) ||
+      key !== [root, name, type, ...f].join("_") ||
+      !Number.isInteger(level) || level < 0 || level >= levels.length ||
+      (hint != null && (typeof hint !== "string" || /[<>&]/.test(hint)))) return false;
+
+  const fretted = f.filter((x) => x > 0);
+  if (pos !== (fretted.length ? Math.min(...fretted) : 1) ||
+      Math.max(...f) - pos > 3 || omitted !== omitsFifth(root, type, notes)) return false;
+  const expected = types[type].slice(2)
+    .filter((step) => !omitted || step !== 7)
+    .map((step) => (root + step) % 12);
+  const played = new Set(notes.filter((n) => n >= 0));
+  if (played.size !== expected.length || !expected.every((n) => played.has(n))) return false;
+
+  if (bar != null) {
+    const { i, j, n, fret } = bar;
+    if (!Number.isInteger(i) || !Number.isInteger(j) || i < 0 || j >= 6 || i >= j ||
+        !(fret > 0) || fret !== f[i] || fret !== f[j] ||
+        fingers[i] !== n || fingers[j] !== n ||
+        f.slice(i, j + 1).some((x) => x < fret)) return false;
+  }
+  return f.every((x, i) => {
+    if (x < -1 || x > 15 || notes[i] !== (x < 0 ? -1 : (strings[i] + x) % 12))
+      return false;
+    const finger = fingers[i];
+    if (x <= 0) return finger === 0;
+    if (finger < 1 || finger > 4) return false;
+    if (bar != null && (finger === bar.n) !==
+        (i >= bar.i && i <= bar.j && x === bar.fret)) return false;
+    return fingers.every((other, j) =>
+      other === finger ? i === j || finger === bar?.n : other < finger || f[j] >= x,
+    );
+  });
 }

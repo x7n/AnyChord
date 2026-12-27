@@ -174,7 +174,7 @@ export const lessonsEn = [
     "Check whether the bass provides enough support, then compare top notes. A higher position needn't sound louder, and adding notes doesn't always add impact.",
     "For a quiet, wordy verse, pick a few strings of open C. The fret 8 shape can widen a chorus, but if the singer holds C5 try omitting the matching top string. For contrast in a bridge, try the high strings at fret 10. Save that register for later if the next section needs more brightness.",
     "Does a chorus always call for moving open C to fret 8? How does it help when F follows at fret 8?",
-    "No. Both shapes can stay near fret 8, but the top note changes. If you want ringing bass or the high notes mask the lyrics, keep open C and vary dynamics or the number of strings.",
+    "No. Both shapes keep C5 on string 1 at fret 8 while the bass moves from C3 to F3. If you want ringing bass or the high notes mask the lyrics, keep open C and vary dynamics or the number of strings.",
   ],
   [
     "Solo playing, strumming and band roles",

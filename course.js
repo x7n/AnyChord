@@ -1,3 +1,4 @@
+import { storage, isRecord } from "./storage.js";
 import { pitches, flats } from "./music.js";
 export const stages = [
   "认识吉他",
@@ -217,7 +218,7 @@ const rows = [
     "先确认最低音能否支撑，再比较最高声部。高把位不自动等于更响，更密也不一定更有力量。",
     "主歌人声轻、字多时，可从开放 C 里取少数弦。副歌若需要展开，可用八品 C 扩大跨度；若人声正停在 C5，先试去掉同度的最高弦。桥段可改用十品高音组增加对比，若下一段还要更亮，就先留在中音区。",
     "副歌一定要从开放 C 移到八品吗？接八品 F 有什么具体好处？",
-    "不一定。八品 C 与八品 F 便于留在同一区域，但最高音会改变。独唱需要低音延音或高音遮住歌词时，可留开放 C，改用力度和弦数作对比。",
+    "不一定。八品 C 与八品 F 便于留在同一区域，一弦八品的最高音 C5 可以保留，低音从 C3 变为 F3。独唱需要低音延音或高音遮住歌词时，可留开放 C，改用力度和弦数作对比。",
     "C F",
     2,
     3,
@@ -297,3 +298,16 @@ export const course = rows.map(
     demo,
   }),
 );
+
+export const courseKey = "anychord-course-v1";
+export function readCourse() {
+  const valid = (id) => Number.isInteger(id) && id >= 0 && id < course.length;
+  return storage.read(courseKey, {}, (data) => {
+    if (!isRecord(data)) return {};
+    const result = { ...data };
+    if (!valid(data.id)) delete result.id;
+    if (Array.isArray(data.done)) result.done = [...new Set(data.done.filter(valid))];
+    else delete result.done;
+    return result;
+  });
+}

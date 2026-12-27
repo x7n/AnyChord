@@ -1,6 +1,6 @@
 # AnyChord
 
-AnyChord is a bilingual guitar reference and practice app for standard tuning. Compare ways to play a chord, work through 30 lessons, explore common progressions, turn your own scale degrees into a chord chart, or practice recognizing notes and shapes. Everything runs in the browser. There is no account, audio playback or backing track.
+AnyChord is a bilingual guitar reference and practice app for standard tuning. Compare ways to play a chord, work through 30 lessons, explore common progressions, turn your own scale degrees into a chord chart, or practice recognizing notes and shapes. Everything runs in the browser. Listen to individual voicings and practice changes to a click. No account or microphone is required.
 
 ## Quick start
 
@@ -13,9 +13,32 @@ npm run dev
 
 Open [AnyChord on the local development server](http://127.0.0.1:5186). Select **EN** in the header for English or **中文** for Simplified Chinese. Chinese is the initial default. Switching languages keeps the active page, lesson, chart, selected shapes and quiz question in place.
 
-For a quick tour, open **Chords** and compare the four C major diagrams. Then open **Degree chart**, select C major, enter `1564` and choose **Preview**. Change to D major and watch the chord names and shapes update.
+For a quick tour, open **Chords** and compare the four C major diagrams. Then open **Play** and its **Degree chart**, select C major, enter `1564` and choose **Preview**. Change to D major and watch the chord names and shapes update.
 
 Vite listens on the loopback interface and uses a strict port. If 5186 is busy, choose another port with `npm run dev -- --port 5187` and open [the alternate local address](http://127.0.0.1:5187).
+
+## Getting around
+
+Desktop navigation runs across the top, with tools for the current section on the left. On phones, use the bottom bar and the smaller cards above the content. The profile icon stays in the header beside **中文 / EN**. The URL tracks the current section, including individual quizzes. Browser Back and the in-app **Back** button return from linked examples.
+
+| Section | What you can do |
+| --- | --- |
+| Home | Continue the last lesson, open a tool directly or return to a recently used activity. |
+| Learn | Browse all 30 lessons by stage or jump to the current lesson. Open Reading music for TAB and notation. |
+| Chords | Look up shapes, compare chord colors, explore 14 progressions, open the diagram guide and view favorites. |
+| Practice | Choose Fretboard notes, Name the chord, Find the shape, Chord changes, Metronome, Rhythm, Strumming or Fingerpicking. |
+| Play | Enter degrees and view a compact chord chart. |
+| Profile | Review progress, language, practice history and saved diagrams in one place. |
+
+The recent activity list shows the last local date for each mode, ordered by recency. Quiz rows show correct first attempts over total scored attempts. The chart row counts successful previews. Selecting a row opens the corresponding tool. Chord changes show cumulative practice seconds.
+
+## Read and keep time
+
+In **Learn → Reading music**, select a TAB number to highlight the same string and fret on the neck. Compare numbered notes with chord degrees, review durations and playing symbols, then try four self-checks. Answers stay on the page for correction.
+
+Under **Practice**, choose **Rhythm** for accents, syncopation or dotted values. **Strumming** includes downstrokes, upstrokes, silent swings, muted hits and cuts. **Fingerpicking** pairs each right-hand finger with a string number. Choose 40–160 BPM before starting. Four clicks count you in. Follow the highlighted eighth notes for two bars. Press **Tap here** for each orange action, including cuts. With the pad focused, you can also press Space or Enter. Skip dashes and parenthesized swings.
+
+The click is the only sound in these drills. Tap hits count once per target within 23% of a beat, capped at 140 ms on either side. Timing feedback shows the latest hit’s offset in milliseconds. Offsets within 35 ms count as on time. Other hits show **Early** or **Late**. Extra taps appear separately. Device latency can affect results. Playing along on a guitar is ungraded. These temporary results do not change saved quiz history.
 
 ## Find and save a chord
 
@@ -25,9 +48,21 @@ Read diagrams from the low E string on the left to the high E on the right. A ci
 
 For C, compare open C with the A shape at fret 3, the E shape at fret 8 and the D shape at fret 10. The first three have the same bass pitch but different top notes. Other useful comparisons include open G and its fret 3 barre, F at fret 1, open Am and its fret 5 barre, and Bm at frets 2 and 7.
 
+## Listen and compare
+
+In Chords, tap **Listen** under a diagram to hear that voicing. Tap again to stop. Each sounding string plays at its own pitch in standard tuning, including open strings and octave doublings. Muted strings are silent. Web Audio synthesizes a short triangle-wave tone per string. These are pitch references, without guitar samples or automatic accompaniment. Starting another sound, switching tools or hiding the tab stops playback.
+
+Open **Chord colors** to choose the root, quality and shortlisted shape for A and B independently. Listen to each separately. Start with C and Cmaj7, then compare two positions of C. The comparison groups sounding pitch classes, so an omitted fifth matters while octave changes and doublings do not.
+
+## Time your changes
+
+Open **Practice → Chord changes**. Choose two grips, read the finger numbers from A to B and start slowly. The display alternates once per bar. Follow the cue yourself. Only the click sounds. Listening to a shape or changing a selection ends the timer. Sessions lasting at least one whole second count toward practice time. The last 20 sessions include UTC time, shapes, BPM, meter and duration. No playing accuracy is inferred.
+
+**Practice → Metronome** uses the same controls independently. Before starting, set 30–240 BPM and a meter. In 6/8 the click counts eighth notes. Tap beat numbers to change accents and move the volume slider to zero for silent practice. Timing uses the browser audio clock with a short scheduling window. Device latency and a busy browser can affect playback and visual timing.
+
 ## Learn and explore harmony
 
-**Lessons** displays the full directory in six stages. Stage shortcuts move to a group without changing your current lesson. Select any title, try the worked example, open the self-check answer, and mark the lesson complete when ready. Use **Back to contents** or continue with the previous and next buttons. Related chords and progressions open directly from a lesson.
+**Learn** displays the full directory in six stages. Stage shortcuts move to a group without changing your current lesson. Select any title, try the worked example, open the self-check answer, and mark the lesson complete when ready. Use **Back to contents** or continue with the previous and next buttons. Related chords and progressions open directly from a lesson.
 
 | Lessons | Stage | What you practice |
 | --- | --- | --- |
@@ -40,7 +75,7 @@ For C, compare open C with the A shape at fret 3, the E shape at fret 8 and the 
 
 The transposition demonstration moves open C up two frets. Strings 3 and 1 must move from open to fret 2 as well. Later lessons examine when a substitution fails. For instance, replacing F with Fm introduces A♭ against a sustained A. Replacing G7 with D♭7 preserves two pitches enharmonically but changes the bass. Use your instrument to check these examples by ear.
 
-**Progressions** includes 14 common patterns, each with 12 key choices for its mode. Explore the Canon bass pattern and its descending-bass variation, four-chord loops, major and minor 2–5–1 patterns and cadences. Each detail view explains the function of each step, a variation and a practice idea. Select a chord to look up its shapes. Slash chords filter by the actual lowest pitch.
+**Progressions** includes 14 common patterns, each with 12 key choices for its mode. Explore the Canon bass pattern and its descending-bass variation, four-chord loops, major and minor 2–5–1 patterns and cadences. Each detail view explains the function of each step, a variation and a practice idea. Select a chord to look up its shapes. Slash chords open the **Inversion** view, which filters shapes by their lowest sounding pitch. Switching between sharps and flats keeps that bass pitch. Choose **All shapes** to clear the filter.
 
 ### Two ways to read degrees
 
@@ -68,18 +103,20 @@ Select a small diagram to enlarge it and change only that occurrence. Repeated c
 | Quiz | How it works |
 | --- | --- |
 | Fretboard notes | Find the highlighted note with the three-row pad. Switch between note names and scale degrees. Select a position manually or narrow the random fret range. |
-| Name the chord | Type a chord name for an unlabeled shape. Enharmonic spellings and equivalent pitch sets are accepted, such as C6 and Am7. A slash bass must match the lowest pitch. |
+| Name the chord | Type a chord name for an unlabeled shape. Enharmonic spellings and equivalent pitch sets are accepted, such as C6 and Am7. A slash bass must match the lowest pitch. Submitting or revealing the answer ends the question and shows the labeled diagram. |
 | Find the shape | Choose one of four anonymous diagrams for the named chord. After a miss, choose again. The answer compares the strings, frets and notes that differ. Use Next to continue. |
 
 The fretboard covers all 150 positions from open through fret 24. String 1 starts at the top. **Flip strings** reverses the rows without changing the question. Scroll horizontally on narrow screens. Fret spacing is adapted for touch.
 
-The default key is C major. Scale degrees follow the chosen major or natural minor scale. Each fret adds one semitone. String 6 at fret 2 is F♯ or G♭, degree ♯4 or ♭5 in C major and degree 3 in D major. **Show all degrees** displays a reference overlay. Hiding it again leaves the current question unscored. Independent scoring resumes with a fresh question.
+The default key is C major. Scale degrees follow the chosen major or natural minor scale. Each fret adds one semitone. String 6 at fret 2 is F♯ or G♭, degree ♯4 or ♭5 in C major and degree 3 in D major. Using **Show all degrees** before your first attempt makes the question unscored, even if you hide the overlay again. Hide it and start a fresh question to resume scoring. Showing degrees after your first attempt preserves the recorded result.
 
-Only the first attempt counts toward accuracy and average response time. Correcting a missed tap leaves the first result in review. Revealing an answer adds it to review and skipping does not score. The fretboard advances automatically after a correct choice. Each mode tracks its own results.
+Only the first attempt on a scored question counts toward accuracy and average response time. A miss or a reveal on that attempt adds the question to **Review mistakes**. Correcting a missed tap keeps it there until you answer it correctly on a future scored first attempt. Skipping an unanswered question does not score. The fretboard advances automatically after a correct choice. Each mode tracks its own results.
 
 ## Browser storage
 
-Favorites, lesson progress and current lesson, language and string orientation are saved in local storage for the current browser origin. Changing the hostname or port gives you a different store. Clearing site data removes these preferences. There is no cross-device sync. The chart, position overrides, quiz results and missed questions are temporary and clear on reload.
+Favorites, lesson progress and current lesson, language and string orientation keep their existing local storage keys. When you return to **Learn** or **Chord changes**, completion marks or session records refresh to include changes from other tabs. The open lesson and practice controls stay in place. Practice summaries use a separate `anychord-activity-v1` key for cumulative counts, scored response time and the last activity timestamp per tool. Timed change details use `anychord-switch-v1`. Earlier sessions without saved summaries cannot be reconstructed.
+
+The active chart, shape overrides, current quiz score and missed-question queue stay in memory while navigating. Reloading clears these temporary details, while the saved summaries remain. No chart text or individual answers are stored in the activity history. If browser storage is blocked, full or malformed, affected changes stay in memory for this page only. Each hostname and port has separate storage. Clearing site data removes these records. There is no cross-device sync.
 
 ## Development and verification
 
@@ -90,16 +127,27 @@ npm test
 npm run build
 ```
 
-The build writes to `dist/`. Browser tests require Google Chrome installed locally. Keep `npm run dev` running and use a second terminal in the project root.
+The build writes to `dist/`. Browser tests require Google Chrome installed locally. Start an independent loopback server for verification. Leave ports 5186–5188 untouched.
+
+```sh
+npm run dev -- --port 5191
+```
+
+All six browser suites default to `http://127.0.0.1:5191`. Keep the verification server running and run the tests in a second terminal in the project root. If you choose another independent port, set `PREVIEW_URL` to its matching loopback URL.
 
 ```sh
 npm run test:browser
 npm run test:extended
 npm run test:bilingual
+npm run test:phase-one
+npm run test:phase-two
+npm run test:phase-three
 ```
 
-All browser suites default to port 5186. To test an existing server at another address, set `PREVIEW_URL` in the test terminal, for example `export PREVIEW_URL=http://127.0.0.1:5187` in a POSIX shell.
+To save local screenshots of the chord lookup, high-fret diagrams and progressions, run `SCREENSHOTS=1 npm run test:browser`. The suite writes PNGs to `.tools/screenshots/`, which Git ignores. Leave `SCREENSHOTS` unset to skip capture.
 
+- `studio.js` and `sound.js` implement comparisons, changes and Web Audio. The phase-two suite checks oscillator pitches, beat scheduling, playback cleanup, shape comparisons and time logs.
+- `navigation.js` manages navigation, Home and Profile. `activity.js` stores local practice summaries. The phase-one suite checks navigation, existing storage, language switching, touch access, linked pages and refresh behavior.
 - `music.js` handles spelling, fret labels and enumeration. `shapes.js` supplies fixed open and movable grips. `app.js` renders diagrams and manages lookup and favorites.
 - `course.js`, `harmony.js` and `study.js` contain the lesson and progression data and navigation. `practice.js` parses charts. `memory.js` handles the quizzes.
 - `i18n.js` switches interface text in place. Keep `lessons.en.js` and `progressions.en.js` in the same order as their source data. Update `guides.en.js` when changing explanatory text.
@@ -109,9 +157,9 @@ All browser suites default to port 5186. To test an existing server at another a
 
 The library uses standard E2 A2 D3 G3 B3 E4 tuning. Each string can be muted, open or fretted up to fret 15. The search allows four consecutive frets, four fingers and one barre. At least three strings must sound, or two for power chords. Four or more sounding strings can skip one inside string. Inversions and doubled tones are allowed.
 
-The current search returns 66,873 complete voicings. The library also includes 60 marked seventh or ninth voicings without the perfect fifth. The shortlist and alternatives contain 576 shapes across 12 roots and 21 qualities. Movable grips use the bass string as the root reference. The shortlist favors different string sets, registers and top notes, removing duplicate starting positions and direct octave copies of open grips. Diminished, augmented and minor add9 shapes are marked as alternatives because usage frequency has not been established.
+The search includes complete voicings and explicitly marked seventh and ninth shapes that omit the perfect fifth. For current totals of complete voicings, selected shapes and reverse-quiz targets, see the output of `npm test`. Movable grips use the bass string as the root reference. The shortlist favors different string sets, registers and top notes, removing duplicate starting positions and direct octave copies of open grips. Diminished, augmented and minor add9 shapes are marked as alternatives because usage frequency has not been established.
 
-Difficulty is an estimate based on position, reach, gaps and fingering. The model does not account for individual hands, thumb fretting, multiple barres or alternate tunings. Shapes have not all been played by a human. The reverse quiz uses 175 complete target shapes with unique interpretations within the supported chord dictionary. The naming quiz accepts a defined set of aliases. Neither quiz can infer a unique harmonic function from pitches alone.
+Difficulty is an estimate based on position, reach, gaps and fingering. The model does not account for individual hands, thumb fretting, multiple barres or alternate tunings. Shapes have not all been played by a human. The reverse quiz uses complete target shapes with unique interpretations within the supported chord dictionary. The naming quiz accepts a defined set of aliases. Neither quiz can infer a unique harmonic function from pitches alone.
 
 ## Teaching references
 

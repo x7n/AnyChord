@@ -1,19 +1,26 @@
+import { previewUrl } from "./preview-url.js";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { lessonsEn } from "./lessons.en.js";
 import { pathsEn } from "./progressions.en.js";
-import { matches } from "./memory.js";
-import { fretLabel, strings } from "./music.js";
+import { diagramFrets, represents } from "./expectations.js";
 const browser = await chromium.launch({ channel: "chrome" });
 const errors = new Set();
 try {
   const p = await browser.newPage();
   p.on("pageerror", (e) => errors.add(e.message));
   p.setDefaultTimeout(5000);
-  await p.goto(process.env.PREVIEW_URL || "http://127.0.0.1:5186");
+  await p.goto(previewUrl());
   const click = (s) => p.locator(s).click();
-  const lang = (l) => click('[data-lang="' + l + '"]');
-  const tab = (i) => p.locator("#tabs button").nth(i).click();
+  const lang = (l) => click('header [data-lang="' + l + '"]');
+  const tab = async (i) => {
+    await p.click(
+      "#primary [data-page=" +
+        ["chords", "learn", "chords", "play", "notes"][i] +
+        "]",
+    );
+    if (i === 2) await p.click("#chordMenu [data-page=progress]");
+  };
   const check = async (label) => {
     const result = await p.evaluate(() => {
       const bad = [];
@@ -51,9 +58,29 @@ try {
   await p.reload();
   assert.equal(await p.getAttribute("html", "lang"), "en");
   await check("home");
-  await click("#help");
-  await check("help");
-  await click("#close");
+  await tab(0);
+  const checkDialog = async (name, focus) => {
+    const modal = p.getByRole("dialog", { name, exact: true });
+    assert(await modal.isVisible(), name);
+    assert.equal(await modal.locator("h3").first().innerText(), name);
+    assert(await modal.locator(focus + ":focus").count());
+  };
+  for (const en of [false, true]) {
+    await lang(en ? "en" : "zh-CN");
+    await p.press("#help", "Enter");
+    await checkDialog(en ? "Choosing a voicing" : "如何选指型", "#close");
+    if (en) await check("help");
+    await p.keyboard.press("Escape");
+    assert(await p.locator("#help:focus").count());
+    await p.locator("#grid [data-key]").first().click();
+    await p.press("#saved", "Enter");
+    await checkDialog(en ? "Favorites" : "我的收藏", "#close");
+    await p.press("dialog .zoom", "Enter");
+    await checkDialog(en ? "C · Major triad" : "C · 大三和弦", "#close");
+    await p.keyboard.press("Enter");
+    assert(await p.locator("#saved:focus").count());
+    await p.locator("#grid [data-key]").first().click();
+  }
   await click("#types button:last-child");
   for (let i = 0; i < 21; i++) {
     await p.locator("#types button").nth(i).click();
@@ -73,7 +100,7 @@ try {
     await lang("en");
     assert.equal(await p.innerText("h1"), "Guitar chord library");
     const row = await p
-      .locator(".languages button")
+      .locator("header .languages button")
       .evaluateAll((bs) => bs.map((b) => b.offsetTop));
     assert.equal(row[0], row[1]);
     await tab(0);
@@ -130,10 +157,21 @@ try {
       await click("#practiceForm [type=submit]");
       await check("chart");
     }
-    await p.locator(".practicePart button").first().click();
-    await p.selectOption("#gripDialog select", { index: 2 });
-    await check("dialog");
-    await click("#dismiss");
+    const shapes = p.locator(".practicePart button");
+    for (const en of [false, true]) {
+      await lang(en ? "en" : "zh-CN");
+      await shapes.nth(4).press("Enter");
+      await checkDialog(en ? "5(7) · G7" : "5属七 · G7", "#dismiss");
+      await p.keyboard.press("Escape");
+      assert(await shapes.nth(4).evaluate((el) => el === document.activeElement));
+      await shapes.first().press("Enter");
+      await checkDialog("1 · C", "#dismiss");
+      await p.keyboard.press("Tab");
+      await p.selectOption("#gripDialog select", { index: 2 });
+      await checkDialog("1 · C", "select");
+      if (en) await check("dialog");
+      await click("#dismiss");
+    }
     const chart = await p.innerText("#practiceGrid");
     await lang("zh-CN");
     await lang("en");
@@ -145,6 +183,50 @@ try {
     await tab(4);
     await click("#modes button:first-child");
     await check("board");
+    if (width < 500) {
+      const cells = p.locator("#board button");
+      const checkFocus = async (index, key) => {
+        if (key) await p.keyboard.press(key);
+        const visible = await cells.nth(index).evaluate((cell) => {
+          const bounds = cell.getBoundingClientRect();
+          const label = document.querySelector("#board strong");
+          const viewport = document.querySelector("#boardScroll");
+          return (
+            cell.matches(":focus-visible") &&
+            bounds.top >= -0.5 &&
+            bounds.bottom <= document.querySelector("#primary").getBoundingClientRect().top &&
+            bounds.left >= label.getBoundingClientRect().right - 0.5 &&
+            bounds.right <= viewport.getBoundingClientRect().right + 0.5
+          );
+        });
+        assert(visible, `${key} to cell ${index} at width ${width}`);
+      };
+      for (const language of ["zh-CN", "en"]) {
+        await lang(language);
+        await p.focus("#showDegrees");
+        await p.locator("#boardScroll").evaluate((el) => {
+          el.scrollLeft = 44;
+        });
+        for (let i = 0; i < 25; i++) await checkFocus(i, "Tab");
+        for (let i = 23; i >= 0; i--) await checkFocus(i, "Shift+Tab");
+        for (let i = 1; i < 150; i++) await checkFocus(i, "Tab");
+        for (let i = 148; i >= 0; i--) await checkFocus(i, "Shift+Tab");
+        await p.setViewportSize({ width, height: 300 });
+        await p.selectOption("#high", { index: 0 });
+        await cells.nth(language === "zh-CN" ? 27 : 102).press("Enter");
+        await p.locator("#pad button").first().press("Enter");
+        assert.equal(await p.locator("#pad .correct").count(), 1);
+        await p.keyboard.press("Shift+Tab");
+        await p.keyboard.press("Shift+Tab");
+        await checkFocus(149, "Shift+Tab");
+        await p.waitForSelector("#pad .correct", { state: "detached" });
+        assert.match(await p.getAttribute("#board [aria-current]", "aria-label"), /空弦|Open/);
+        await checkFocus(149);
+        await p.selectOption("#high", { index: 24 });
+        await p.setViewportSize({ width, height: 870 });
+        await click("#flipStrings");
+      }
+    }
     await click("#showDegrees");
     await check("hint");
     await click("#showDegrees");
@@ -153,7 +235,7 @@ try {
     await click("#modes button:nth-child(2)");
     await click("#reveal");
     await check("chord feedback");
-    await click("#modes button:last-child");
+    await click("#modes [data-page=shape]");
     const prompt = await p.innerText("#prompt"),
       label = prompt.split(" ").at(-1);
     const diagrams = p.locator("#reverse svg");
@@ -171,19 +253,12 @@ try {
       els.map((e) => e.getAttribute("aria-label")),
     );
     const valid = cn.map((text) =>
-      matches(label, {
-        v: {
-          notes: text
-            .split(" ")
-            .slice(-6)
-            .map((s, i) => {
-              const f = Array.from({ length: 16 }, (_, x) =>
-                fretLabel(x),
-              ).indexOf(s);
-              return f < 0 ? -1 : (strings[i] + f) % 12;
-            }),
-        },
-      }),
+      represents(
+        label,
+        diagramFrets(text).map((f, i) =>
+          f === -1 ? -1 : ([40, 45, 50, 55, 59, 64][i] + f) % 12,
+        ),
+      ),
     );
     assert.equal(valid.filter(Boolean).length, 1);
     const wrong = valid.indexOf(false),
@@ -208,8 +283,6 @@ try {
     await click("#reveal");
     await click("#another");
     await check("reverse");
-    if (width === 320)
-      await p.locator("#memory").screenshot({ path: ".tools/reverse-en.png" });
     await tab(0);
     console.log(width, [...errors].slice(0, 15));
   }
