@@ -1,6 +1,6 @@
 # AnyChord
 
-AnyChord is a bilingual guitar reference and practice app for standard tuning. Compare ways to play a chord, work through 30 lessons, explore common progressions, turn your own scale degrees into a chord chart, or practice recognizing notes and shapes. Everything runs in the browser. There is no account, audio playback or backing track.
+AnyChord is a bilingual guitar reference and practice app for standard tuning. Compare ways to play a chord, work through 30 lessons, explore common progressions, turn your own scale degrees into a chord chart, or practice recognizing notes and shapes. Everything runs in the browser. Listen to individual voicings and practice changes to a click. No account or microphone is required.
 
 ## Quick start
 
@@ -13,9 +13,24 @@ npm run dev
 
 Open [AnyChord on the local development server](http://127.0.0.1:5186). Select **EN** in the header for English or **中文** for Simplified Chinese. Chinese is the initial default. Switching languages keeps the active page, lesson, chart, selected shapes and quiz question in place.
 
-For a quick tour, open **Chords** and compare the four C major diagrams. Then open **Degree chart**, select C major, enter `1564` and choose **Preview**. Change to D major and watch the chord names and shapes update.
+For a quick tour, open **Chords** and compare the four C major diagrams. Then open **Play** and its **Degree chart**, select C major, enter `1564` and choose **Preview**. Change to D major and watch the chord names and shapes update.
 
 Vite listens on the loopback interface and uses a strict port. If 5186 is busy, choose another port with `npm run dev -- --port 5187` and open [the alternate local address](http://127.0.0.1:5187).
+
+## Getting around
+
+Desktop navigation runs across the top, with tools for the current section on the left. On phones, use the bottom bar and the smaller cards above the content. The profile icon stays in the header beside **中文 / EN**. The URL tracks the current section, including individual quizzes. Browser Back and the in-app **Back** button return from linked examples.
+
+| Section | What you can do |
+| --- | --- |
+| Home | Continue the last lesson, open a tool directly or return to a recently used activity. |
+| Learn | Browse all 30 lessons by stage or jump to the current lesson. |
+| Chords | Look up shapes, compare chord colors, explore 14 progressions, open the diagram guide and view favorites. |
+| Practice | Choose Fretboard notes, Name the chord Find the shape, Chord changes or Metronome. |
+| Play | Enter degrees and view a compact chord chart. |
+| Profile | Review progress, language, practice history and saved diagrams in one place. |
+
+The recent activity list shows the last local date for each mode, ordered by recency. Quiz rows show correct first attempts over total scored attempts. The chart row counts successful previews. Selecting a row opens the corresponding tool. Chord changes show cumulative practice seconds.
 
 ## Find and save a chord
 
@@ -25,9 +40,21 @@ Read diagrams from the low E string on the left to the high E on the right. A ci
 
 For C, compare open C with the A shape at fret 3, the E shape at fret 8 and the D shape at fret 10. The first three have the same bass pitch but different top notes. Other useful comparisons include open G and its fret 3 barre, F at fret 1, open Am and its fret 5 barre, and Bm at frets 2 and 7.
 
+## Listen and compare
+
+In Chords, tap **Listen** under a diagram to hear that voicing. Tap again to stop. Each sounding string plays at its own pitch in standard tuning, including open strings and octave doublings. Muted strings are silent. Web Audio synthesizes a short triangle-wave tone per string. These are pitch references, without guitar samples or automatic accompaniment. Starting another sound, switching tools or hiding the tab stops playback.
+
+Open **Chord colors** to choose the root, quality and shortlisted shape for A and B independently. Listen to each separately. Start with C and Cmaj7, then compare two positions of C. The comparison groups sounding pitch classes, so an omitted fifth matters while octave changes and doublings do not.
+
+## Time your changes
+
+Open **Practice → Chord changes**. Choose two grips, read the finger numbers from A to B and start slowly. The display alternates once per bar. Follow the cue yourself. Only the click sounds. Listening to a shape or changing a selection ends the timer. Sessions lasting at least one whole second count toward practice time. The last 20 sessions include UTC time, shapes, BPM, meter and duration. No playing accuracy is inferred.
+
+**Practice → Metronome** uses the same controls independently. Before starting, set 30–240 BPM and a meter. In 6/8 the click counts eighth notes. Tap beat numbers to change accents and move the volume slider to zero for silent practice. Timing uses the browser audio clock with a short scheduling window. Device latency and a busy browser can affect playback and visual timing.
+
 ## Learn and explore harmony
 
-**Lessons** displays the full directory in six stages. Stage shortcuts move to a group without changing your current lesson. Select any title, try the worked example, open the self-check answer, and mark the lesson complete when ready. Use **Back to contents** or continue with the previous and next buttons. Related chords and progressions open directly from a lesson.
+**Learn** displays the full directory in six stages. Stage shortcuts move to a group without changing your current lesson. Select any title, try the worked example, open the self-check answer, and mark the lesson complete when ready. Use **Back to contents** or continue with the previous and next buttons. Related chords and progressions open directly from a lesson.
 
 | Lessons | Stage | What you practice |
 | --- | --- | --- |
@@ -79,7 +106,9 @@ Only the first attempt counts toward accuracy and average response time. Correct
 
 ## Browser storage
 
-Favorites, lesson progress and current lesson, language and string orientation are saved in local storage for the current browser origin. Changing the hostname or port gives you a different store. Clearing site data removes these preferences. There is no cross-device sync. The chart, position overrides, quiz results and missed questions are temporary and clear on reload.
+Favorites, lesson progress and current lesson, language and string orientation keep their existing local storage keys. Practice summaries use a separate `anychord-activity-v1` key for cumulative counts, scored response time and the last activity timestamp per tool. Timed change details use `anychord-switch-v1`. Earlier sessions without saved summaries cannot be reconstructed.
+
+The active chart, shape overrides, current quiz score and missed-question queue stay in memory while navigating. Reloading clears these temporary details, while the saved summaries remain. No chart text or individual answers are stored in the activity history. If browser storage is blocked or full, affected changes stay in memory for this page only. Each hostname and port has separate storage. Clearing site data removes these records. There is no cross-device sync.
 
 ## Development and verification
 
@@ -96,10 +125,14 @@ The build writes to `dist/`. Browser tests require Google Chrome installed local
 npm run test:browser
 npm run test:extended
 npm run test:bilingual
+npm run test:phase-one
+npm run test:phase-two
 ```
 
 All browser suites default to port 5186. To test an existing server at another address, set `PREVIEW_URL` in the test terminal, for example `export PREVIEW_URL=http://127.0.0.1:5187` in a POSIX shell.
 
+- `studio.js` and `sound.js` implement comparisons, changes and Web Audio. The phase-two suite checks oscillator pitches, beat scheduling, playback cleanup, shape comparisons and time logs.
+- `navigation.js` manages navigation, Home and Profile. `activity.js` stores local practice summaries. The phase-one suite checks navigation, existing storage, language switching, touch access, linked pages and refresh behavior.
 - `music.js` handles spelling, fret labels and enumeration. `shapes.js` supplies fixed open and movable grips. `app.js` renders diagrams and manages lookup and favorites.
 - `course.js`, `harmony.js` and `study.js` contain the lesson and progression data and navigation. `practice.js` parses charts. `memory.js` handles the quizzes.
 - `i18n.js` switches interface text in place. Keep `lessons.en.js` and `progressions.en.js` in the same order as their source data. Update `guides.en.js` when changing explanatory text.

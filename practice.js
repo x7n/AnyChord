@@ -1,20 +1,13 @@
-import { types, spell, fretLabel } from "./music.js";
-import { selections } from "./shapes.js";
+import { record } from "./activity.js";
+import {
+  types, spell, fretLabel, steps, qualityAt, chordLabel,
+  keyOptions, keyTonics, qualityAliases,
+} from "./music.js";
+import { selections, levels } from "./shapes.js";
 
 const aliases = {
+  ...qualityAliases,
   "m7♭5": "m7b5",
-  大: "major",
-  大三: "major",
-  M: "major",
-  小: "m",
-  小三: "m",
-  减: "dim",
-  增: "aug",
-  属七: "7",
-  大七: "maj7",
-  小七: "m7",
-  半减七: "m7b5",
-  减七: "dim7",
   "(7)": "7",
 };
 export function parseInput(input) {
@@ -62,37 +55,24 @@ export function parseInput(input) {
   });
 }
 export function convert(item, key, tonic) {
-  const minor = key >= 12,
-    i = item.degree - 1;
-  const root =
-    (key + (minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11])[i]) % 12;
-  const type =
-    item.type ||
-    ["major", "m", "m", "major", "major", "m", "dim"][
-      (i + (minor ? 5 : 0)) % 7
-    ];
+  const i = item.degree - 1,
+    root = (key + steps(key)[i]) % 12,
+    type = item.type || qualityAt(key, i);
   const name = spell(tonic, i + 1, root);
-  return { root, type, name, label: name + (type === "major" ? "" : type) };
+  return { root, type, name, label: chordLabel(name, type) };
 }
 
-export function practice(diagram, major, minor) {
+export function practice(diagram) {
   const form = document.querySelector("#practiceForm"),
     key = form.elements.tonality;
   const grid = document.querySelector("#practiceGrid"),
     status = document.querySelector("#practiceStatus");
   const reset = document.querySelector("#restore");
-  key.innerHTML = [major, minor]
-    .flatMap((names, i) =>
-      names.map(
-        (n) => "<option>" + n + (i ? " 自然小调" : " 大调") + "</option>",
-      ),
-    )
-    .join("");
+  key.innerHTML = keyOptions;
   let groups = [];
-  const levels = ["入门", "进阶", "高级"];
   function render() {
     const k = key.selectedIndex,
-      tonic = (k >= 12 ? minor : major)[k % 12];
+      tonic = keyTonics[k];
     grid.replaceChildren();
     const modal = document.querySelector("#gripDialog");
     const select = modal.querySelector("select");
@@ -152,7 +132,10 @@ export function practice(diagram, major, minor) {
             show();
           };
           select.onchange();
-          modal.onclose = () => window.scrollTo(0, y);
+          modal.onclose = () => {
+            if (!document.querySelector("#practice").hidden)
+              window.scrollTo(0, y);
+          };
           modal.showModal();
         };
         show();
@@ -170,6 +153,7 @@ export function practice(diagram, major, minor) {
     e.preventDefault();
     try {
       groups = parseInput(form.elements.numbers.value);
+      record("play");
       status.textContent =
         groups.length +
         " 组 · " +

@@ -1,7 +1,14 @@
+import { storage } from "./storage.js";
+import { studio, listenButton } from "./studio.js";
 import { setupLanguage } from "./i18n.js";
 import { study } from "./study.js";
-import { selections } from "./shapes.js";
+import { selections, levels } from "./shapes.js";
 import {
+  chordLabel,
+  keyOptions,
+  keyTonics,
+  steps,
+  qualityAt,
   fretLabel,
   strings,
   types,
@@ -22,13 +29,12 @@ $("#help").insertAdjacentHTML(
   "afterbegin",
   icon("M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20"),
 );
-const levels = ["全部", "入门", "进阶", "高级"];
+const filters = ["全部", ...levels];
 const order =
   "major m 7 maj7 m7 sus2 sus4 dim aug 5 6 m6 dim7 m7b5 mMaj7 add9 madd9 7sus4 9 maj9 m9".split(
     " ",
   );
 const label = (t) => (t === "major" ? "大三" : t === "m" ? "小三 m" : t);
-const title = (n, t) => n + (t === "major" ? "" : t);
 let root = 0,
   type = "major",
   name = "C",
@@ -40,38 +46,49 @@ let root = 0,
   inversion = "",
   picks = [],
   results = [];
-const favorites = JSON.parse(localStorage.getItem("anychord-v1") || "{}");
-const major = ["C", "D♭", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"];
-const minor = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "G♯", "A", "B♭", "B"];
-$("#key").innerHTML = [major, minor]
-  .map((list, i) =>
-    list
-      .map((n) => "<option>" + n + (i ? " 自然小调" : " 大调") + "</option>")
-      .join(""),
-  )
-  .join("");
+function loadFavorites() {
+  return JSON.parse(storage.getItem("anychord-v1") || "{}");
+}
+window.addEventListener("storage", (event) => {
+  if (event.key !== "anychord-v1" && event.key !== null) return;
+  const favorites = loadFavorites();
+  document
+    .querySelectorAll("[data-key]")
+    .forEach((b) => b.setAttribute("aria-pressed", !!favorites[b.dataset.key]));
+});
+$("#key").innerHTML = keyOptions;
 function keyChange() {
   const k = $("#key").selectedIndex,
     r = k % 12,
-    m = k >= 12,
-    n = (m ? minor : major)[r];
-  scale = (m ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11]).map((x, i) => [
+    n = keyTonics[k];
+  scale = steps(k).map((x, i) => [
     (r + x) % 12,
     spell(n, i + 1, r + x),
-    ["major", "m", "m", "major", "major", "m", "dim"][(i + (m ? 5 : 0)) % 7],
+    qualityAt(k, i),
   ]);
   flat = scale.some((a) => a[1].includes("♭"));
   choose(...scale[0]);
 }
 function buttons(id, items, active, fn) {
   const el = $(id);
+  const focused =
+    id === "#types" && document.activeElement === el.lastElementChild
+      ? items.length - 1
+      : [...el.children].indexOf(document.activeElement);
   el.innerHTML = items
     .map(
       (s, i) =>
         '<button aria-pressed="' + (i === active) + '">' + s + "</button>",
     )
     .join("");
-  Array.from(el.children).forEach((b, i) => (b.onclick = () => fn(i)));
+  Array.from(el.children).forEach((b, i) => {
+    b.onclick = () => fn(i);
+    b.onfocus = () => {
+      if (b.matches(":focus-visible"))
+        queueMicrotask(() => b.scrollIntoView({ block: "nearest" }));
+    };
+  });
+  if (focused >= 0) el.children[focused]?.focus({ preventScroll: true });
 }
 function choose(r, n, t, bass = "") {
   inversion = bass;
@@ -93,7 +110,7 @@ function choose(r, n, t, bass = "") {
 function controls() {
   buttons(
     "#degrees",
-    scale.map(([, n, t]) => title(n, t)),
+    scale.map(([, n, t]) => chordLabel(n, t)),
     scale.findIndex(([r, , t]) => r === root && type === t),
     (i) => choose(...scale[i]),
   );
@@ -116,7 +133,13 @@ function controls() {
 }
 $("#acc").onclick = () => {
   flat = !flat;
-  choose(root, (flat ? flats : pitches)[root], type);
+  const low = Object.keys(tones(root, name, type)).find(
+    (pc) => tones(root, name, type)[pc] === inversion,
+  );
+  name = (flat ? flats : pitches)[root];
+  if (inversion) inversion = tones(root, name, type)[low];
+  controls();
+  render();
 };
 $("#key").onchange = keyChange;
 $("#sort").onchange = render;
@@ -132,8 +155,11 @@ function diagram(v, r, n, t, mode = "normal") {
     '<svg class="diagram" viewBox="' +
     (compact ? "20 0 182 162" : "0 0 222 190") +
     '" role="img" aria-label="' +
-    (quiz ? "猜和弦" : title(n, t)) +
-    " 六弦至一弦 " +
+    (quiz ? "猜和弦" : chordLabel(n, t)) +
+    " · 按弦指号 " +
+    fingers.map((x) => x || "–").join(" ") +
+    (bar ? " · 横按范围 " + (6 - bar.i) + "–" + (6 - bar.j) : "") +
+    " · 六弦至一弦 " +
     f.map(fretLabel).join(" ") +
     '">';
   const txt = (x, y, str, color = "#45544e", size = 14) =>
@@ -206,7 +232,7 @@ function diagram(v, r, n, t, mode = "normal") {
   });
   return s + "</svg>";
 }
-function card(v, r, n, t, saved = false) {
+function card(v, r, n, t, favorites, saved = false) {
   const key = [r, n, t, ...v.f].join("_");
   return (
     '<section class="card" data-pos="' +
@@ -214,9 +240,9 @@ function card(v, r, n, t, saved = false) {
     '"><div><span class="tag l' +
     v.level +
     '">' +
-    levels[v.level + 1] +
+    levels[v.level] +
     "</span><span>" +
-    (saved ? title(n, t) : fretLabel(v.pos)) +
+    (saved ? chordLabel(n, t) : fretLabel(v.pos)) +
     '</span><button aria-label="收藏指法" aria-pressed="' +
     !!favorites[key] +
     '" data-key="' +
@@ -228,12 +254,14 @@ function card(v, r, n, t, saved = false) {
     '">' +
     diagram(v, r, n, t) +
     "</button>" +
+    listenButton(v) +
     (v.hint ? '<p class="hint">' + v.hint + "</p>" : "") +
     "</section>"
   );
 }
 function render() {
-  $("h2").textContent = title(name, type) + (inversion ? "/" + inversion : "");
+  $("#summary h2").textContent =
+    chordLabel(name, type, inversion);
   const map = tones(root, name, type);
   $("#tones").textContent =
     types[type][0] +
@@ -255,7 +283,7 @@ function render() {
     render();
   });
   $("#levels").hidden = !all || !!inversion;
-  buttons("#levels", levels, level, (i) => {
+  buttons("#levels", filters, level, (i) => {
     level = i;
     render();
   });
@@ -264,21 +292,23 @@ function render() {
         const low = Math.min(
           ...v.f.map((x, i) => (x < 0 ? Infinity : strings[i] + x)),
         );
-        return map[low % 12] === inversion && (!v.f.includes(0) || v.pos <= 4);
+        return map[low % 12] === inversion;
       })
     : (all ? results : picks).filter((v) => !level || v.level === level - 1);
   if (!$("#sort").selectedIndex && !all) list.sort((a, b) => a.level - b.level);
   if ($("#sort").selectedIndex)
     list.sort((a, b) => a.pos - b.pos || a.score - b.score);
   $("small").textContent = list.length + " 种指法";
+  const favorites = loadFavorites();
   $("#grid").innerHTML =
-    list.map((v) => card(v, root, name, type)).join("") ||
+    list.map((v) => card(v, root, name, type, favorites)).join("") ||
     "<p>该难度暂无指法，请切换到「全部」。</p>";
 }
 const dialog = $("dialog");
 function show(html) {
   $("article").innerHTML = html;
-  if (!dialog.open) dialog.showModal();
+  if (dialog.open) $("#close").focus();
+  else dialog.showModal();
   dialog.scrollTop = 0;
 }
 const guide =
@@ -289,13 +319,23 @@ $("#help").onclick = () =>
       guide +
       "<h3>指法范围</h3><p>调性提供七个顺阶三和弦快捷键，根音和类型可自由选择。标准调弦，空弦至 十五品，按弦跨度最多四格，最多四指和一次横按。除标注省五音的精选指型外，保留全部和弦音，至少三弦发声（强力和弦可两弦），四弦及以上允许跳过一根内弦。</p><p>每种品位组合提供一种建议指法。难度按跨度、跳弦、把位与用指估算，实际可弹性因手型而异。</p>",
   );
+const emptyFavorites = "<p>点击指法右上角的爱心即可收藏到此浏览器。</p>";
+let displayedFavorites;
+function favoriteCards() {
+  displayedFavorites = loadFavorites();
+  for (const [saved, r, , t] of Object.values(displayedFavorites)) {
+    const match = selections(r, t).find((v) => v.f.join() === saved.f.join());
+    if (match) saved.level = match.level;
+  }
+  return (
+    Object.values(displayedFavorites)
+      .map((args) => card(...args, displayedFavorites, true))
+      .join("") || emptyFavorites
+  );
+}
 function saved() {
   show(
-    '<h3>我的收藏</h3><div class="collection">' +
-      (Object.values(favorites)
-        .map((args) => card(...args, true))
-        .join("") || "<p>点击指法右上角的爱心即可收藏到此浏览器。</p>") +
-      "</div>",
+    '<h3>我的收藏</h3><div class="collection">' + favoriteCards() + "</div>",
   );
 }
 $("#saved").onclick = saved;
@@ -304,41 +344,56 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-key],[data-id]");
   if (!b) return;
   const key = b.dataset.key || b.dataset.id;
-  const args = favorites[key] || [
-    results.find((v) => [root, name, type, ...v.f].join("_") === key),
-    root,
-    name,
-    type,
-  ];
+  const collection = b.closest(".collection");
+  const args = collection
+    ? displayedFavorites[key]
+    : [
+        results.find((v) => [root, name, type, ...v.f].join("_") === key),
+        root,
+        name,
+        type,
+      ];
   if (b.dataset.id) {
     const [v, r, n, t] = args;
     show(
       "<h3>" +
-        title(n, t) +
+        chordLabel(n, t) +
         " · " +
         types[t][0] +
         "</h3>" +
         diagram(v, r, n, t) +
+        listenButton(v) +
         (v.hint ? '<p class="hint">' + v.hint + "</p>" : "") +
         guide,
     );
   } else {
-    if (favorites[key]) delete favorites[key];
+    const favorites = loadFavorites();
+    if (b.getAttribute("aria-pressed") === "true") delete favorites[key];
     else favorites[key] = args;
-    localStorage.setItem("anychord-v1", JSON.stringify(favorites));
+    storage.setItem("anychord-v1", JSON.stringify(favorites));
     document
       .querySelectorAll('[data-key="' + key + '"]')
       .forEach((el) => el.setAttribute("aria-pressed", !!favorites[key]));
-    if (dialog.open) saved();
+    if (collection && !favorites[key]) {
+      const card = b.closest(".card");
+      const neighbor = card.nextElementSibling || card.previousElementSibling;
+      card.remove();
+      if (!neighbor) collection.innerHTML = emptyFavorites;
+      const target = neighbor
+        ? neighbor.querySelector("[data-key]")
+        : dialog.open ? $("#close") : $("#favoriteTitle");
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "nearest" });
+    }
   }
 });
 keyChange();
 
+studio(diagram);
 study({
+  favorites: favoriteCards,
   buttons,
   diagram,
-  major,
-  minor,
   lookup(key, chord) {
     $("#key").selectedIndex = key;
     keyChange();

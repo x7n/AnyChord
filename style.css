@@ -569,7 +569,6 @@ article > .diagram {
     font-size: 12px;
   }
 }
-#tabs,
 #shift,
 .chain,
 .tools {
@@ -577,20 +576,6 @@ article > .diagram {
   flex-wrap: wrap;
   gap: 6px;
   margin-bottom: 16px;
-}
-#tabs {
-  border-bottom: 1px solid #d8e3dc;
-  gap: 18px;
-}
-#tabs button {
-  border-radius: 0;
-  padding: 0 6px;
-  font-size: 16px;
-  height: 42px;
-}
-#tabs [aria-pressed="true"] {
-  border-bottom: 3px solid #e76a35;
-  font-weight: bold;
 }
 .study h1 {
   margin-bottom: 16px;
@@ -723,14 +708,6 @@ figcaption p {
   main {
     padding-top: 8px;
   }
-  #tabs {
-    justify-content: space-around;
-    gap: 0;
-    margin-bottom: 12px;
-  }
-  #tabs button {
-    font-size: 14px;
-  }
   .study section {
     padding: 14px;
   }
@@ -840,15 +817,7 @@ figcaption p {
 #practiceStatus {
   overflow-wrap: anywhere;
 }
-@media (max-width: 470px) {
-  #tabs {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-  #tabs button {
-    height: 35px;
-  }
-}
+
 #bar {
   accent-color: #195445;
 }
@@ -876,7 +845,7 @@ figcaption p {
 }
 .practicePart {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(94px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
   row-gap: 5px;
   padding: 6px 0;
 }
@@ -935,7 +904,9 @@ figcaption p {
   }
 }
 #boardScroll {
+  --string-width: 48px;
   overflow-x: auto;
+  scroll-padding-inline-start: var(--string-width);
   position: relative;
   margin: 14px 0;
 }
@@ -964,7 +935,7 @@ figcaption p {
 }
 #board {
   display: grid;
-  grid-template-columns: 48px 44px repeat(8, 48px) repeat(8, 44px) repeat(
+  grid-template-columns: var(--string-width) 44px repeat(8, 48px) repeat(8, 44px) repeat(
       8,
       41px
     );
@@ -1192,22 +1163,11 @@ figcaption p {
   background: #195445;
   color: white;
 }
-@media (max-width: 620px) {
-  #tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0;
-    justify-content: center;
-  }
-  #tabs button {
-    flex: 1 0 31%;
-    font-size: 13px;
-  }
-}
+
 @media (min-width: 1220px) {
   #board {
     width: 100%;
-    grid-template-columns: 48px 44px repeat(8, 1.1fr) repeat(8, 1fr) repeat(
+    grid-template-columns: var(--string-width) 44px repeat(8, 1.1fr) repeat(8, 1fr) repeat(
         8,
         0.92fr
       );
@@ -1396,9 +1356,6 @@ html[lang="en"] .study button:not(#board button, #pad button) {
   line-height: 1.35;
   padding-block: 6px;
 }
-html[lang="en"] #tabs {
-  gap: 10px;
-}
 html[lang="en"] .card > div {
   flex-wrap: wrap;
   gap: 4px;
@@ -1445,13 +1402,6 @@ html[lang="en"] .practicePart span {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
   }
-  html[lang="en"] #tabs {
-    flex-wrap: wrap;
-    gap: 4px;
-  }
-  html[lang="en"] #tabs button {
-    font-size: 14px;
-  }
 }
 @media (max-width: 620px) {
   nav strong {
@@ -1493,4 +1443,601 @@ html[lang="en"] .practicePart span {
     flex: 1;
     padding-inline: 6px;
   }
+}
+
+/* Phase one navigation and personal dashboard */
+[hidden] {
+  display: none !important;
+}
+:root {
+  --ink: #174d40;
+  --paper: #fff;
+  --edge: #dfe7df;
+  --muted: #586e66;
+}
+nav,
+main {
+  width: min(1400px, 94%);
+}
+header nav {
+  height: 74px;
+  flex-wrap: nowrap;
+  gap: 16px;
+  padding: 0;
+}
+header nav strong {
+  margin-right: auto;
+}
+#primary {
+  display: flex;
+  gap: 6px;
+  margin-right: auto;
+}
+#primary button,
+#account button {
+  font-weight: 600;
+  height: 42px;
+  padding: 0 15px;
+}
+#primary button[aria-current],
+#account button[aria-current],
+aside button[aria-current] {
+  background: var(--ink);
+  color: white;
+}
+#account button {
+  border: 1px solid var(--edge);
+  border-radius: 24px;
+}
+#primary svg,
+#account svg,
+aside svg,
+#quick svg,
+.activity svg {
+  display: block;
+  flex: none;
+}
+main {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 26px;
+  padding-block: 28px 90px;
+}
+#content,
+aside {
+  min-width: 0;
+}
+aside {
+  align-self: start;
+  position: sticky;
+  top: 20px;
+}
+@media (min-width: 931px) {
+  aside {
+    max-height: calc(100dvh - 40px);
+    overflow-y: auto;
+  }
+}
+aside > div {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  background: white;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+}
+aside button,
+aside #saved {
+  height: auto;
+  min-height: 46px;
+  padding: 10px;
+  gap: 10px;
+  white-space: normal;
+  justify-content: flex-start;
+  line-height: 1.45;
+  font-size: 14px;
+  text-align: left;
+  background: transparent;
+  color: var(--ink);
+}
+aside button:hover,
+aside #saved:hover {
+  background: #e8f1ea;
+  color: var(--ink);
+}
+#returnPage {
+  margin-bottom: 12px;
+  background: #e5eee8;
+}
+.welcome {
+  padding: 36px;
+  background:
+    url("/guitar.svg") right center/auto 100% no-repeat,
+    linear-gradient(105deg, #133e35, #29634d);
+  color: white;
+  border: none;
+}
+.welcome h1,
+.welcome p {
+  max-width: 62%;
+}
+.welcome p {
+  margin: 10px 0 24px;
+  color: #dfefe7;
+  line-height: 1.5;
+}
+.continue {
+  background: #ecf5ec;
+  display: flex;
+  flex-wrap: wrap;
+  white-space: normal;
+  height: auto;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 8px 16px;
+  padding: 14px 18px;
+  line-height: 1.55;
+  color: var(--ink);
+}
+.welcome .continue {
+  background: #fff7e9;
+  max-width: 64%;
+}
+.continue b {
+  font-size: 16px;
+}
+.continue span:last-child {
+  margin-left: auto;
+  font-weight: 700;
+  white-space: nowrap;
+}
+#home h2,
+#profile h2 {
+  font-size: 21px;
+  margin: 26px 0 12px;
+}
+#quick {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+#quick button,
+.activity button {
+  display: flex;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.5;
+  height: auto;
+  background: white;
+  gap: 12px;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  padding: 18px;
+  justify-content: flex-start;
+  font-size: 16px;
+  font-weight: 600;
+}
+#quick svg {
+  color: #20604d;
+  background: #e9f4eb;
+  border-radius: 12px;
+  box-sizing: content-box;
+  padding: 11px;
+}
+#quick button:hover,
+.activity button:hover {
+  border-color: #699987;
+  background: #f8fdfa;
+}
+.caption,
+#home .empty,
+#profile .empty {
+  color: var(--muted);
+  line-height: 1.6;
+  font-size: 14px;
+  margin: 6px 0 14px;
+}
+.activity {
+  display: grid;
+  gap: 8px;
+}
+.activity button {
+  font-size: 14px;
+  padding-block: 12px;
+  flex-wrap: wrap;
+}
+.activity b {
+  min-width: 60px;
+  text-align: right;
+}
+.activity small {
+  font-weight: 400;
+}
+.empty {
+  padding: 20px;
+  border: 1px dashed #bdcec5;
+  border-radius: 14px;
+  background: #fff;
+}
+#profileSettings {
+  padding: 20px;
+}
+#profileSettings h2:first-child {
+  margin-top: 0;
+}
+#profileCards > p {
+  grid-column: 1/-1;
+}
+#profileCards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 228px), 1fr));
+}
+#home,
+#profile {
+  max-width: 1080px;
+}
+@media (max-width: 1280px) {
+  main {
+    grid-template-columns: 176px minmax(0, 1fr);
+    gap: 16px;
+  }
+  #grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #controls {
+    padding: 6px 14px;
+  }
+  .row {
+    gap: 8px;
+  }
+  #roots button {
+    padding: 0;
+  }
+  .welcome {
+    background-position:
+      right -125px center,
+      center;
+  }
+  #primary button {
+    padding: 0 10px;
+  }
+}
+@media (max-width: 1050px) {
+  #primary button {
+    flex-direction: column;
+    height: 54px;
+    font-size: 12px;
+    gap: 3px;
+  }
+  #account button {
+    padding-inline: 10px;
+  }
+  header nav {
+    gap: 6px;
+  }
+  #grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #hero .line {
+    flex-wrap: wrap;
+  }
+  #hero img {
+    right: -210px;
+  }
+  .welcome {
+    background-size:
+      auto 64%,
+      cover;
+    background-position:
+      right -116px top,
+      center;
+  }
+  .welcome .continue {
+    max-width: 100%;
+  }
+}
+@media (max-width: 930px) {
+  main {
+    display: block;
+    padding-block: 14px calc(96px + env(safe-area-inset-bottom));
+  }
+  header nav {
+    height: 64px;
+    min-height: 0;
+  }
+  #primary {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 20;
+    background: white;
+    box-shadow: 0 -2px 18px #123a3010;
+    border-top: 1px solid var(--edge);
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+    padding: 6px 3px calc(6px + env(safe-area-inset-bottom));
+  }
+  #primary button {
+    padding: 3px 0;
+    min-width: 0;
+    height: 52px;
+  }
+  #primary button[aria-current] {
+    background: #e6f2eb;
+    color: #15503f;
+  }
+  #primary svg,
+  #account svg {
+    width: 20px;
+    height: 20px;
+  }
+  aside {
+    position: static;
+    margin-bottom: 14px;
+  }
+  aside > div {
+    padding: 0;
+    gap: 6px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border: none;
+    background: none;
+  }
+  aside button,
+  aside #saved {
+    padding: 8px;
+    font-size: 13px;
+    border-radius: 12px;
+    background: #fff;
+    border: 1px solid var(--edge);
+    gap: 6px;
+  }
+  #modes,
+  aside [data-menu="profile"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #modes button,
+  aside [data-menu="profile"] button {
+    justify-content: center;
+    text-align: center;
+    flex-direction: column;
+  }
+  #quick {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #quick button {
+    padding: 12px;
+    font-size: 14px;
+    gap: 8px;
+  }
+  #quick svg {
+    padding: 7px;
+  }
+  #hero img {
+    right: -60px;
+  }
+  .welcome {
+    padding: 24px;
+  }
+  .welcome h1 {
+    font-size: 26px;
+  }
+  .activity button {
+    padding: 12px;
+  }
+  html {
+    scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 600px) {
+  #account span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  #account button {
+    height: 36px;
+    width: 36px;
+    padding: 0;
+  }
+  .welcome {
+    background-position:
+      right -98px top,
+      center;
+    background-size:
+      auto 105px,
+      cover;
+    padding: 18px;
+  }
+  .welcome h1 {
+    font-size: 22px;
+  }
+  .welcome .continue {
+    padding: 10px;
+  }
+  .welcome p {
+    font-size: 13px;
+    margin-bottom: 14px;
+  }
+  #quick {
+    gap: 7px;
+  }
+  #quick button {
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.35;
+  }
+  #hero img {
+    right: -100px;
+  }
+  #controls {
+    padding: 4px 10px;
+  }
+  #grid {
+    gap: 8px;
+  }
+  #profileSettings {
+    padding: 14px;
+  }
+  #home h2,
+  #profile h2 {
+    font-size: 18px;
+  }
+  .activity button {
+    gap: 6px;
+  }
+  .activity button span {
+    flex: 1;
+  }
+  .activity small {
+    font-size: 11px;
+  }
+  .activity b {
+    min-width: auto;
+  }
+  nav strong {
+    font-size: 18px;
+  }
+}
+
+@media (min-width: 931px) and (max-width: 1130px) {
+  #roots {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  #chapters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #reverse:not([hidden]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 930px) {
+  #primary button {
+    font-size: 12px;
+  }
+  #profileCards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.hear,
+.studio .transport button {
+  background: #195445;
+  color: white;
+  margin: auto;
+  min-height: 40px;
+}
+.hear[aria-pressed="true"],
+.hear:hover,
+.studio .hear:hover {
+  background: #99431c;
+  color: white;
+}
+.studio .hear {
+  background: #195445;
+  color: white;
+}
+.studio .pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.studio section {
+  margin: 0 0 16px;
+}
+.side label,
+.settings label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 6px 0;
+  font-size: 14px;
+}
+.studio select,
+.settings input {
+  min-width: 0;
+  max-width: 70%;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: #f6f7f2;
+  padding: 6px;
+  font: inherit;
+  accent-color: #195445;
+}
+.settings input[type="number"] {
+  width: 76px;
+}
+.example .diagram {
+  width: 100%;
+  max-width: 220px;
+  margin: 10px auto;
+  display: block;
+}
+.example,
+.side h2 {
+  text-align: center;
+}
+.compare {
+  line-height: 2;
+  overflow-wrap: anywhere;
+}
+.settings,
+.beats,
+.transport {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.studio .beats button {
+  flex: 1;
+  padding: 0;
+  min-width: 28px;
+  height: 54px;
+  font-size: 19px;
+}
+.beats .pulse {
+  box-shadow: 0 0 0 3px #df753d;
+  transform: translateY(-3px);
+}
+.transport {
+  margin-top: 18px;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.studio .transport button {
+  margin: 0;
+  min-width: 96px;
+}
+@media (max-width: 700px) {
+  .studio .pair {
+    gap: 6px;
+  }
+  .studio .side {
+    padding: 8px;
+    min-width: 0;
+  }
+  .side label {
+    display: block;
+  }
+  .side select {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+  }
+  .side h2 {
+    font-size: 17px;
+  }
+  .studio .side p {
+    font-size: 13px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+}
+.studio .side[aria-current="true"] {
+  box-shadow: inset 0 0 0 3px #d47439;
+  background: #fff8ee;
 }

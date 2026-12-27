@@ -1,3 +1,28 @@
+export const keyTonics = [
+  "C", "D♭", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B",
+  "C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "G♯", "A", "B♭", "B",
+];
+export const keyLabels = keyTonics.map(
+  (name, i) => name + (i < 12 ? " 大调" : " 自然小调"),
+);
+export const keyOptions = keyLabels.map((n) => "<option>" + n + "</option>").join("");
+export function chordLabel(name, type, bass = "") {
+  return name + (type === "major" ? "" : type) + (bass ? "/" + bass : "");
+}
+export const chineseQualities = {
+  大: "major",
+  大三: "major",
+  小: "m",
+  小三: "m",
+  减: "dim",
+  增: "aug",
+  属七: "7",
+  大七: "maj7",
+  小七: "m7",
+  半减七: "m7b5",
+  减七: "dim7",
+};
+export const qualityAliases = { ...chineseQualities, M: "major" };
 export const strings = [40, 45, 50, 55, 59, 64];
 export const pitches = [
   "C",
@@ -202,3 +227,10 @@ export function fretLabel(n) {
     "品"
   );
 }
+
+export const steps = (key) =>
+  key >= 12 ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11];
+export const qualityAt = (key, i) =>
+  ["major", "m", "m", "major", "major", "m", "dim"][
+    (i + (key >= 12 ? 5 : 0)) % 7
+  ];

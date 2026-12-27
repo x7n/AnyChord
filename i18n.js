@@ -1,13 +1,47 @@
+import { storage } from "./storage.js";
 import { guides } from "./guides.en.js";
 import { course, stages } from "./course.js";
 import { lessonsEn, stagesEn } from "./lessons.en.js";
 import { paths } from "./harmony.js";
 import { pathsEn } from "./progressions.en.js";
-import { fretLabel, types } from "./music.js";
+import { fretLabel, types, chineseQualities } from "./music.js";
 
+import { studioEn } from "./studio.en.js";
 const resources = {
+  "浏览器存储不可用，部分更改仅在当前页面保留。":
+    "Browser storage unavailable. Some changes will only last until you reload.",
+  "首答已计分，显示全部音阶不会改变记录。":
+    "Your first attempt was scored. Showing all degrees keeps that result.",
+  ...studioEn,
   ...guides,
-  吉他和弦指法库: "Guitar chord library",
+  主导航: "Main navigation",
+  首页: "Home",
+  学习: "Learn",
+  和弦: "Chords",
+  练习: "Practice",
+  弹唱: "Play",
+  个人中心: "Profile",
+  常用入口: "Quick access",
+  最近练习: "Recent practice",
+  当前课程: "Current lesson",
+  输入级数: "Enter degrees",
+  查看谱面: "View chart",
+  个人设置: "Settings",
+  练习记录: "Practice history",
+  "← 返回上一页": "← Back",
+  "今天练什么？": "What will you practice today?",
+  "从一个和弦开始，找到适合你的按法。":
+    "Start with a chord and find a shape that fits your hand.",
+  "答对次数 / 首答总数 · 级数谱显示预览次数":
+    "Correct / first attempts · Charts show preview counts",
+  "数据保存在此浏览器，无需登录。":
+    "Saved in this browser. No sign-in required.",
+  学习进度: "Lesson progress",
+  语言偏好: "Language",
+  继续学习: "Continue learning",
+  开始学习: "Start learning",
+  "完成一次答题或预览级数谱后，记录会出现在这里。":
+    "Answer a quiz question or preview a degree chart to see your activity here.",
   读图指南: "Diagram guide",
   我的收藏: "Favorites",
   功能: "Sections",
@@ -54,14 +88,6 @@ const resources = {
   结构和功能分开看: "Structure and function",
   "把 C 整体升高一个全音": "Raise C by a whole step",
   "同一个 C，怎样选把位？": "Which C shape fits?",
-  同度: "Unison",
-  小二度: "Minor second",
-  "大二度 · 全音": "Major second · whole step",
-  小三度: "Minor third",
-  大三度: "Major third",
-  纯四度: "Perfect fourth",
-  增四度: "Augmented fourth",
-  纯五度: "Perfect fifth",
   "开放 C": "Open C",
   "开放 D": "Open D",
   "C 型的 D": "D in a C shape",
@@ -103,7 +129,6 @@ const resources = {
   提交: "Submit",
   揭晓: "Reveal",
   下一题: "Next",
-  错题复练: "Review mistakes",
   "如 C、F#m、Bbmaj7": "e.g. C, F#m, Bbmaj7",
   "这个指型是什么和弦？": "Which chord is this?",
   "接受等音与同音集的其他和弦名。大小写有区别，m 表示小三，M 表示大三。":
@@ -117,6 +142,18 @@ const resources = {
   "× 这个位置不对，直接选另一个。": "× Try another choice.",
 };
 const fragments = {
+  同度: "Unison",
+  小二度: "Minor second",
+  "大二度 · 全音": "Major second · whole step",
+  小三度: "Minor third",
+  大三度: "Major third",
+  纯四度: "Perfect fourth",
+  增四度: "Augmented fourth",
+  纯五度: "Perfect fifth",
+  吉他和弦指法库: "Guitar chord library",
+  "提示练习揭晓，不计分": "Answer shown with hints. Unscored.",
+  按弦指号: "Fingers",
+  横按范围: "Barre across strings",
   标准调弦: "Standard tuning",
   更多: "More",
   收起: "Less",
@@ -169,18 +206,10 @@ const fragments = {
   " 个八度加 ": " octaves plus ",
   " 个半音。与同弦": " semitones. On this string, ",
   "相差一个八度。": " is one octave away.",
-  " 是几级？": " — which degree?",
-  属七: "(7)",
-  大七: "maj7",
-  小七: "m7",
-  半减七: "m7b5",
-  减七: "dim7",
-  大三: "M",
-  小三: "m",
+  ...chineseQualities,
   大: "M",
-  小: "m",
-  减: "dim",
-  增: "aug",
+  大三: "M",
+  属七: "(7)",
 };
 const qualities = {
   major: "Major triad",
@@ -231,17 +260,6 @@ for (let f = 1; f <= 24; f++) fragments[fretLabel(f)] = "Fret " + f;
   fragments[n + "弦根音"] = "Root on string " + (i + 1);
   fragments[n + "弦"] = "String " + (i + 1);
 });
-for (const term of [
-  "同度",
-  "小二度",
-  "大二度 · 全音",
-  "小三度",
-  "大三度",
-  "纯四度",
-  "增四度",
-  "纯五度",
-])
-  fragments[term] = resources[term];
 const matcher = new RegExp(
   Object.keys(fragments)
     .sort((a, b) => b.length - a.length)
@@ -369,10 +387,10 @@ export function setupLanguage() {
   buttons.forEach(
     (b) =>
       (b.onclick = () => {
-        localStorage.setItem(key, b.dataset.lang);
+        storage.setItem(key, b.dataset.lang);
         set(b.dataset.lang);
       }),
   );
-  set(localStorage.getItem(key));
-  document.querySelector(".languages").hidden = false;
+  set(storage.getItem(key));
+  document.querySelectorAll(".languages").forEach((el) => (el.hidden = false));
 }

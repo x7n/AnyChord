@@ -1,5 +1,7 @@
 import { strings } from "./music.js";
 
+export const levels = ["入门", "进阶", "高级"];
+
 // Low to high, frets followed by fingers. Zero means no fretting finger.
 const open = {
   major:
@@ -84,7 +86,13 @@ export function selections(root, type) {
       !notes.includes((root + 7) % 12);
     const pos = Math.min(...f.filter((x) => x > 0));
     const level =
-      Math.max(...f) - pos === 3 || f.slice(bass, -1).includes(-1)
+      Math.max(...f) - pos === 3 ||
+      f
+        .slice(
+          bass,
+          f.findLastIndex((x) => x >= 0),
+        )
+        .includes(-1)
         ? 2
         : shiftable || bar || fingers.includes(4)
           ? 1

@@ -1,15 +1,15 @@
-import { fretLabel } from "./music.js";
+import { diagramFrets } from "./expectations.js";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({
   channel: "chrome",
-  args: ["--no-sandbox"],
 });
 try {
   const page = await browser.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(error));
   await page.goto(process.env.PREVIEW_URL || "http://127.0.0.1:5186");
+  await page.click('#primary [data-page="chords"]');
   await page.waitForSelector(".card", { timeout: 5000 });
   assert.equal(await page.locator("#grid .card").count(), 4);
   assert.equal(await page.innerText("#views [aria-pressed=true]"), "常用");
@@ -68,7 +68,51 @@ try {
   assert.equal(await page.innerText("h2"), "C");
   await page.click("#roots button:nth-child(2)");
   await page.click("#acc");
-  await page.click("#types button:last-child");
+  const typeButtons = page.locator("#types button");
+  const checkTypeFocus = async (index) => {
+    const visible = await typeButtons.nth(index).evaluate((button) => {
+      const bounds = button.getBoundingClientRect();
+      const nav = document.querySelector("#primary").getBoundingClientRect();
+      return (
+        button.matches(":focus-visible") &&
+        bounds.top >= 0 &&
+        bounds.bottom <= nav.top
+      );
+    });
+    assert(visible, "Expected visible keyboard focus on chord type " + index);
+  };
+  for (const [width, language] of [[320, "en"], [390, "zh-CN"]]) {
+    await page.setViewportSize({ width, height: 440 });
+    await page.click('header [data-lang="' + language + '"]');
+    await page.focus("#acc");
+    for (let i = 0; i < 10; i++) {
+      await page.keyboard.press("Tab");
+      await checkTypeFocus(i);
+    }
+    await typeButtons.last().evaluate((b) => b.scrollIntoView({ block: "end" }));
+    await page.keyboard.press("Enter");
+    assert.equal(await typeButtons.count(), 22);
+    await checkTypeFocus(21);
+    for (let i = 20; i >= 0; i--) {
+      await page.keyboard.press("Shift+Tab");
+      await checkTypeFocus(i);
+    }
+    for (let i = 1; i < 22; i++) {
+      await page.keyboard.press("Tab");
+      await checkTypeFocus(i);
+    }
+    await typeButtons.last().evaluate((b) => b.scrollIntoView({ block: "start" }));
+    await page.keyboard.press("Space");
+    assert.equal(await typeButtons.count(), 10);
+    await checkTypeFocus(9);
+    for (let i = 8; i >= 0; i--) {
+      await page.keyboard.press("Shift+Tab");
+      await checkTypeFocus(i);
+    }
+  }
+  await page.setViewportSize({ width: 375, height: 812 });
+  await typeButtons.last().click();
+  assert(await typeButtons.last().evaluate((b) => b === document.activeElement));
   await page.click("#types button:nth-last-child(2)");
   console.log(await page.innerText("#summary"));
   await page.click("#views button:last-child");
@@ -99,7 +143,7 @@ try {
     );
   for (const width of [1360, 320, 390]) {
     await page.setViewportSize({ width, height: 840 });
-    await page.click("#tabs button:nth-child(2)");
+    await page.click("#primary [data-page=learn]");
     await page.click("#stages button:nth-child(2)");
     await page.click("#chapters section:nth-child(2) button:nth-of-type(2)");
     await page.click("#neck button:last-child");
@@ -110,29 +154,25 @@ try {
     await fits();
     await page.click("#next");
     for (const [i, shape] of [
-      "× 3 2 0 1 0",
-      "× 5 4 2 3 2",
-      "× 5 7 7 7 5",
-      "× × 0 2 3 2",
+      [-1, 3, 2, 0, 1, 0],
+      [-1, 5, 4, 2, 3, 2],
+      [-1, 5, 7, 7, 7, 5],
+      [-1, -1, 0, 2, 3, 2],
     ].entries()) {
       await page.locator("#shift button").nth(i).click();
-      assert(
-        (
-          await page.locator("#demo svg").last().getAttribute("aria-label")
-        ).endsWith(
-          shape
-            .split(" ")
-            .map((x) => fretLabel(x === "×" ? -1 : +x))
-            .join(" "),
-        ),
-      );
+      const description = await page
+        .locator("#demo svg")
+        .last()
+        .getAttribute("aria-label");
+      assert.deepEqual(diagramFrets(description), shape);
       await fits();
     }
     await page.click("#stages button:nth-child(5)");
     await page.click("#chapters section:nth-child(5) button:nth-of-type(4)");
     assert.equal(await page.locator("#topic svg").count(), 4);
     await fits();
-    await page.click("#tabs button:nth-child(3)");
+    await page.click("#primary [data-page=chords]");
+    await page.click("#chordMenu [data-page=progress]");
     assert.match(await page.innerText("#paths"), /1–5–6m–4/);
     await page.locator("#paths button").nth(2).click();
     for (const [index, names] of [
@@ -170,11 +210,50 @@ try {
         path: process.env.SCREENSHOTS + "/progress" + width + ".png",
       });
     await page.locator(".chain button").nth(1).click();
+    const checkBass = async (pc) => {
+      const frets = await page
+        .locator("#grid .hear")
+        .evaluateAll((bs) =>
+          bs.map((b) => b.dataset.sound.split(",").map(Number)),
+        );
+      assert(frets.length);
+      for (const row of frets)
+        assert.equal(
+          Math.min(
+            ...row.map((f, i) =>
+              f < 0 ? Infinity : [40, 45, 50, 55, 59, 64][i] + f,
+            ),
+          ) % 12,
+          pc,
+        );
+      return frets;
+    };
+    await checkBass(1);
+    await page.click("#acc");
+    await checkBass(1);
     assert.equal(await page.innerText("#summary h2"), "A/C♯");
     assert((await page.locator("#grid .card").count()) > 0);
     await fits();
     await page.click("#views button:first-child");
     assert.equal(await page.innerText("#summary h2"), "A");
+    await page.click("#chordMenu [data-page=progress]");
+    await page.selectOption("#progressKey", { index: 1 });
+    await page.locator(".chain button").nth(1).click();
+    assert.equal(await page.innerText("#summary h2"), "A♭/C");
+    await checkBass(0);
+    await page.click("#acc");
+    assert.equal(await page.innerText("#summary h2"), "G♯/B♯");
+    await checkBass(0);
+    await page.click("#chordMenu [data-page=progress]");
+    await page.selectOption("#progressKey", { index: 0 });
+    const slash = page.locator(".chain button").filter({ hasText: "C/E" });
+    assert.equal(await slash.count(), 1);
+    {
+      await slash.first().click();
+      assert(
+        (await checkBass(4)).some((row) => row.join() === "0,15,14,12,-1,-1"),
+      );
+    }
   }
   assert.deepEqual(errors, []);
   console.log("Browser OK");
