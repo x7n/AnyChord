@@ -265,7 +265,6 @@ export function mountBoard(root, ctx) {
       const event = {mode,level,target:q.target,string:p.string,fret:p.fret,correct,hinted,ms:at-started,at};
       if (all && complete && correct && !hinted) event.cleanCompletion = true;
       ctx.record(event);
-      if(!complete)ctx.collect();
     }
     if(complete)resolve();
     update();

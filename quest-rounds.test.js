@@ -1,8 +1,23 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { previewUrl } from "./preview-url.js";
-import { questions } from "./quest-harmony-model.js";
 import { lessons, stages } from "./quest-lessons.js";
+
+const openA = [45, 52, 57, 61, 64];
+const openAm = [45, 52, 57, 60, 64];
+const major = { answer: "major", wrong: "m", target: "h1:A:major:-:0", midi: [45, 49, 52] };
+const minor = { answer: "m", wrong: "major", target: "h1:A:m:-:0", midi: [45, 48, 52] };
+const toA = { answer: "2-2", wrong: "2-1", target: "h1:A:major:m:3", midi: openA };
+const toAm = { answer: "2-1", wrong: "2-2", target: "h1:A:m:major:3", midi: openAm };
+const harmony = {
+  color: [major, minor, major],
+  build: [
+    { answer: "3-2", wrong: "3-3", target: "h1:A:major:-:2", midi: openA },
+    { answer: "2-2", wrong: "2-3", target: "h1:A:major:-:3", midi: openA },
+    { answer: "1-0", wrong: "1-1", target: "h1:A:major:-:4", midi: openA },
+  ],
+  transform: [toA, toAm, toA],
+};
 
 const browser = await chromium.launch({ channel: "chrome" });
 try {
@@ -47,6 +62,8 @@ try {
         return start.apply(this, args);
       };
     });
+    const history = () =>
+      p.evaluate(() => JSON.parse(localStorage.getItem("anychord-quests-v1")).history);
     const ready = () => p.waitForSelector(".questMount:not([data-feedback])");
     const checkPlayback = async (mode, skip) => {
       const board = stages.indexOf(mode) < 5;
@@ -108,11 +125,7 @@ try {
       for (const outcome of ["wrong", "skip", "correct"]) {
         const skip = outcome === "skip",
           correct = outcome === "correct";
-        const before = await p.evaluate(
-          () =>
-            JSON.parse(localStorage.getItem("anychord-quests-v1")).history
-              .length,
-        );
+        const before = (await history()).length;
         let attempts = 0;
         await p.evaluate(() => (tones.length = 0));
         await start();
@@ -124,6 +137,13 @@ try {
             n,
           );
           assert.equal(await p.locator(action("next")).count(), 0);
+          if (!board)
+            assert.deepEqual(
+              await p.evaluate(() =>
+                tones.map((hz) => Math.round(69 + 12 * Math.log2(hz / 440))),
+              ),
+              harmony[mode][n].midi,
+            );
           if (skip) {
             await click(action("skip"));
             attempts++;
@@ -157,31 +177,16 @@ try {
               );
               if (!correct || mode !== "all") selectors = selectors.slice(0, 1);
             } else {
-              const q = questions(mode, 1)[mode === "build" ? 0 : n % 2];
-              const goal =
-                mode === "build" ? q.notes.slice(-3)[n] : q.notes[q.index];
-              const value =
-                mode === "color"
-                  ? correct
-                    ? q.quality
-                    : q.quality === "major"
-                      ? "m"
-                      : "major"
-                  : goal.string +
-                    "-" +
-                    (correct ? goal.fret : (goal.fret + 1) % 5);
-              selectors = [action("answer-" + value)];
+              const { answer, wrong } = harmony[mode][n];
+              selectors = [action("answer-" + (correct ? answer : wrong))];
             }
             assert(selectors.length);
             for (const selector of selectors) {
-              await ready();
               await click(selector);
               attempts++;
-              await p.evaluate(() =>
-                document
-                  .querySelector('.qb-neck button,[data-qh^="answer-"]')
-                  ?.click(),
-              );
+              await p.evaluate((s) => document.querySelector(s).click(), selector);
+              if (selector !== selectors.at(-1))
+                assert.equal(await p.locator(".questMount[data-feedback]").count(), 0);
             }
             if (!correct)
               assert(
@@ -199,6 +204,11 @@ try {
         );
         const events = state.history.slice(before);
         assert.equal(events.length, attempts);
+        if (!board)
+          assert.deepEqual(
+            events.map((e) => e.target),
+            harmony[mode].map((q) => q.target),
+          );
         assert(events.every((e) => e.correct === correct));
         if (!correct)
           assert(
@@ -239,7 +249,24 @@ try {
       }
       console.log(width, mode, "automatic hits, misses, skip and exit passed");
     }
-    for (const mode of ["light", "build"]) {
+    const rapidCollection = async (miss) => {
+      await p.waitForSelector(".qb-neck button");
+      await p.evaluate((miss) => {
+        const tap = (string, fret) =>
+          document.querySelector(`[data-string="${string}"][data-fret="${fret}"]`).click();
+        tap(6, 0);
+        tap(6, 0);
+        if (miss) tap(6, 1);
+        else {
+          tap(4, 2);
+          tap(2, 5);
+          tap(1, 0);
+        }
+      }, miss);
+      assert.equal(await p.locator(".questMount[data-feedback]").count(), 1);
+      assert.equal(await p.locator('[data-state="hit"]').count(), 4);
+    };
+    for (const [mode, miss] of [["light"], ["build"], ["all", true], ["all", false]]) {
       await click(".questTools button:nth-child(3)");
       const item = p
         .locator(".questMount [data-qh]")
@@ -249,10 +276,22 @@ try {
         .first();
       if (width === 360) await item.tap();
       else await item.click();
-      const board = mode === "light";
-      await click(board ? "[data-action=hint]" : "[data-qh=hint]");
-      await click(board ? '[data-state="hint"]' : "button:has(.qh-right)");
+
+      const before = (await history()).length;
+      if (mode === "all") await rapidCollection(miss);
+      else {
+        const board = mode === "light";
+        await click(board ? "[data-action=hint]" : "[data-qh=hint]");
+        await click(board ? '[data-state="hint"]' : "button:has(.qh-right)");
+      }
       await p.waitForSelector("#quest>h2[data-saved]");
+      if (mode === "all")
+        assert.deepEqual(
+          (await history()).slice(before).map((e) => [e.string, e.fret, e.correct]),
+          miss
+            ? [[6, 0, true], [6, 1, false]]
+            : [[6, 0, true], [4, 2, true], [2, 5, true], [1, 0, true]],
+        );
       await checkPlayback(mode, false);
       await click("#quest>.earBar button");
     }
@@ -300,11 +339,8 @@ try {
           mode,
         );
       };
-      if (mode === "all") {
-        await click('[data-string="6"][data-fret="0"]');
-        await ready();
-      }
-      await click('[data-string="6"][data-fret="1"]');
+      if (mode === "all") await rapidCollection(true);
+      else await click('[data-string="6"][data-fret="1"]');
       await checkLink();
       await click("[data-action=flip]");
       await checkLink();

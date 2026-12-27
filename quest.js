@@ -256,7 +256,7 @@ export function setupQuest() {
         if (token !== version) return;
         delete mount.dataset.feedback;
         if (!settled) progress();
-        callback?.();
+        callback();
       }, ms);
     }
     function resolve(label, clean, skipped, correct, next) {
@@ -378,7 +378,6 @@ export function setupQuest() {
         finish: map,
         resolve,
         locked: () => token !== version || !!mount.dataset.feedback,
-        collect: () => feedback(240),
         beginReview: progress,
         stop: silence,
         play: (notes, onPlayed) => {
