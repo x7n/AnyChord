@@ -1,0 +1,106 @@
+.quest-harmony {
+  min-width: 0;
+  max-width: 100%;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.quest-harmony h3 {
+  font-size: clamp(19px, 3vw, 25px);
+  margin: 18px 0 6px;
+}
+.quest-harmony p {
+  margin: 8px 0 14px;
+}
+.qh-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+.qh-row > span {
+  padding: 4px 9px;
+  border-radius: 7px;
+  font-size: 13px;
+}
+.quest-harmony [data-qh] {
+  min-height: 44px;
+  height: auto;
+  white-space: normal;
+  padding: 8px 13px;
+  border: 1px solid #bccfc6;
+}
+.quest-harmony [data-qh]:disabled {
+  cursor: default;
+}
+.quest-harmony .qh-row button:disabled:not(.qh-right, .qh-wrong) {
+  opacity: 0.62;
+}
+.quest-harmony .qh-feedback {
+  background: #eff4ed;
+  border-left: 4px solid #337967;
+  padding: 10px 14px;
+  border-radius: 4px;
+}
+.qh-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  padding-bottom: 8px;
+}
+.qh-grid {
+  display: grid;
+  grid-template-columns: 40px repeat(var(--count), minmax(44px, 1fr));
+  text-align: center;
+  align-items: center;
+  gap: 2px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.qh-grid b {
+  position: sticky;
+  left: 0;
+  background: white;
+  padding: 10px 0;
+}
+.quest-harmony .qh-grid [data-qh] {
+  padding: 0 !important;
+  border-radius: 6px;
+  font-size: 13px;
+  background:
+    linear-gradient(transparent 48%, #bec6bb 48% 52%, transparent 52%), #f6f2e9;
+  color: #193b33;
+}
+.quest-harmony [data-qh]:enabled:hover {
+  box-shadow: inset 0 0 0 2px #367562;
+}
+.quest-harmony [data-qh]:focus-visible,
+.quest-harmony [aria-pressed="true"] {
+  outline: 3px solid #142f28;
+  outline-offset: -4px;
+}
+.quest-harmony .qh-empty {
+  background: #f2f3ef !important;
+  color: #56635b !important;
+}
+.quest-harmony .qh-new {
+  background: #e1eaf5 !important;
+  color: #244764 !important;
+}
+.quest-harmony .qh-low,
+.quest-harmony .qh-wrong {
+  background: #ffdbc5 !important;
+  color: #762c13 !important;
+}
+.quest-harmony .qh-mid,
+.quest-harmony .qh-dot {
+  background: #c4e4d7 !important;
+  color: #104636 !important;
+}
+.quest-harmony .qh-right,
+.quest-harmony .qh-high,
+.quest-harmony .qh-primary {
+  background: #185445 !important;
+  color: white !important;
+}
+.quest-harmony .qh-high[aria-pressed="true"] {
+  outline-color: white;
+}

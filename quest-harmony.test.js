@@ -1,0 +1,188 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { chromium } from "playwright";
+import {
+  questions,
+  reviews,
+  stats,
+  voicing,
+  rootMidi,
+} from "./quest-harmony-model.js";
+import { recommendLevel } from "./quest-harmony.js";
+import { types } from "./music.js";
+
+for (const level of [1, 2, 3]) {
+  for (const mode of ["build", "transform", "color"]) {
+    const pool = questions(mode, level);
+    assert(pool.length);
+    assert.equal(new Set(pool.map((q) => q.target)).size, pool.length);
+    for (const { root, quality, notes, source, index } of pool) {
+      assert.deepEqual(
+        new Set(notes.map((n) => (n.midi - rootMidi(root) + 12) % 12)),
+        new Set(types[quality].slice(2)),
+      );
+      assert(notes.every((n) => n.fret <= 4 && n.note && n.degree));
+      if (mode === "transform") {
+        const other = voicing(root, source);
+        assert.deepEqual(
+          notes.flatMap((n, i) => (n.midi === other[i].midi ? [] : [i])),
+          [index],
+        );
+      }
+    }
+  }
+}
+const event = {
+  mode: "build",
+  level: 1,
+  target: "h1:A:major:-:1",
+  string: 4,
+  fret: 2,
+  correct: false,
+  hinted: false,
+  ms: 3000,
+  at: 1000,
+};
+const hit = { ...event, correct: true, at: 2000 };
+assert.equal(reviews([hit]).length, 0);
+assert.equal(reviews([event, hit])[0].due, 602000);
+assert.equal(reviews([event, hit, { ...hit, at: 603000 }])[0].due, 87003000);
+assert.equal(
+  reviews([event, hit, { ...hit, hinted: true, at: 604000 }])[0].stage,
+  0,
+);
+assert.equal(stats([hit, event]).accuracy, 0.5);
+for (const [n, l] of [
+  [0, 1],
+  [5, 2],
+  [10, 3],
+])
+  assert.equal(recommendLevel(Array(n).fill(hit), "build"), l);
+for (const attrs of [{ ms: 12000 }, { hinted: true }, { correct: false }])
+  assert.equal(
+    recommendLevel(Array(12).fill({ ...hit, ...attrs }), "build"),
+    1,
+  );
+
+const browser = await chromium.launch({ channel: "chrome" });
+try {
+  for (const [width, lang] of [
+    [360, "zh"],
+    [360, "en"],
+    [1280, "zh"],
+    [1280, "en"],
+  ]) {
+    const page = await browser.newPage({ viewport: { width, height: 820 } });
+    page.setDefaultTimeout(2000);
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.route("http://quest.test/**", async (route) => {
+      const path = new URL(route.request().url()).pathname.slice(1);
+      if (!path)
+        return route.fulfill({
+          contentType: "text/html",
+          body: '<!doctype html><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/quest-harmony.css"><section id="listening"></section>',
+        });
+      if (path === "quest-board.js")
+        return route.fulfill({
+          contentType: "text/javascript",
+          body: "export function mountBoard(el,ctx){window.restored=ctx.retry;return ()=>window.cleaned=true;}",
+        });
+      if (
+        ![
+          "quest-harmony.js",
+          "quest-harmony-model.js",
+          "music.js",
+          "style.css",
+          "quest-harmony.css",
+        ].includes(path)
+      )
+        return route.abort();
+      return route.fulfill({
+        body: await readFile(path),
+        contentType: path.endsWith("js") ? "text/javascript" : "text/css",
+      });
+    });
+    await page.goto("http://quest.test/");
+    await page.evaluate(
+      async ({ lang, event }) => {
+        const { mountHarmony } = await import("./quest-harmony.js");
+        window.events = [];
+        window.plays = [];
+        window.mount = (mode, history = [], retry = null) => {
+          window.dispose?.();
+          window.dispose = mountHarmony(document.querySelector("section"), {
+            mode,
+            level: retry?.level || 3,
+            lang,
+            history,
+            retry,
+            play: (notes) => plays.push(notes),
+            stop: () => {},
+            finish: () => (window.finished = true),
+            record: (e) => events.push(e),
+          });
+        };
+        mount("review", [event]);
+      },
+      { lang, event },
+    );
+    const click = (k) => page.click('[data-qh="' + k + '"]');
+    const check = async () => {
+      assert(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+      const content = await page.innerText("body");
+      assert.equal(/[\u4e00-\u9fff]/.test(content), lang === "zh");
+    };
+    await click("0");
+    await check();
+    await click("hint");
+    await click("answer-4-2");
+    assert.deepEqual(
+      await page.evaluate(() =>
+        events.map((e) => [e.target, e.hinted, e.correct]),
+      ),
+      [[event.target, true, true]],
+    );
+    await click("next");
+    assert(await page.evaluate(() => window.finished));
+    await page.evaluate(() => mount("color"));
+    await click("play");
+    await click("compare-major");
+    await click("answer-m");
+    await check();
+    assert.equal(await page.locator('[data-qh^="answer-"]:enabled').count(), 0);
+    assert.equal(await page.evaluate(() => events.length), 2);
+    await click("next");
+    await page.evaluate(() => mount("transform"));
+    await click("play");
+    await click("before");
+    await check();
+    await page.locator('[data-qh^="answer-"]:enabled').first().click();
+    assert.equal(await page.evaluate(() => events.length), 3);
+    await page.evaluate(() => mount("heatmap", events));
+    assert.equal(await page.locator(".qh-grid button").count(), 150);
+    await click("1-24");
+    await check();
+    assert.deepEqual(await page.evaluate(() => plays.at(-1)), [88]);
+    const original = { ...event, mode: "interval", target: "board:unchanged" };
+    await page.evaluate((e) => mount("review", [e]), original);
+    await click("0");
+    await page.waitForFunction(() => window.restored);
+    assert.deepEqual(await page.evaluate(() => window.restored), original);
+    assert(
+      await page.evaluate(() => {
+        dispose();
+        return window.cleaned && !document.querySelector(".quest-harmony");
+      }),
+    );
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+} finally {
+  await browser.close();
+}
+console.log("Harmony theory, review, adaptation and bilingual UI passed.");
