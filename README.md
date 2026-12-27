@@ -24,13 +24,21 @@ Desktop navigation runs across the top, with tools for the current section on th
 | Section | What you can do |
 | --- | --- |
 | Home | Continue the last lesson, open a tool directly or return to a recently used activity. |
-| Learn | Browse all 30 lessons by stage or jump to the current lesson. |
+| Learn | Browse all 30 lessons by stage or jump to the current lesson. Open Reading music for TAB and notation. |
 | Chords | Look up shapes, compare chord colors, explore 14 progressions, open the diagram guide and view favorites. |
-| Practice | Choose Fretboard notes, Name the chord Find the shape, Chord changes or Metronome. |
+| Practice | Choose Fretboard notes, Name the chord, Find the shape, Chord changes, Metronome, Rhythm, Strumming or Fingerpicking. |
 | Play | Enter degrees and view a compact chord chart. |
 | Profile | Review progress, language, practice history and saved diagrams in one place. |
 
 The recent activity list shows the last local date for each mode, ordered by recency. Quiz rows show correct first attempts over total scored attempts. The chart row counts successful previews. Selecting a row opens the corresponding tool. Chord changes show cumulative practice seconds.
+
+## Read and keep time
+
+In **Learn → Reading music**, select a TAB number to highlight the same string and fret on the neck. Compare numbered notes with chord degrees, review durations and playing symbols, then try four self-checks. Answers stay on the page for correction.
+
+Under **Practice**, choose **Rhythm** for accents, syncopation or dotted values. **Strumming** includes downstrokes, upstrokes, silent swings, muted hits and cuts. **Fingerpicking** pairs each right-hand finger with a string number. Choose 40–160 BPM before starting. Four clicks count you in. Follow the highlighted eighth notes for two bars. Tap the orange actions on the pad or use Space or Enter with the pad focused.
+
+The click is the only sound in these drills. Tap hits count once per target within 23% of a beat, capped at 140 ms on either side. Within 35 ms counts as on time. Extra taps appear separately. Device latency can affect results. Playing along on a guitar is ungraded. These temporary results do not change saved quiz history.
 
 ## Find and save a chord
 
@@ -127,6 +135,7 @@ npm run test:extended
 npm run test:bilingual
 npm run test:phase-one
 npm run test:phase-two
+npm run test:phase-three
 ```
 
 All browser suites default to port 5186. To test an existing server at another address, set `PREVIEW_URL` in the test terminal, for example `export PREVIEW_URL=http://127.0.0.1:5187` in a POSIX shell.

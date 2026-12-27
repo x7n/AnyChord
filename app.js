@@ -1,3 +1,4 @@
+import { musicianship } from "./musicianship.js";
 import { storage } from "./storage.js";
 import { studio, listenButton } from "./studio.js";
 import { setupLanguage } from "./i18n.js";
@@ -390,6 +391,7 @@ document.addEventListener("click", (e) => {
 keyChange();
 
 studio(diagram);
+musicianship();
 study({
   favorites: favoriteCards,
   buttons,

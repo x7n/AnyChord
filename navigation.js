@@ -4,6 +4,11 @@ import { activities, historyRows } from "./activity.js";
 
 const $ = (s) => document.querySelector(s);
 const pages = {
+  reading: ["识谱课堂", "M3 6h18M3 10h18M3 14h18M3 18h18"],
+  rhythm: ["节奏训练", "M2 13h5l3-9 4 16 3-7h5"],
+  strum: ["扫弦训练", "M7 3v18l-4-4m14 4V3l4 4"],
+  picking: ["分解和弦", "M4 18h3m2-5h3m2-5h3m2-4h3"],
+
   lab: [
     "色彩实验室",
     "M12 3a9 9 0 1 0 0 18c4 0-1-6 4-6s7-12-4-12M7 10h1m3-3h1m4 3h1",
@@ -30,6 +35,10 @@ const pages = {
   ],
 };
 const panels = {
+  reading: "reading",
+  rhythm: "rhythm",
+  strum: "strum",
+  picking: "picking",
   lab: "lab",
   changes: "changes",
   metro: "metro",
@@ -50,11 +59,21 @@ const labels = {
   play: "级数谱练习",
 };
 const group = (id) =>
-  ["lab", "progress"].includes(id)
-    ? "chords"
-    : ["shape", "name", "changes", "metro"].includes(id)
-      ? "notes"
-      : id;
+  id === "reading"
+    ? "learn"
+    : ["lab", "progress"].includes(id)
+      ? "chords"
+      : [
+            "shape",
+            "name",
+            "changes",
+            "metro",
+            "rhythm",
+            "strum",
+            "picking",
+          ].includes(id)
+        ? "notes"
+        : id;
 const icon = (id) =>
   '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' +
   pages[id][1] +
@@ -147,9 +166,17 @@ export function navigation(activate, favorites, lesson) {
     "afterbegin",
     button("chords") + button("progress") + button("lab"),
   );
-  $("#modes").innerHTML = [...activities.slice(0, 3), "changes", "metro"]
+  $("#modes").innerHTML = [
+    ...activities.slice(0, 3),
+    "changes",
+    "metro",
+    "rhythm",
+    "strum",
+    "picking",
+  ]
     .map((id) => button(id))
     .join("");
+  $('[data-menu="learn"]').insertAdjacentHTML("beforeend", button("reading"));
   let current;
   const route = () => location.hash.slice(2);
   function render(id) {
@@ -183,9 +210,10 @@ export function navigation(activate, favorites, lesson) {
       }
       if (target.id !== panels[current]) return;
       const nav = $("#primary");
-      const bottom = getComputedStyle(nav).position === "fixed"
-        ? nav.getBoundingClientRect().top
-        : innerHeight;
+      const bottom =
+        getComputedStyle(nav).position === "fixed"
+          ? nav.getBoundingClientRect().top
+          : innerHeight;
       const rect = target.getBoundingClientRect();
       if (rect.top >= bottom || rect.bottom <= 0)
         target.scrollIntoView({ block: "nearest" });
@@ -214,6 +242,7 @@ export function navigation(activate, favorites, lesson) {
       return;
     }
     if (b.dataset.jump) {
+      if (current === "reading") go("learn");
       jump($("#" + b.dataset.jump));
       return;
     }

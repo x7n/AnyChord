@@ -1,0 +1,152 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { targets, matchTap } from "./musicianship.js";
+assert.deepEqual(
+  targets(["↓", "↑", "×↓", "(↑)", "↓", "■", "(↓)", "↑"], 1),
+  [0, 0.5, 1, 2, 2.5, 3.5, 4, 4.5, 5, 6, 6.5, 7.5],
+);
+assert.equal(matchTap([0, 0.5], -0.12, 0.14), 0);
+assert.equal(matchTap([0, 0.5], 0.22, 0.14), -1);
+assert.equal(matchTap([0, 0.5], 0.61, 0.14), 1);
+const browser = await chromium.launch({ channel: "chrome" });
+try {
+  // Hold the audio clock at known offsets while exercising real pad handlers.
+  const timing = await browser.newPage();
+  timing.setDefaultTimeout(4000);
+  await timing.addInitScript(() => {
+    window.clockTime = 0;
+    window.clicks = [];
+    Object.defineProperty(AudioContext.prototype, "currentTime", {
+      get: () => window.clockTime,
+    });
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (at) {
+      window.clicks.push(at);
+      return start.call(this, at);
+    };
+  });
+  await timing.goto(
+    (process.env.PREVIEW_URL || "http://127.0.0.1:5186") + "/#/rhythm",
+  );
+  await timing.click("#rhythm .runRow button:first-child");
+  await timing.waitForFunction(() => window.clicks.length === 12);
+  const pad = timing.locator("#rhythm .runRow button:last-child");
+  const offset = async (seconds) =>
+    timing.evaluate((seconds) => {
+      window.clockTime = window.clicks[4] + seconds;
+    }, seconds);
+  await offset(-0.08);
+  await pad.click();
+  assert.match(await timing.innerText("#rhythm [role=status]"), /偏早 -80 ms/);
+  await pad.press("Enter");
+  await offset(0.83);
+  await pad.press("Space");
+  assert.match(await timing.innerText("#rhythm [role=status]"), /偏晚 80 ms/);
+  assert.deepEqual(await timing.locator("#rhythm .drill b").allTextContents(), [
+    "2 / 8",
+    "1",
+  ]);
+  await offset(1.7);
+  await timing.waitForFunction(
+    () => document.querySelector("#rhythm [role=status]").innerText === "漏拍",
+  );
+  await timing.click("#modes [data-page=strum]");
+  assert(await pad.isDisabled());
+  await timing.close();
+  console.log("Audio clock, early/late, duplicate, missed and exit OK");
+  for (const width of [1360, 390, 320]) {
+    const page = await browser.newPage({
+      viewport: { width, height: 800 },
+      isMobile: width < 500,
+      hasTouch: width < 500,
+    });
+    page.setDefaultTimeout(5000);
+    const errors = [];
+
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(
+      (process.env.PREVIEW_URL || "http://127.0.0.1:5186") + "/#/learn",
+    );
+    const press = (s) => (width < 500 ? page.tap(s) : page.click(s));
+    async function check(en) {
+      if (en)
+        assert.doesNotMatch(await page.innerText("main"), /[\u3400-\u9fff]/);
+      assert.equal(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        true,
+      );
+    }
+    for (const en of [false, true]) {
+      if (en) await press("[data-lang=en]");
+      await press("#primary [data-page=learn]");
+      await press("aside [data-page=reading]");
+      for (const [i, f] of [0, 3, 2, 0, 2, 3].entries()) {
+        await press(".tabSheet > div:nth-child(" + (i + 1) + ") button");
+        assert.equal(
+          await page.innerText(
+            ".miniBoard > div:nth-child(" + (i + 1) + ") .marked",
+          ),
+          String(f),
+        );
+      }
+      for (const [i, k] of [1, 2, 1, 2].entries()) {
+        const q = page.locator("#reading section:last-child div").nth(i);
+        await q
+          .locator("button")
+          .nth(k - 1)
+          .click();
+        assert.equal(
+          await q
+            .innerText()
+            .then((s) => s.includes(en ? "Correct!" : "答对了")),
+          true,
+        );
+      }
+      await check(en);
+      await press("aside [data-jump=directory]");
+      await page.waitForSelector("#directory");
+      await press("#primary [data-page=notes]");
+      for (const id of ["strum", "picking", "rhythm"]) {
+        await press("#modes [data-page=" + id + "]");
+        const scope = "#" + id + " ";
+        if (id === "rhythm") {
+          for (const [i, n] of [4, 6, 4].entries()) {
+            await press(scope + ".variants button:nth-child(" + (i + 1) + ")");
+            assert.equal(await page.locator(scope + ".attack").count(), n);
+            await check(en);
+          }
+        }
+        await page.press(scope + "input", "End");
+        assert.equal(await page.innerText(scope + "output"), "160");
+        await press(scope + ".runRow button:first-child");
+        await page.waitForSelector(scope + ".now").catch(async (err) => {
+          console.error(en, id, await page.innerText(scope.trim()));
+          throw err;
+        });
+        await press(scope + ".runRow button:last-child");
+        await check(en);
+        if (id === "rhythm") {
+          await page.waitForSelector(scope + "input:enabled");
+          assert.equal(
+            await page.innerText(scope + ".count"),
+            en ? "Finished" : "练习结束",
+          );
+          assert.equal(await page.locator(scope + ".now").count(), 0);
+        } else {
+          await press(scope + ".runRow button:first-child");
+          assert.equal(
+            await page.isDisabled(scope + ".runRow button:last-child"),
+            true,
+          );
+        }
+      }
+    }
+    assert.deepEqual(errors, []);
+    await page.close();
+    console.log("Phase three ZH + EN", width, "OK");
+  }
+} finally {
+  await browser.close();
+}

@@ -1,3 +1,4 @@
+import { readingEn } from "./reading.en.js";
 import { storage } from "./storage.js";
 import { guides } from "./guides.en.js";
 import { course, stages } from "./course.js";
@@ -13,6 +14,7 @@ const resources = {
   "首答已计分，显示全部音阶不会改变记录。":
     "Your first attempt was scored. Showing all degrees keeps that result.",
   ...studioEn,
+  ...readingEn,
   ...guides,
   主导航: "Main navigation",
   首页: "Home",

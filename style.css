@@ -2041,3 +2041,34 @@ aside #saved:hover {
   box-shadow: inset 0 0 0 3px #d47439;
   background: #fff8ee;
 }
+
+.tabSheet > div, .miniBoard > div {
+  display:grid;
+  grid-template-columns: 40px repeat(6,minmax(0,1fr));
+  align-items:center;
+  text-align:center;
+  background:linear-gradient(transparent 48%,#93aba3 48% 52%,transparent 52%);
+  margin: 3px 0;
+  font-size:13px;
+}
+.tabSheet b,.miniBoard b {background:white}
+.study .tabSheet button {padding:0; min-height:36px; margin:0; border-radius:9px}
+.miniBoard > div {grid-template-columns:40px repeat(4,1fr)}
+.miniBoard span {border-right:2px solid #b6c4c0;line-height:30px;background:#f8f3eaba}
+.miniBoard span:first-of-type {border-right:4px solid #465952}
+.miniBoard .marked {background:#99431c;color:white;font-weight:bold}
+.pattern {display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;text-align:center}
+.pattern > div {padding:10px 0;border-radius:10px;background:#eff3f2;font-size:13px}
+.pattern small {display:block;margin-bottom:6px}
+.pattern .attack {background:#fff0dc;color:#85320c}
+.pattern .now {background:#195445;color:white;outline:2px solid #195445}
+.runRow {display:flex;gap:10px;margin:14px 0}
+.study .runRow button {flex:1;margin:0;min-height:64px;touch-action:manipulation;user-select:none}
+.study .runRow button:last-child {background:#195445;color:white}
+.pattern ~ label {display:flex;gap:8px;align-items:center}
+.pattern ~ label input {flex:1;min-width:0;accent-color:#195445}
+.runRow + .drill {min-height:110px;line-height:1.6}
+.runRow + .drill > div {min-height:1.6em}
+@media(max-width:720px){
+.pattern {grid-template-columns:repeat(4,minmax(0,1fr))}
+}
