@@ -3,13 +3,14 @@ import {
   fixed,
   choices,
   grip,
+  gripIndex,
   routes,
   sounding,
   written,
 } from "./color-model.js";
 import { chartTool } from "./color-chart.js";
 import { contextFields, advice, recommend } from "./color-context.js";
-import { t, describe } from "./color-view.js";
+import { t, describe, gripOptions } from "./color-view.js";
 import { storage } from "./storage.js";
 import { unlock, colorChord } from "./sound.js";
 import { flats, types, fretLabel } from "./music.js";
@@ -131,10 +132,7 @@ export function arrange(diagram, stop, lab) {
     if (mode === "route")
       return [a, b].map((i) => {
         const { root, type, v } = routes[1][i];
-        const index = choices(root, type).findIndex(
-          (x) => x.f.join() === v.f.join(),
-        );
-        return [root, type, index];
+        return [root, type, gripIndex(choices(root, type), v.f)];
       });
     return [
       [r, a, 0],
@@ -185,7 +183,6 @@ export function arrange(diagram, stop, lab) {
         .join("") +
       "</div>";
     function card(g, i) {
-      const opts = choices(g.root, g.type);
       const label = "AB"[i];
       const controls =
         select("root" + i, t("根音", "Root"), flats, g.root) +
@@ -195,19 +192,7 @@ export function arrange(diagram, stop, lab) {
           keys.map((k) => types[k][0]),
           keys.indexOf(g.type),
         ) +
-        select(
-          "pos" + i,
-          t("指法", "Grip"),
-          opts.map(
-            (v, j) =>
-              fretLabel(v.pos) +
-              " · " +
-              written(sounding(v.f)[0], g.map) +
-              " · " +
-              (j + 1),
-          ),
-          active[i][2],
-        );
+        select("pos" + i, t("指法", "Grip"), gripOptions(g), active[i][2]);
       const info = basic ? { ...g, notes: notes(i) } : g;
       return (
         "<article><h3>" +
@@ -505,7 +490,7 @@ export function arrange(diagram, stop, lab) {
       if (act.startsWith("fixed"))
         return play(fixed(studies(t)[0][+act.at(-2)][+act.at(-1)]));
       if (act.startsWith("route"))
-        return play(sounding(routes[+act.at(-2)][+act.at(-1)].v.f));
+        return play(routes[+act.at(-2)][+act.at(-1)].notes);
       if (act === "x") {
         if (quiz?.locked) return;
         if (!quiz) result.textContent = t("判断 X", "Match X");

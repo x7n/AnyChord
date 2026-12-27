@@ -188,6 +188,10 @@ try {
       assert.match(await p.innerText(".result"), en ? /Next 2 \/ 3$/ : /下一题 2 \/ 3$/);
       await check(en);
       await act("tab3");
+      assert.equal(await p.inputValue("#arrange textarea"), "1 5 6m 4");
+      const barreLabel = (en ? "Fret 3" : "三品") + " · C3 · 2";
+      for (const field of ["grip-0-0", "grip-1-0"])
+        assert.equal(await p.textContent('[data-field="' + field + '"] option:nth-child(2)'), barreLabel);
       const cards = p.locator(".laneGrid").nth(1).locator("article");
       assert.match(await cards.nth(0).innerText(), /C\/E/);
       for (const token of ["↓D3", "→G3", "↓B3", "↑G4"])
@@ -211,6 +215,8 @@ try {
       assert.match(await p.innerText(".maps"), /Em7/);
       await check(en);
       await act("tab4");
+      for (const field of ["pos0", "pos1"])
+        assert.equal(await p.textContent('[data-field="' + field + '"] option:nth-child(2)'), barreLabel);
       const sections = en
         ? [/fewer strings.*verse melody/, /chorus.*more strings.*top note/, /one voice.*transition/]
         : [/主歌.*少弹.*旋律/, /副歌.*多弹.*最高音/, /过渡.*一个声部/];

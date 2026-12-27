@@ -1,6 +1,11 @@
-import { formula, written } from "./color-model.js";
-import { types } from "./music.js";
+import { choices, formula, sounding, written } from "./color-model.js";
+import { fretLabel, types } from "./music.js";
 export const t = (zh, en) => (document.documentElement.lang === "en" ? en : zh);
+export function gripOptions({ root, type, map }) {
+  return choices(root, type).map(
+    (v, i) => [fretLabel(v.pos), written(sounding(v.f)[0], map), i + 1].join(" · "),
+  );
+}
 export function describe({ notes, map, root, type }, other) {
   const repeated = [
     ...new Set(

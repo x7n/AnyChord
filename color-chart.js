@@ -6,10 +6,11 @@ import {
   written,
   routes,
   progression,
-  sounding,
+  gripIndex,
 } from "./color-model.js";
 import { parseInput, convert } from "./practice.js";
-import { keyTonics, keyLabels, fretLabel } from "./music.js";
+import { gripOptions } from "./color-view.js";
+import { keyTonics, keyLabels } from "./music.js";
 
 export function chartTool({ t, play, diagram, select, btn }) {
   let key = 0,
@@ -32,7 +33,7 @@ export function chartTool({ t, play, diagram, select, btn }) {
         }
         const f = sample ? routes[p][i].v.f : entries?.[i].f;
         if (!f) return p;
-        const index = choices(root, type).findIndex((v) => v.f.join() === f.join());
+        const index = gripIndex(choices(root, type), f);
         return p && !sample ? Number(index !== 1) : index;
       }),
     );
@@ -94,14 +95,6 @@ export function chartTool({ t, play, diagram, select, btn }) {
           const contrary =
             prev &&
             (values[1] - before[1]) * (values.at(-1) - before.at(-1)) < 0;
-          const options = choices(g.root, g.type).map(
-            (v, k) =>
-              fretLabel(v.pos) +
-              " · " +
-              written(sounding(v.f)[0], g.map) +
-              " · " +
-              (k + 1),
-          );
           const lines = values
             .map(
               (m, k) =>
@@ -123,7 +116,7 @@ export function chartTool({ t, play, diagram, select, btn }) {
             " · " +
             g.chord +
             "</b>" +
-            select("grip-" + p + "-" + i, t("指法", "Grip"), options, path[i]) +
+            select("grip-" + p + "-" + i, t("指法", "Grip"), gripOptions(g), path[i]) +
             diagram(g.v, g.root, g.name, g.type, "compact") +
             btn("play-" + p + "-" + i, "▶ " + g.chord) +
             lines +

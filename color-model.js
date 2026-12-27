@@ -1,5 +1,6 @@
-import { strings, types, tones, pitches } from "./music.js";
-import { paths, resolve } from "./harmony.js";
+import { strings, types, tones, pitches, enumerate, flats, chordLabel } from "./music.js";
+import { selections } from "./shapes.js";
+import { resolve } from "./harmony.js";
 
 export function sounding(f) {
   return f
@@ -30,16 +31,14 @@ export function fixed(type) {
     ({ step, label }) => 48 + step + (label === "9" ? 12 : 0),
   );
 }
-export const progression = paths
-  .find((p) => p.symbols.join(" ") === "1 5 6m 4")
-  .symbols.join(" ");
+export const progression = "1 5 6m 4";
 const grips = [
   ["x3201x/032010", "3200xx/210000", "x0221x/002310", "1332xx/134200"],
   ["xx2010/002010", "xx0003/000003", "xx2210/002310", "xx3211/004311"],
 ];
 export const routes = grips.map((row) =>
   progression.split(" ").map((degree, i) => {
-    const { root, name, type, chord } = resolve(0, "C", degree);
+    const { root, name, type } = resolve(0, "C", degree);
     const [frets, digits] = row[i].split("/");
     const f = Array.from(frets, (x) => (x === "x" ? -1 : +x));
     const notes = f.map((x, j) => (x < 0 ? -1 : (strings[j] + x) % 12));
@@ -52,24 +51,15 @@ export const routes = grips.map((row) =>
       pos: Math.min(...f.filter((x) => x > 0)),
       bar,
     };
-    const map = tones(root, name, type),
-      pitches = sounding(f);
-    const bass = map[pitches[0] % 12];
-    return {
-      degree,
-      root,
-      name,
-      type,
-      chord: chord + (bass === name ? "" : "/" + bass),
-      map,
-      v,
-    };
+    return { degree, ...voicing(root, type, name, v) };
   }),
 );
 export const motion = (a, b) => (a === b ? "→" : a < b ? "↑" : "↓");
 
-import { selections } from "./shapes.js";
-import { enumerate, flats, chordLabel } from "./music.js";
+export function gripIndex(list, frets) {
+  const key = frets.join();
+  return list.findIndex((v) => v.f.join() === key);
+}
 const cache = new Map();
 export function choices(root, type) {
   const key = root + ":" + type;
@@ -79,7 +69,7 @@ export function choices(root, type) {
       if (
         g.root === root &&
         g.type === type &&
-        !list.some((v) => v.f.join() === g.v.f.join())
+        gripIndex(list, g.v.f) < 0
       )
         list.push(g.v);
     }
@@ -93,7 +83,7 @@ export function choices(root, type) {
         examples.find((v) => v.pos >= 5 && !v.f.includes(0)),
         examples.find((v) => sounding(v.f).length === types[type].length),
       ]) {
-        if (v && !list.some((x) => x.f.join() === v.f.join())) list.push(v);
+        if (v && gripIndex(list, v.f) < 0) list.push(v);
       }
     }
     cache.set(key, list);
@@ -101,8 +91,10 @@ export function choices(root, type) {
   return cache.get(key);
 }
 export function grip([root, type, index], name = flats[root]) {
-  const v = choices(root, type)[index],
-    map = tones(root, name, type);
+  return voicing(root, type, name, choices(root, type)[index]);
+}
+function voicing(root, type, name, v) {
+  const map = tones(root, name, type);
   const notes = sounding(v.f),
     bass = notes[0] % 12;
   return {
