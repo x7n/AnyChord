@@ -261,14 +261,14 @@
         </div>
       </div>
     </main>
-    <dialog>
+    <dialog aria-labelledby="chordDialogTitle">
       <button id="close" aria-label="关闭">×</button>
       <article></article>
     </dialog>
     <script type="module" src="/app.js"></script>
-    <dialog id="gripDialog">
+    <dialog id="gripDialog" aria-labelledby="gripDialogTitle">
       <button id="dismiss">关闭</button>
-      <h3></h3>
+      <h3 id="gripDialogTitle"></h3>
       <select aria-label="选择按法"></select>
       <div id="largeShape"></div>
     </dialog>

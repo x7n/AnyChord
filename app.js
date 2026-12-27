@@ -313,7 +313,9 @@ function render() {
 }
 const dialog = $("dialog");
 function show(html) {
-  $("article").innerHTML = html;
+  const article = dialog.querySelector("article");
+  article.innerHTML = html;
+  article.querySelector("h3").id = dialog.getAttribute("aria-labelledby");
   if (dialog.open) $("#close").focus();
   else dialog.showModal();
   dialog.scrollTop = 0;

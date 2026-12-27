@@ -59,9 +59,28 @@ try {
   assert.equal(await p.getAttribute("html", "lang"), "en");
   await check("home");
   await tab(0);
-  await click("#help");
-  await check("help");
-  await click("#close");
+  const checkDialog = async (name, focus) => {
+    const modal = p.getByRole("dialog", { name, exact: true });
+    assert(await modal.isVisible(), name);
+    assert.equal(await modal.locator("h3").first().innerText(), name);
+    assert(await modal.locator(focus + ":focus").count());
+  };
+  for (const en of [false, true]) {
+    await lang(en ? "en" : "zh-CN");
+    await p.press("#help", "Enter");
+    await checkDialog(en ? "Choosing a voicing" : "如何选指型", "#close");
+    if (en) await check("help");
+    await p.keyboard.press("Escape");
+    assert(await p.locator("#help:focus").count());
+    await p.locator("#grid [data-key]").first().click();
+    await p.press("#saved", "Enter");
+    await checkDialog(en ? "Favorites" : "我的收藏", "#close");
+    await p.press("dialog .zoom", "Enter");
+    await checkDialog(en ? "C · Major triad" : "C · 大三和弦", "#close");
+    await p.keyboard.press("Enter");
+    assert(await p.locator("#saved:focus").count());
+    await p.locator("#grid [data-key]").first().click();
+  }
   await click("#types button:last-child");
   for (let i = 0; i < 21; i++) {
     await p.locator("#types button").nth(i).click();
@@ -138,10 +157,21 @@ try {
       await click("#practiceForm [type=submit]");
       await check("chart");
     }
-    await p.locator(".practicePart button").first().click();
-    await p.selectOption("#gripDialog select", { index: 2 });
-    await check("dialog");
-    await click("#dismiss");
+    const shapes = p.locator(".practicePart button");
+    for (const en of [false, true]) {
+      await lang(en ? "en" : "zh-CN");
+      await shapes.nth(4).press("Enter");
+      await checkDialog(en ? "5(7) · G7" : "5属七 · G7", "#dismiss");
+      await p.keyboard.press("Escape");
+      assert(await shapes.nth(4).evaluate((el) => el === document.activeElement));
+      await shapes.first().press("Enter");
+      await checkDialog("1 · C", "#dismiss");
+      await p.keyboard.press("Tab");
+      await p.selectOption("#gripDialog select", { index: 2 });
+      await checkDialog("1 · C", "select");
+      if (en) await check("dialog");
+      await click("#dismiss");
+    }
     const chart = await p.innerText("#practiceGrid");
     await lang("zh-CN");
     await lang("en");
