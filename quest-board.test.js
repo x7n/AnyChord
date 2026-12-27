@@ -98,6 +98,39 @@ try {
           }
         }
         const readout = () => document.querySelector(".qb-readout").textContent;
+        for (const review of [false,true]) {
+          for (const flipped of [false,true]) {
+            for (const skip of [false,true]) {
+              if (review) mount("all",3,lang,{target:"board1|exact|0|24|64|0|0"});
+              else {
+                mount("all",3,lang);
+                const random = Math.random;
+                Math.random = () => 0;
+                select("rule","degree");
+                Math.random = random;
+              }
+              if (flipped) action("flip");
+              const matches = cells().filter(c => review ? pitch(c)===64 : pitch(c)%12===4);
+              const fret = flipped ? 0 : 24;
+              const string = flipped ? 1 : 6;
+              const goal = matches.find(c => +c.dataset.string===string && +c.dataset.fret===fret);
+              const extra = !review && matches.find(c => +c.dataset.string===1 && +c.dataset.fret===12);
+              matches.filter(c => c!==goal && c!==extra).forEach(c => c.click());
+              const scroll = document.querySelector(".qb-scroll");
+              scroll.scrollLeft = flipped ? scroll.scrollWidth : 0;
+              if (skip) action("skip");
+              else cells().find(c => +c.dataset.string===string && +c.dataset.fret===(flipped ? 1 : 23)).click();
+              const box = goal.getBoundingClientRect();
+              const frame = scroll.getBoundingClientRect();
+              check(box.left>=frame.left+48 && box.right<=frame.right+1,"unmatched E visible beyond tuning column");
+              check(matches.every(c => c.dataset.state==="hit"),"all E positions stay lit");
+              const place = (s,f) => lang==="zh" ? s+" 弦 "+f+" 品" : "String "+s+", fret "+f;
+              check(readout().includes(place(string,fret)) && (!extra || readout().includes(place(1,12))),
+                "readout lists every missing E");
+              check(!readout().includes(place(4,14)),"readout excludes already found E4");
+            }
+          }
+        }
         const octave = lang === "zh" ? "相邻八度" : "Octave";
         const openE = () => document.querySelector('[data-string="6"][data-fret="0"]').click();
         mount("explore", 2, lang);

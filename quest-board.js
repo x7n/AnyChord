@@ -124,14 +124,13 @@ export function mountBoard(root, ctx) {
     if (zone && !retry) get("[data-zone]").value = lo;
     draw();
     update();
-    if (q.anchor) center("start");
+    if (q.anchor) center(get("[data-state=start]"));
     if(round>1)host.scrollIntoView({block:"center"});
     started = Date.now();
     if (!free) play(q.midi);
   }
 
-  function center(state) {
-    const cell = get(`[data-state="${state}"]`);
+  function center(cell) {
     if (!cell) return;
     const scroll = get(".qb-scroll");
     const box = cell.getBoundingClientRect();
@@ -143,10 +142,11 @@ export function mountBoard(root, ctx) {
     const board = get(".qb-neck");
     board.innerHTML = neckHTML(lo,hi,flipped,(s,f)=>`<button type="button" data-string="${s}" data-fret="${f}"><span></span></button>`);
   }
+  const remaining = () => q.answers.filter(p => !found.has(p));
   function connect(){
     if (!last && !skipped) return;
     const from = q.anchor || found.values().next().value;
-    const to = skipped || missed ? q.answers.find(p => !found.has(p)) : last;
+    const to = skipped || missed ? remaining()[0] : last;
     link(host, from, to);
   }
   const resize = new ResizeObserver(connect);
@@ -194,9 +194,13 @@ export function mountBoard(root, ctx) {
 
       get('[data-action="hint"]').hidden = complete || hinted;
     }
-    if(skipped){
-      status.textContent=t("答案 · ","Answer · ")+targetName()+" · "+answers.map(place).join(" / ");
-      return;
+    if (skipped || missed) {
+      const positions = remaining();
+      const first = positions[0];
+      center(get(`[data-string="${first.string}"][data-fret="${first.fret}"]`));
+      status.textContent = (all ? t("剩余位置 · ","Remaining positions · ") : t("答案 · ","Answer · ")) +
+        (skipped ? targetName()+" · " : "") + positions.map(place).join(" / ");
+      if (skipped) return;
     }
     if (!last) {
       status.textContent = free ? t("自由试听不计分。","Explore freely without scoring.") :
@@ -216,7 +220,7 @@ export function mountBoard(root, ctx) {
       const offset = rule === "degree" ? diff - 12*Math.round(diff/12) : diff;
       const n = Math.abs(offset);
       const why = diff%12 === 0 ? t("同名，八度不同。","Same note name, different octave. ") : "";
-      status.textContent = t("答案 · ","Answer · ")+answers.map(place).join(" / ")+" · "+selected + " · " + why + t(
+      status.textContent += " · "+selected + " · " + why + t(
         `比目标 ${targetName()} ${offset>0?"高":"低"} ${n} 个半音。正确位置已点亮。`,
         `${n} semitone${n===1?"":"s"} too ${offset>0?"high":"low"} for ${targetName()}. Correct positions are lit.`);
     }
@@ -243,11 +247,11 @@ export function mountBoard(root, ctx) {
         if(complete)return;
         skipped=complete=true;
         if(!tried.size||all)ctx.record({mode,level,target:q.target,string:null,fret:null,correct:false,hinted:true,ms:Date.now()-started,at:Date.now()});
-        resolve();update();center("hit");play(q.midi);return;
+        resolve();update();play(q.midi);return;
       case "hint":
         hinted = true;
         update();
-        center("hint");
+        center(get("[data-state=hint]"));
         return;
     }
     const p = neck[(6-btn.dataset.string)*25 + +btn.dataset.fret];
@@ -268,7 +272,6 @@ export function mountBoard(root, ctx) {
     }
     if(complete)resolve();
     update();
-    if(missed)center("hit");
   };
   start();
   return () => { resize.disconnect();ctx.stop(); host.remove(); };
