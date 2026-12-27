@@ -3,7 +3,6 @@ import { chromium } from "playwright";
 import { previewUrl } from "./preview-url.js";
 import { choices, grip, lanes, fixed, written } from "./color-model.js";
 import { types } from "./music.js";
-import { curriculum } from "./color-lessons.js";
 
 assert.deepEqual(fixed("add9"), [48, 52, 55, 62]);
 assert.deepEqual(fixed("dim7"), [48, 51, 54, 57]);
@@ -37,6 +36,28 @@ for (let root = 0; root < 12; root++)
     });
   }
 console.log(count, "grips");
+const examples = {
+  5: {
+    source: "C diminished and minor triads above C3",
+    pitches: [[48, 51, 54], [48, 51, 55]],
+    outcome: [/Cdim.*牵引.*Cm.*纯五度/, /Cdim.*pull toward D♭.*Cm.*stable perfect fifth/],
+  },
+  6: {
+    source: "Standard tuning x32010 and x35553",
+    pitches: [[48, 52, 55, 60, 64], [48, 55, 60, 64, 67]],
+    outcome: [/开放指型.*E4.*G4.*盖住歌手/, /open shape.*E4.*G4.*mask the singer/],
+  },
+  15: {
+    source: "G/D xx0003 to Am/E xx2210",
+    pitches: [[50, 55, 59, 67], [52, 57, 60, 64]],
+    outcome: [/B3 ↑ C4.*略去 C4.*半音摩擦.*小三音/, /B3 to C4.*omitting C4.*semitone clash.*minor third/],
+  },
+};
+async function jump(page, index) {
+  const directory = page.locator("#arrange details").first();
+  await directory.locator("summary").click();
+  await directory.locator('[data-act="go' + index + '"]').click();
+}
 const browser = await chromium.launch({ channel: "chrome" });
 try {
   for (const width of [320, 1360]) {
@@ -81,28 +102,49 @@ try {
     for (const en of [false, true]) {
       await p.click(en ? "[data-lang=en]" : "[data-lang=zh-CN]");
       await act("tab0");
-      const groups = curriculum((a, b) => (en ? b : a));
-      assert.equal(groups.length, 10);
-      const lessons = groups.flatMap((g) => g[1]);
-      assert.equal(lessons.length, 40);
-      for (const [i, row] of lessons.entries()) {
-        await set("lesson", i);
-        await p.locator("#arrange details").last().locator("summary").click();
-        assert((await p.innerText("#arrange")).includes(row[4]));
+      const directory = p.locator("#arrange details").first();
+      assert.equal(await directory.locator("h3").count(), 10);
+      assert.equal(await directory.locator("button").count(), 40);
+      const debriefs = new Set();
+      const hear = async (action, expected, source) => {
+        await p.evaluate(() => (played.length = 0));
+        await act(action);
+        await p.waitForFunction(() => played.length > 0);
+        assert.deepEqual(await p.evaluate(() => played), expected, source);
+      };
+      for (let number = 1; number <= 40; number++) {
+        await jump(p, number - 1);
+        const debrief = p.locator("#arrange details").last();
+        await debrief.locator("summary").click();
+        const explanation = await debrief.locator("p").innerText();
+        assert(explanation.trim() && !debriefs.has(explanation), "Lesson " + number);
+        debriefs.add(explanation);
+        const example = examples[number];
+        if (example) {
+          assert.match(explanation, example.outcome[Number(en)], example.source);
+          for (const [i, pitches] of example.pitches.entries())
+            await hear("play" + i, pitches, example.source);
+        }
+        const extra = {
+          2: ["fixed21", [48, 51, 55, 58], "Cm7"],
+          4: ["fixed81", [48, 52, 55, 58, 62], "C9"],
+          5: ["fixed71", [48, 52, 56], "C augmented"],
+        }[number];
+        if (extra) {
+          await p.locator("#arrange details").nth(1).locator("summary").click();
+          await hear(...extra);
+        }
         await check(en);
       }
-      await set("lesson", 0);
-      await p.evaluate(() => (played.length = 0));
-      await act("play0");
-      await p.waitForFunction(() => played.length === 3);
-      assert.deepEqual(await p.evaluate(() => played), [48, 52, 55]);
+      await jump(p, 0);
+      await hear("play0", [48, 52, 55], "C major triad");
       await act("x");
       await act("answer0");
       await act("complete");
       await p.reload();
       assert.equal(
-        await p.locator("[data-field=lesson]").evaluate((e) => e.selectedIndex),
-        1,
+        await directory.locator('[aria-pressed="true"]').getAttribute("data-act"),
+        "go1",
       );
       await act("tab2");
       await act("copy");
@@ -220,9 +262,9 @@ try {
     const other = await context.newPage();
     await other.goto(previewUrl("arrange"));
     await act("tab0");
-    await set("lesson", 2);
+    await jump(p, 2);
     await act("complete");
-    await other.selectOption("#arrange [data-field=lesson]", { index: 4 });
+    await jump(other, 4);
     await other.click('#arrange [data-act=complete]');
     await p.reload();
     for (const i of [2, 4])

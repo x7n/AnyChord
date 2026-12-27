@@ -263,12 +263,6 @@ export function arrange(diagram, stop, lab) {
         " / 40</summary>" +
         directory +
         "</details>" +
-        select(
-          "lesson",
-          t("跳转", "Jump to"),
-          lessons.map((x, i) => i + 1 + " · " + x[2]),
-          data.id,
-        ) +
         '<div class="colorTask"><b>' +
         current[2] +
         "</b><p>" +
@@ -490,7 +484,6 @@ export function arrange(diagram, stop, lab) {
       const field = e.target.dataset.field;
       if (!field) return;
       const index = e.target.selectedIndex;
-      if (field === "lesson") return go(index);
       const i = Number(field.at(-1));
       if (field.startsWith("ctx")) ctx[i] = index;
       else {

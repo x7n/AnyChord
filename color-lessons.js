@@ -11,8 +11,8 @@ export function studies(t) {
           "Hold C and G steady. Listen inside the chord.",
         ),
         t(
-          "E 降半音到 E♭。小三不一定悲伤，在大调的 6m 上也可只是短暂换色。",
-          "E falls a semitone to E♭. A minor chord can simply offer contrast on 6m in a major key.",
+          "E 降半音到 E♭。小三不一定悲伤，在大调的 6m 上也可只是短暂换色。旋律长唱 E 时用 C 支撑它，换 Cm 能转暗，却会让 E♭ 与人声相撞。",
+          "E falls a semitone to E♭. A minor chord can simply offer contrast on 6m in a major key. Use C to support a held E. Cm darkens the phrase but puts E♭ against the singer’s E.",
         ),
       ],
       [
@@ -24,8 +24,8 @@ export function studies(t) {
           "Listen for the distance from the top note to the next C.",
         ),
         t(
-          "B♭ 距 C 全音，B 只差半音。C7 到 F 时 E ↑ F、B♭ ↓ A，三全音向内解决。在蓝调中 C7 也可当家。",
-          "B♭ sits a whole step below C, B just a half step. Into F, E rises to F and B♭ falls to A. In blues, C7 can also feel like home.",
+          "B♭ 距 C 全音，B 只差半音。C7 到 F 时 E ↑ F、B♭ ↓ A，三全音向内解决。在蓝调中 C7 也可当家。要推向 F 选 C7，想停在 C 可选 Cmaj7，但旋律长唱 C 时留意 B 的摩擦。",
+          "B♭ sits a whole step below C, B just a half step. Into F, E rises to F and B♭ falls to A. In blues, C7 can also feel like home. Choose C7 to push toward F or Cmaj7 to linger on C, watching for friction between B and a sustained vocal C.",
         ),
       ],
       [
@@ -44,8 +44,8 @@ export function studies(t) {
         t("悬起再落下", "Suspend and release"),
         t("先找 F，再听 E。", "Locate F, then listen for E."),
         t(
-          "4 ↓ 3 只走半音。挂四也能独立停留，不必每次都解决。",
-          "4 falls to 3 by a semitone. A sus4 can also stand on its own.",
+          "4 ↓ 3 只走半音。挂四也能独立停留，不必每次都解决。想把期待留到下一句可用挂四，若人声已唱 E，换回大三可避开 F 的摩擦。",
+          "4 falls to 3 by a semitone. A sus4 can also stand on its own. Hold sus4 for anticipation. Resolve to major under a sung E to avoid the rub with F.",
         ),
       ],
       [
@@ -54,8 +54,8 @@ export function studies(t) {
         t("留白还是加亮", "Space or sparkle"),
         t("两边都有 D，找一找 E。", "Both have D. Can you find E?"),
         t(
-          "挂二拿走三音。加九留下 E，这里把 D 放高八度，实际指法也可把它移近 E。",
-          "Sus2 replaces the third. Add9 keeps E. Here D is an octave higher, though a guitar shape can bring it close to E.",
+          "挂二拿走三音。加九留下 E，这里把 D 放高八度，实际指法也可把它移近 E。想给大小调留余地选挂二，想让大调明确又保留亮度选加九。",
+          "Sus2 replaces the third. Add9 keeps E. Here D is an octave higher, though a guitar shape can bring it close to E. Use sus2 to leave the mode open or add9 to keep the sparkle and make major clear.",
         ),
       ],
       [
@@ -67,8 +67,8 @@ export function studies(t) {
           "Compare how A and B lean toward the next C.",
         ),
         t(
-          "C6 以 A 避开 B 与 C 的半音。换 A 做低音，同组音也可听作 Am7。",
-          "C6 uses A to avoid the B–C rub. With A in the bass the same notes can suggest Am7.",
+          "C6 以 A 避开 B 与 C 的半音。换 A 做低音，同组音也可听作 Am7。给人声 C 留空间选 C6，想保留半音张力选 Cmaj7。",
+          "C6 uses A to avoid the B–C rub. With A in the bass the same notes can suggest Am7. Choose C6 for space under a sung C or Cmaj7 for half-step tension.",
         ),
       ],
       [
@@ -80,8 +80,8 @@ export function studies(t) {
           "Keep the minor third and compare G♭ with G.",
         ),
         t(
-          "减五度只有六个半音。Cdim 作 D♭ 的导和弦时，C 可上行至 D♭，G♭ 可下行至 F。",
-          "The diminished fifth spans six semitones. As a leading-tone chord into D♭, Cdim can send C up to D♭ and G♭ down to F.",
+          "减五度只有六个半音。Cdim 作 D♭ 的导和弦时，C 可上行至 D♭，G♭ 可下行至 F。走向 D♭ 时选 Cdim 增强牵引，长停时选 Cm，用稳定的纯五度换掉这股推力。",
+          "The diminished fifth spans six semitones. As a leading-tone chord into D♭, Cdim can send C up to D♭ and G♭ down to F. Choose Cdim for a stronger pull toward D♭. For a long hold, Cm trades that pull for a stable perfect fifth.",
         ),
       ],
       [
@@ -118,8 +118,8 @@ export function studies(t) {
           "Both C shapes start on C3. Follow the top.",
         ),
         t(
-          "开放指型到 E4，三品横按到 G4。移高的三音和重复的 G 都会改变重心。",
-          "The open shape tops out at E4, the third-fret barre at G4. The raised third and doubled G shift the balance.",
+          "开放指型到 E4，三品横按到 G4。移高的三音和重复的 G 都会改变重心。想突出三音选开放指型，想加强 G4 旋律选横按，但可能盖住歌手。",
+          "The open shape tops out at E4, the third-fret barre at G4. The raised third and doubled G shift the balance. Choose open C to emphasize the third. The barre reinforces a G4 melody but can mask the singer.",
         ),
       ],
       [
@@ -131,8 +131,8 @@ export function studies(t) {
           "Find the version with the bass an octave higher.",
         ),
         t(
-          "十品指型从 C4 到 E5，三品从 C3 到 G4。少一个发声音，高音区更集中。",
-          "The tenth-fret grip spans C4 to E5, the third-fret grip C3 to G4. One fewer voice concentrates the sound higher up.",
+          "十品指型从 C4 到 E5，三品从 C3 到 G4。少一个发声音，高音区更集中。有贝斯时用十品让出低音区，独奏时用三品保留低音支撑。",
+          "The tenth-fret grip spans C4 to E5, the third-fret grip C3 to G4. One fewer voice concentrates the sound higher up. Use the tenth fret to leave room for bass, or the third for low support when playing solo.",
         ),
       ],
     ],
@@ -146,8 +146,8 @@ export function studies(t) {
           "Compare the first two grips on route B. As the bass falls, which way does the top move?",
         ),
         t(
-          "C/E 到 G/D，低音 E3 ↓ D3，最高音 E4 ↑ G4，内声部 G3 保持。反向运动让两个外声部更独立。",
-          "From C/E to G/D, E3 falls to D3 while E4 rises to G4. G3 stays put inside. Contrary motion separates the outer voices.",
+          "C/E 到 G/D，低音 E3 ↓ D3，最高音 E4 ↑ G4，内声部 G3 保持。反向运动让两个外声部更独立。想让高音独立突出可选路径 B，若 G4 抢人声，选路径 A 让最高音降到 G3。",
+          "From C/E to G/D, E3 falls to D3 while E4 rises to G4. G3 stays put inside. Contrary motion separates the outer voices. Use B for an independent top line. If G4 masks the vocal, A keeps the top of the G chord down at G3.",
         ),
       ],
       [
@@ -159,8 +159,8 @@ export function studies(t) {
           "Compare the last two grips on route B. Do the middle notes move?",
         ),
         t(
-          "Am/E 到 F，A3 和 C4 留住，两个 E 各升半音。路径 A 低音从 A2 下到 F2，效果不同。",
-          "Am/E to F keeps A3 and C4 while both E notes rise a half step. Route A instead drops the bass from A2 to F2.",
+          "Am/E 到 F，A3 和 C4 留住，两个 E 各升半音。路径 A 低音从 A2 下到 F2，效果不同。想平滑衔接选 B，独奏需要清楚的根音走向时选 A。",
+          "Am/E to F keeps A3 and C4 while both E notes rise a half step. Route A instead drops the bass from A2 to F2. Choose B for continuity or A for a more audible root line when playing solo.",
         ),
       ],
     ],
@@ -342,8 +342,8 @@ export function curriculum(t) {
         "Inner motion",
         "听两外声部反向时，找出 B3 的去向。",
         "Track B3 as the outer voices diverge in direction.",
-        "G/D 到 Am/E 的两个内声部 G3 ↑ A3、B3 ↑ C4，最高音反而下行。保留外声部轮廓时，内声部也能推动和声。",
-        "G3 rises to A3 and B3 to C4 while the top falls. Even small inner moves can propel a change.",
+        "G/D 到 Am/E 的两个内声部 G3 ↑ A3、B3 ↑ C4，最高音反而下行。保留外声部轮廓时，内声部也能推动和声。句间用这两条上行线增加推力，若人声长唱 B3，可略去 C4 避免半音摩擦，但会削弱 Am 的小三音。",
+        "G3 rises to A3 and B3 to C4 while the top falls. Even small inner moves can propel a change. Use those rising lines to build momentum between phrases. Under a sustained vocal B3, omitting C4 avoids a semitone clash but removes the minor third of Am.",
       ),
     ),
     group(
@@ -377,8 +377,8 @@ export function curriculum(t) {
           "Resolution",
           "分开听 G7 和 C，找 B 与 F 的目标。",
           "Hear G7 and C separately. Where can B and F go?",
-          "在 C 大调，B ↑ C、F ↓ E 是典型倾向。指法未必逐音这样连接，可查看实际八度。保留 F 会延迟落稳。",
-          "In C major, B tends up to C and F down to E. Check the actual octaves since a grip may redistribute them. Holding F delays arrival.",
+          "在 C 大调，B ↑ C、F ↓ E 是典型倾向。指法未必逐音这样连接，可查看实际八度。保留 F 会延迟落稳。收尾时让 F 落到 E，想接下一句可留住 F，但落点会变弱。",
+          "In C major, B tends up to C and F down to E. Check the actual octaves since a grip may redistribute them. Holding F delays arrival. Resolve F to E for closure. Hold F to invite another phrase at the cost of a weaker landing.",
         ),
         "roots",
         7,
@@ -519,8 +519,8 @@ export function curriculum(t) {
         "Contact point",
         "选同一指型，在琴桥旁与指板末端各拨一次。",
         "Use one grip on guitar. Pluck near the bridge and then near the end of the neck.",
-        "近桥通常明亮，近指板较圆。不要把两把位的音高差当作触弦差；合成试听只用于核对音高。",
-        "Near the bridge often sounds brighter, near the neck rounder. The grip comparison changes pitch distribution. Use the synth only to check pitches.",
+        "近桥通常明亮，近指板较圆。不要把两把位的音高差当作触弦差；合成试听只用于核对音高。合奏中想穿透伴奏可近桥拨，想柔化起音可近指板拨，但轮廓可能不够清楚。",
+        "Near the bridge often sounds brighter, near the neck rounder. The grip comparison changes pitch distribution. Use the synth only to check pitches. Pick near the bridge to cut through an ensemble or near the neck for a softer attack that may lose definition.",
       ),
       shape(
         0,
@@ -578,8 +578,8 @@ export function curriculum(t) {
         "One C, six intentions",
         "先保留大三换音区，再进挑战，分别尝试温柔与期待。",
         "Keep the triad and change register. Enter the challenge and try tenderness and anticipation.",
-        "高位 C 没有改变性质。也可以用挂四获得期待，但这会拿走 E。先比较两个版本，再保存不同理由。",
-        "High C keeps the quality. Sus4 can create anticipation but removes E. Compare both versions and save your reasons.",
+        "高位 C 没有改变性质。也可以用挂四获得期待，但这会拿走 E。先比较两个版本，再保存不同理由。有贝斯时高位能让出低音区，独奏时开放 C 的低音更有支撑。",
+        "High C keeps the quality. Sus4 can create anticipation but removes E. Compare both versions and save your reasons. High C leaves room for a bassist. Open C gives stronger low support when playing solo.",
       ),
     ),
   ];
