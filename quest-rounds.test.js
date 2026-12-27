@@ -185,7 +185,9 @@ try {
       await click(`.questGrid article:nth-child(${stages.indexOf(mode) + 1}) button`);
       await click("#quest>button");
       const checkLink = async () => {
-        const endpoints = await p.locator(".pitch-link path").evaluate((path) => {
+        const endpoints = await p.evaluate(() => {
+          // ResizeObserver can replace the path between locator resolution and evaluation.
+          const path = document.querySelector(".pitch-link path");
           const matrix = path.getScreenCTM();
           return [0, path.getTotalLength()].map((distance) => {
             const point = path.getPointAtLength(distance).matrixTransform(matrix);
