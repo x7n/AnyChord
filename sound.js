@@ -122,3 +122,12 @@ export function exercise(context, attacks) {
       );
   });
 }
+
+// Simultaneous triangle voices. Coincident unisons add coherently.
+export function colorChord(notes) {
+ const counts=new Map()
+ for(const m of notes)counts.set(m,(counts.get(m)||0)+1)
+ const level=0.21/Math.hypot(...counts.values())
+ const start=audioContext.currentTime+0.012
+ for(const m of notes)voice(frequency(m),start,2.4,level,"triangle")
+}

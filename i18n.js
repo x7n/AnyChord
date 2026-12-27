@@ -9,6 +9,8 @@ import { fretLabel, types, chineseQualities } from "./music.js";
 
 import { studioEn } from "./studio.en.js";
 const resources = {
+  和弦色彩与编配: "Chord Colors & Arrangement",
+  分析声部: "Analyze voices",
   "浏览器存储不可用，部分更改仅在当前页面保留。":
     "Browser storage unavailable. Some changes will only last until you reload.",
   "首答已计分，显示全部音阶不会改变记录。":

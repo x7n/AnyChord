@@ -1,3 +1,6 @@
+import { colorLab } from "./color-lab.js";
+import { sounding } from "./color-model.js";
+import { colorChord } from "./sound.js";
 import { storage, validDate } from "./storage.js";
 import { flats, types, tones, fretLabel, chordLabel } from "./music.js";
 import { selections } from "./shapes.js";
@@ -80,7 +83,14 @@ function pair(panel, diagram, training) {
       const v = list[+shape.value],
         map = tones(r, n, t);
       const name = chordLabel(n, t);
-      Object.assign(data, { v, map, name });
+      Object.assign(data, { v, map, name, r, t, index:+shape.value,
+      set(rootIndex,quality,position){
+        root.value=rootIndex;
+        type.value=quality;
+        update(true);
+        shape.value=position;
+        update(false);
+      } });
       box.querySelector("h2").textContent = (i ? "B" : "A") + " · " + name;
       const notes = [...new Set(v.notes.filter((x) => x >= 0))].map(
         (x) => map[x],
@@ -128,6 +138,7 @@ function pair(panel, diagram, training) {
             .filter((x) => !keys(a).includes(x))
             .map((x) => b.map[x]),
         );
+      panel.dispatchEvent(new Event("compare"));
       return;
     }
     const spots = (s, finger) =>
@@ -326,7 +337,7 @@ export function studio(diagram) {
   $("#lab").innerHTML =
     "<h1>色彩实验室</h1><p>分别试听 A 和 B。先固定根音比较性质，再改变把位。下方按实际发声音比较，忽略八度与重复音。听感也受低音、旋律与前后和声影响。</p>" +
     cards;
-  pair($("#lab"), diagram, false);
+  colorLab($("#lab"),diagram,pair($("#lab"), diagram, false),stop);
   $("#changes").innerHTML =
     '<h1>和弦转换</h1><p>每小节切换一次，先慢练。只有节拍提示，不检测演奏。更换选择或离开会结束计时。</p><section class="clock"></section>' +
     cards +
@@ -345,7 +356,9 @@ export function studio(diagram) {
     b.setAttribute("aria-pressed", "true");
     b.textContent = "■ 停止";
     unlock(() => {
-      chord(b.dataset.sound.split(",").map(Number));
+      const f=b.dataset.sound.split(",").map(Number);
+      if(b.closest("#lab")) colorChord(sounding(f));
+      else chord(f);
       timeout = setTimeout(stop, 2450);
     }, failed);
   });

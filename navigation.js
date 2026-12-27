@@ -6,6 +6,7 @@ import { earModes, earHistory, earTitle, earTraining } from "./ear.js";
 
 const $ = (s) => document.querySelector(s);
 const pages = {
+  arrange: ["和弦色彩与编配", "M4 18V6m5 15V3m5 15V6m5 10V8"],
   quest: ["听力闯关", "M5 21V3l14 4-14 5"],
   reading: ["识谱课堂", "M3 6h18M3 10h18M3 14h18M3 18h18"],
   rhythm: ["节奏训练", "M2 13h5l3-9 4 16 3-7h5"],
@@ -43,6 +44,7 @@ for (const id of earModes)
     "M3 15v-4a9 9 0 0 1 18 0v4M3 12h4v8H5a2 2 0 0 1-2-2zM21 12h-4v8h2a2 2 0 0 0 2-2z",
   ];
 const panels = {
+  arrange: "arrange",
   quest: "quest",
   ...Object.fromEntries(earModes.map((id) => [id, "listening"])),
   reading: "reading",
@@ -71,7 +73,7 @@ const labels = {
 const group = (id) =>
   id === "quest" || earModes.includes(id)
     ? "ear"
-    : id === "reading"
+    : ["reading","arrange"].includes(id)
       ? "learn"
       : ["lab", "progress"].includes(id)
         ? "chords"
@@ -199,6 +201,7 @@ export function navigation(activate, favorites, lesson) {
     .map((id) => button(id))
     .join("");
   $('[data-menu="learn"]').insertAdjacentHTML("beforeend", button("reading"));
+  document.querySelector('[data-menu="learn"]').insertAdjacentHTML("beforeend",button("arrange"));
   let current;
   const route = () => location.hash.slice(2);
   function render(id) {
@@ -267,7 +270,7 @@ export function navigation(activate, favorites, lesson) {
       return;
     }
     if (b.dataset.jump) {
-      if (current === "reading") go("learn");
+      if (["reading","arrange"].includes(current)) go("learn");
       jump($("#" + b.dataset.jump));
       return;
     }

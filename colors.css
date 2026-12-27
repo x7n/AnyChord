@@ -1,0 +1,124 @@
+.palette,
+.workNav,
+.workActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+}
+.palette button,
+#arrange button,
+#lab [data-page] {
+  border: 1px solid var(--edge);
+  background: #fff;
+  color: #195445;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#arrange button[aria-pressed="true"],
+#arrange button:hover,
+.palette button:hover,
+#lab [data-page] {
+  background: #195445;
+  color: white;
+}
+#arrange button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+#arrange label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 0;
+  min-width: 0;
+}
+#arrange textarea {
+  width: 70%;
+  min-width: 0;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  font: inherit;
+  padding: 8px;
+}
+#arrange article,
+.colorTask {
+  border-radius: 15px;
+  padding: 14px;
+  background: #f5f6ef;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#arrange .diagram {
+  display: block;
+  width: 100%;
+  max-width: 184px;
+  margin: auto;
+}
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 10px;
+}
+.swatches span {
+  border-radius: 6px;
+  background: #e8ece5;
+  padding: 4px;
+}
+.swatches .different {
+  background: #fce4cf;
+  color: #843310;
+}
+.swatches .absent {
+  text-decoration: line-through;
+}
+.retained {
+  color: #136147;
+  background: #daeee3;
+}
+#arrange .workPair,
+.laneGrid,
+.contextGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.laneGrid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+}
+.laneGrid article div {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  border-bottom: 1px solid var(--edge);
+  padding: 5px 0;
+}
+#arrange .colorTask {
+  background: #e7f2ec;
+  margin: 12px 0;
+  line-height: 1.6;
+}
+#arrange p,
+#lab .detail {
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+#arrange [role="status"] {
+  color: #86451e;
+}
+@media (max-width: 620px) {
+  #arrange .workPair,
+  .contextGrid {
+    grid-template-columns: 1fr;
+  }
+  #arrange .workNav button {
+    flex: 1 1 40%;
+  }
+}

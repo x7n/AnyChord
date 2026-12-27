@@ -70,6 +70,10 @@ export function practice(diagram) {
   const reset = document.querySelector("#restore");
   key.innerHTML = keyOptions;
   let groups = [];
+  const analyze = document.createElement("button");
+  analyze.textContent="分析声部";
+  analyze.dataset.page="arrange";
+  status.after(analyze);
   function render() {
     const k = key.selectedIndex,
       tonic = keyTonics[k];
@@ -78,6 +82,9 @@ export function practice(diagram) {
     const select = modal.querySelector("select");
     const large = modal.querySelector("#largeShape");
     document.querySelector("#dismiss").onclick = () => modal.close();
+    const chart=[];
+    analyze.hidden=!groups.length;
+    analyze.onclick=()=>document.dispatchEvent(new CustomEvent("analyzeChart",{detail:{chart,key:k}}));
     let part, lastLine;
     for (const { line, bar, items } of groups) {
       if (lastLine !== line) {
@@ -95,7 +102,10 @@ export function practice(diagram) {
         if (bar && j === 0) btn.className = "barline";
         part.append(btn);
         let index = 0;
+        const entry={item};
+        chart.push(entry);
         function show() {
+          entry.f=choices[index].f;
           const v = choices[index];
           btn.innerHTML =
             "<b>" +

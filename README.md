@@ -210,3 +210,30 @@ PREVIEW_URL=http://127.0.0.1:5298 npm run test:quests
 ```
 
 Stop only the dedicated 5298 server when finished.
+
+## Chord Colors & Arrangement
+
+Open **Learn → Chord Colors & Arrangement** at `#/arrange`, or follow the link from **Chords → Chord colors**. The original 30 lessons and their progress remain separate. The ten-stage directory lets you jump between 40 bilingual lessons. Mark each lesson complete when ready.
+
+| Lessons | Try this |
+| --- | --- |
+| 1–5 | Compare fixed-root chords, match X to A or B and open the debrief. In the lab, try sus2 against add9 and check which retains the third. |
+| 6–9 | Change the grip while keeping C major. Check register, doubled notes, string count and omitted fifths. |
+| 10–12 | Compare C/E with Am/E. The same bass can support different roots. |
+| 13–15 | In **Voice leading**, compare the two paths through 1 5 6m 4. Listen to one grip at a time. On route B the first bass falls E3 to D3 while the top rises E4 to G4. |
+| 16–18 | Trace the third and seventh of a dominant chord to possible resolutions. |
+| 19–23 | Test common-tone substitutions, modal mixture, secondary dominants and tritone substitution. |
+| 24–31 | Compare folk, pop, rock, R&B, jazz, blues, funk and bossa nova decisions under different vocal and ensemble constraints. |
+| 32–35 | Try strum width, picking, contact point and damping on a real instrument. |
+| 36–38 | Check register conflicts, verse and chorus contrast, and solo versus band texture. |
+| 39–40 | In **Challenge**, keep one C as the reference. Try a different C inversion, then a suspended chord. Select an intent, describe your trade-off, check it and save both versions. |
+
+**Blind comparison** imports the lab pair or copies A to a different grip. Play X to start three trials. Answers advance automatically and the last answer ends the round. Identical pitch sets cannot be distinguished by this synth. Orange tags mark differences, crossed-out tones are absent and green highlights exact shared pitches. Audio uses simultaneous triangle waves with level compensation for voice count and coherent unisons. Perceived loudness varies with register and playback equipment. String material, open-string resonance, dynamics and touch require a real guitar.
+
+For your own chart, use **Play**, preview your degrees, change individual grips, then choose **Analyze voices**. A starts with those grips. Edit either path independently. The chart uses the same major and natural minor conventions as Play, in groups of eight for display. The root row tracks the lowest sounding instance of the root. Bass and top use actual pitches. Inner voices match by rank, leaving blanks where voices disappear. This is one possible correspondence. It cannot identify voice crossings. No chart playback, rhythm, song or backing track is generated.
+
+**Arrangement choices** combines intent, style, voice, section, ensemble and right hand. Vocal examples use reference pitches, not a microphone. Transposing both sides resets grip selection. **My arrangements** stores pairs, context and notes on this browser under `anychord-arrangements-v1`. Course state uses `anychord-colors-course-v1`. Reopen to edit a copy or compare a saved B to your current A. Clearing browser data removes these records.
+
+Theory references include the [Open Music Theory extension exercises](https://viva.pressbooks.pub/app/uploads/sites/12/2021/07/WK-Chord-Symbols-with-Extensions.pdf) for chord symbols and Puget Sound’s [Voice Leading Seventh Chords](https://musictheory.pugetsound.edu/mt21c/VoiceLeadingSeventhChordsIntro.html) and [Successive Seventh Chords](https://musictheory.pugetsound.edu/mt21c/SuccessiveSeventhChords.html) for resolution and common tones. Style choices are listening prompts. A chord has no fixed emotional meaning.
+
+Run `PREVIEW_URL=http://127.0.0.1:5192 npm run test:colors` against a running preview with Chrome installed. The suite checks grip pitches, octave spelling, the full course, both languages, phone and desktop layouts, isolated Web Audio events, blind trials, chart import and saved comparisons.
