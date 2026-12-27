@@ -9,15 +9,8 @@ import {
 
 import "./quest-harmony.css";
 import { mountHarmony, recommendLevel } from "./quest-harmony.js";
-import { lessons, modes, stages } from "./quest-lessons.js";
-const boardModes = new Set([
-  "light",
-  "all",
-  "interval",
-  "octave",
-  "zone",
-  "explore",
-]);
+import { isBoardMode, lessons, modes, stages } from "./quest-lessons.js";
+import { reviews } from "./quest-harmony-model.js";
 const key = "anychord-quests-v1";
 const between = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
 export function validEvent(e) {
@@ -36,9 +29,9 @@ export function validEvent(e) {
   );
 }
 function read() {
-  return storage.read(key, { history: [], best: {}, xp: 0 }, (data) => ({
+  const state = storage.read(key, { history: [], best: {}, xp: 0 }, (data) => ({
     history: Array.isArray(data.history)
-      ? data.history.filter(validEvent).slice(-2000)
+      ? data.history.filter(validEvent)
       : [],
     best: Object.fromEntries(
       Object.entries(data.best ?? {}).filter(
@@ -48,7 +41,16 @@ function read() {
       ),
     ),
     xp: between(data.xp, 0, Number.MAX_SAFE_INTEGER) ? data.xp : 0,
+    ...(Array.isArray(data.pending) && {
+      pending: data.pending.filter((item) =>
+        isRecord(item) && validEvent(item.event) &&
+        between(item.stage, 0, 4) && validDate(item.due),
+      ),
+    }),
   }));
+  state.pending ??= reviews(state.history);
+  state.history = state.history.slice(-2000);
+  return state;
 }
 const t = (zh, en) => (document.documentElement.lang === "en" ? en : zh);
 const title = (mode) => t(...lessons[mode]);
@@ -68,6 +70,25 @@ export function setupQuest() {
   document
     .querySelector("#listening")
     .addEventListener("toolEnter", () => (volume.hidden = false));
+  let saved = Promise.resolve();
+  function save(update) {
+    let started = false;
+    const commit = () => {
+      started = true;
+      const data = read();
+      update(data);
+      storage.setItem(key, JSON.stringify(data));
+    };
+    saved = saved.then(async () => {
+      try {
+        if (!navigator.locks) return commit();
+        await navigator.locks.request(key, commit);
+      } catch (error) {
+        if (started) throw error;
+        commit();
+      }
+    });
+  }
   let cleanup,
     version = 0;
   function reset() {
@@ -92,10 +113,12 @@ export function setupQuest() {
     parent.append(b);
     return b;
   }
-  function map() {
+  async function map() {
     reset();
     volume.hidden = false;
-
+    const token = version;
+    await saved;
+    if (token !== version) return;
     const data = read();
     root.innerHTML = `<div class="questBanner"><h1>${t("听力闯关", "Ear quests")}</h1><b>${data.xp} XP · ★ ${Object.values(data.best).reduce((a, b) => a + b, 0)} / 72</b></div>
  <p>${t("每关完成至少三次首答并独立答对至少一次即可点亮星星。通过第一级开启下一关，逐级挑战更高难度。", "Make at least three first attempts with at least one unassisted hit to earn a star. Clear level 1 to open the next stage. Clear each level to unlock the next difficulty.")}</p><div class="questGrid"></div><div class="questTools"></div>`;
@@ -142,7 +165,6 @@ export function setupQuest() {
   async function run(mode, level) {
     header(mode, level);
     const token = version;
-    const save = (data) => storage.setItem(key, JSON.stringify(data));
     let count = 0,
       hits = 0,
       streak = 0,
@@ -159,22 +181,24 @@ export function setupQuest() {
     if (challenge) stats.textContent = counter();
     function record(e) {
       if (token !== version || !validEvent(e)) return;
-      const data = read();
-      data.history = [...data.history.slice(-1999), { ...e }];
+      let gain = 0;
       count++;
       if (e.correct && !e.hinted) {
         hits++;
         streak++;
-        const gain = 10 + Math.min(5, streak - 1);
+        gain = 10 + Math.min(5, streak - 1);
         earned += gain;
-        data.xp += gain;
       } else streak = 0;
-      save(data);
+      save((data) => {
+        data.history = [...data.history.slice(-1999), e];
+        data.pending = reviews([e], data.pending);
+        data.xp += gain;
+      });
       stats.textContent = `${challenge ? counter() + " · " : ""}${t("独立答对", "Unaided hits")} ${hits} · ${t("连击", "Streak")} ×${streak} · +${earned} XP`;
     }
-    function finish() {
+    async function finish() {
       if (token !== version) return;
-      if (!stages.includes(mode)) return map();
+      if (!challenge) return map();
       const score =
         count < 3 || !hits
           ? 0
@@ -183,12 +207,14 @@ export function setupQuest() {
             : hits / count >= 0.6
               ? 2
               : 1;
-      if (score) {
-        const data = read();
-        data.best[mode + level] = Math.max(score, data.best[mode + level] || 0);
-        save(data);
-      }
+      if (score)
+        save((data) => {
+          data.best[mode + level] = Math.max(score, data.best[mode + level] || 0);
+        });
       header(mode, level);
+      const resultVersion = version;
+      await saved;
+      if (version !== resultVersion) return;
       root.insertAdjacentHTML(
         "beforeend",
         `<h2>${stars(score)} · ${hits} / ${count} · +${earned} XP</h2>`,
@@ -201,16 +227,17 @@ export function setupQuest() {
       action(root, t("再来一次", "Retry"), () => run(mode, level));
     }
     try {
-      const board = boardModes.has(mode);
-      const render = board
+      const render = isBoardMode(mode)
         ? (await import("./quest-board.js")).mountBoard
         : mountHarmony;
       if (token !== version) return;
+      const { history, pending } = read();
       const dispose = render(mount, {
         lang: t("zh", "en"),
         mode,
         level,
-        history: read().history,
+        history,
+        pending,
         record,
         finish,
         stop: silence,

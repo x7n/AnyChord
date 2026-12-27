@@ -1,7 +1,6 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { previewUrl } from "./preview-url.js";
-import { reviews } from "./quest-harmony-model.js";
 
 const browser = await chromium.launch({ channel: "chrome" });
 try {
@@ -30,6 +29,8 @@ try {
         if (lang === "en")
           assert.doesNotMatch(await p.innerText("main"), /\p{Script=Han}/u);
       };
+      if (width === 360 && lang === "en")
+        await p.addInitScript(() => Object.defineProperty(navigator, "locks", { value: undefined }));
       await p.goto(previewUrl("home"));
       await click('[data-lang="' + lang + '"]');
       await click("#quick [data-page=quest]");
@@ -54,12 +55,14 @@ try {
       assert.equal(await prompt(), target);
       await match(false);
       await match(true);
+      await p.waitForFunction(k => localStorage.getItem(k), key);
       assert.equal((await data()).history.length, 1);
       for (let i = 0; i < 2; i++) {
         await click("[data-action=next]");
         await match(true);
       }
       await click("[data-action=finish]");
+      await p.waitForSelector("#quest > h2");
       assert.match(await p.innerText("#quest"), /★★☆.*21 XP/);
       await p.reload();
       await p.waitForSelector(".questGrid");
@@ -74,6 +77,8 @@ try {
       assert.equal(await prompt(), target);
       const before = await data();
       await match(true);
+      await click("[data-action=finish]");
+      await p.waitForSelector(".questGrid");
       const after = await data();
       const last = after.history.at(-1);
       assert.equal(last.target, before.history[0].target);
@@ -81,10 +86,9 @@ try {
         [last.string, last.fret],
         [before.history[0].string, before.history[0].fret],
       );
-      const due = reviews(after.history);
+      const due = after.pending;
       assert.equal(due.length, 1);
       assert(due[0].due >= last.at + 600000);
-      await click("[data-action=finish]");
       await tools(3);
       assert.match(await p.innerText(".questMount h3"), /· 0$/);
       await map();
@@ -117,15 +121,56 @@ try {
           await match(true, second);
         }
         await click("#quest>button");
-        await match(true);
-        await second.click("[data-action=finish]");
+        await p.evaluate(k => new Promise(ready => {
+          navigator.locks.request(k, () => new Promise(release => {
+            window.releaseSave = release;
+            ready();
+          }));
+        }), key);
+        const queued = await data();
+        await Promise.all([match(true), second.click("[data-action=finish]")]);
+        await map();
+        assert.deepEqual(await data(), queued);
+        assert.equal(await p.locator(".questGrid").count(), 0);
+        assert.equal(await second.locator("#quest > h2").count(), 0);
+        await p.evaluate(() => window.releaseSave());
+        await Promise.all([p.waitForSelector(".questGrid"), second.waitForSelector("#quest > h2")]);
         const merged = await data();
         assert.equal(merged.best.light1, 3);
         assert.equal(merged.xp, old.xp + 33 + 21 + 10);
         assert.equal(merged.history.length, old.history.length + 7);
         assert.deepEqual(merged.history.slice(0, old.history.length), old.history);
         await second.close();
+        assert((await p.innerText(".questBanner")).includes(merged.xp + " XP"));
+        const miss = { ...old.history[0], mode: "build", target: "h1:A:major:-:1",
+          string: 4, fret: 2, correct: false, at: 1000 };
+        const hit = { ...miss, correct: true, at: 2000 };
+        const filler = { ...hit, target: "h1:A:major:-:2", at: 3000 };
+        await p.evaluate(([k, history]) => {
+          localStorage.setItem(k, JSON.stringify({ history, best: {}, xp: 0 }));
+        }, [key, [miss, hit, ...Array(1998).fill(filler)]]);
+        await p.reload();
+        await click(".questGrid button:enabled");
+        await click("#quest>button");
+        await match(true);
+        await click("[data-action=next]");
+        await match(true);
         await map();
+        await p.waitForSelector(".questGrid");
+        const migrated = await data();
+        assert.equal(migrated.history.length, 2000);
+        assert(!migrated.history.some(e => e.target === miss.target));
+        assert.deepEqual(migrated.pending, [{ event: hit, stage: 1, due: 602000 }]);
+        await p.reload();
+        await tools(3);
+        await click('[data-qh="0"]');
+        await click('[data-qh="answer-4-2"]');
+        await click('[data-qh="next"]');
+        await p.waitForSelector(".questGrid");
+        const replayed = await data();
+        const latest = replayed.history.at(-1);
+        assert.equal(latest.target, miss.target);
+        assert.deepEqual(replayed.pending, [{ event: latest, stage: 2, due: latest.at + 86400000 }]);
       }
       await p.evaluate((k) => {
         const d = JSON.parse(localStorage.getItem(k));
@@ -141,8 +186,9 @@ try {
         ])
           d.best[mode + "1"] = 1;
         d.history.push(...Array(10).fill({
-          ...d.history[0], correct: true, ms: 100, at: Date.now(),
+          ...d.history.find(e => e.mode === "light"), correct: true, ms: 100, at: Date.now(),
         }));
+        d.history = d.history.slice(-2000);
         localStorage.setItem(k, JSON.stringify(d));
       }, key);
       await p.reload();
@@ -174,6 +220,21 @@ try {
           }
         }
         await map();
+      }
+      if (width === 1280 && lang === "zh-CN") {
+        await p.evaluate(() => {
+          Object.defineProperty(navigator, "locks", {
+            value: { request: () => Promise.reject(new DOMException("Blocked", "SecurityError")) },
+          });
+          Storage.prototype.setItem = () => { throw new DOMException("Quota exceeded", "QuotaExceededError"); };
+        });
+        const old = await data();
+        await click(".questGrid article:first-child button");
+        await click("#quest>button");
+        await match(true);
+        await map();
+        assert((await p.innerText(".questBanner")).includes((old.xp + 10) + " XP"));
+        assert.deepEqual(await data(), old);
       }
       await tools(4);
       await p.waitForSelector("#earPlay");

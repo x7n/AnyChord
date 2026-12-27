@@ -93,6 +93,7 @@ try {
     await page.goto(origin + "/");
     await page.evaluate(
       async ({ lang, event }) => {
+        const { reviews } = await import("./quest-harmony-model.js");
         const { mountHarmony } = await import("./quest-harmony.js");
         window.events = [];
         window.plays = [];
@@ -103,6 +104,7 @@ try {
             level: retry?.level || 3,
             lang,
             history,
+            pending: reviews(history),
             retry,
             play: (notes, onPlayed) => {
               plays.push(notes);
@@ -167,6 +169,7 @@ try {
     await page.evaluate(() => mount("heatmap", events));
     assert.equal(await page.locator(".qh-grid button").count(), 150);
     await click("1-24");
+    assert.match(await page.innerText(".qh-feedback"), /^E6 /);
     await check();
     assert.deepEqual(await page.evaluate(() => plays.at(-1)), [88]);
     const original = { ...event, mode: "interval", target: "board:unchanged" };

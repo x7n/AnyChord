@@ -1,6 +1,6 @@
 import { english } from "./i18n.js";
-import { lessons, stages } from "./quest-lessons.js";
-import { strings, pitches, types, chordLabel } from "./music.js";
+import { isBoardMode, lessons, stages } from "./quest-lessons.js";
+import { strings, pitches, pitchName, types, chordLabel } from "./music.js";
 import {
   questions,
   voicing,
@@ -8,7 +8,6 @@ import {
   degrees,
   rootMidi,
   stats,
-  reviews,
   recommendLevel,
 } from "./quest-harmony-model.js";
 export { recommendLevel };
@@ -283,8 +282,7 @@ function heatmap(el, ctx, t) {
     const [s, f] = cell.dataset.qh.split("-").map(Number),
       midi = strings[6 - s] + f;
     el.querySelector('[role="status"]').textContent =
-      pitches[midi % 12] +
-      (Math.floor(midi / 12) - 1) +
+      pitchName(midi) +
       " · " +
       cell.getAttribute("aria-label");
     ctx.play([midi]);
@@ -293,7 +291,7 @@ function heatmap(el, ctx, t) {
 function review(el, ctx, t) {
   let active = true,
     cleanup;
-  const queue = reviews(ctx.history).filter(({ event }) =>
+  const queue = ctx.pending.filter(({ event }) =>
     stages.includes(event.mode),
   );
   const now = Date.now();
@@ -321,7 +319,7 @@ function review(el, ctx, t) {
     const child = document.createElement("div");
     el.replaceChildren(child);
     const childCtx = { ...ctx, mode, level, retry };
-    if (["color", "build", "transform"].includes(mode))
+    if (!isBoardMode(mode))
       cleanup = mountHarmony(child, childCtx);
     else {
       try {

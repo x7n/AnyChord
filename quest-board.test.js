@@ -16,6 +16,11 @@ try {
         const { reviews } = await import("./quest-harmony-model.js");
         const check = (ok, name) => { if (!ok) throw Error(name); };
         const action = name => document.querySelector('[data-action="'+name+'"]').click();
+        const finish = () => {
+          const before = log.stopped;
+          action("finish");
+          check(log.finished && log.stopped > before,"finish stops playback");
+        };
         const cells = () => [...document.querySelectorAll("[data-string]")];
         const pitch = c => [0,64,59,55,50,45,40][c.dataset.string]+Number(c.dataset.fret);
         const select = (key,val) => {
@@ -35,6 +40,7 @@ try {
                 check(log.notes.at(-1)[0]===pitch(c),"explore tuning");
               }
               check(!log.events.length,"explore scoring");
+              finish();
               continue;
             }
             const jump = ["interval","octave"].includes(mode);
@@ -66,6 +72,7 @@ try {
               check(log.events.length===(mode==="all"?count+1:1),"repeat scoring");
               check(log.events.slice(1).every(e=>e.hinted && e.correct),"hint flags");
               check(!document.querySelector('[data-action=next]').hidden,"complete");
+              finish();
               mount(mode,level,lang,retry);
               check(log.notes.at(-1)[0]===n,"retry pitch");
               cells().find(matches).click();
@@ -90,8 +97,7 @@ try {
                 check(stage()===0,"assisted round must stay due");
               }
               check(!document.querySelector("[data-rule],[data-zone],[data-action=next]"),"review stays on selected question");
-              action("finish");
-              check(log.finished && log.stopped,"finish");
+              finish();
             }
           }
         }
@@ -100,8 +106,7 @@ try {
           mount("light",1,lang,{target});
           check(!cells().length && !log.notes.length && !log.events.length,"no replacement question");
           check(document.body.innerText.includes(lang==="zh"?"失效":"unavailable"),"unavailable review");
-          action("finish");
-          check(log.finished,"exit unavailable review");
+          finish();
         }
         mount("interval",1,lang,{target:"board1|exact|0|5|59|3|0"});
         check(document.querySelector(".qb-prompt").textContent.includes(lang==="zh"?"大三度":"major third"),"G to B interval label");

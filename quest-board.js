@@ -1,10 +1,9 @@
 import { degrees } from "./memory.js";
 import { intervals } from "./ear.js";
 import { english } from "./i18n.js";
-import { strings, pitches, steps } from "./music.js";
+import { strings, pitches, pitchName, steps } from "./music.js";
 import "./quest-board.css";
 
-const note = midi => pitches[midi % 12] + (Math.floor(midi / 12) - 1);
 const degree = midi => degrees(midi)[0];
 const pick = list => list[Math.floor(Math.random() * list.length)];
 const neck = strings.flatMap((open, i) =>
@@ -78,8 +77,8 @@ export function mountBoard(root, ctx) {
   const tried = new Set(), found = new Set();
   const get = selector => host.querySelector(selector);
   const play = midi => { ctx.stop(); ctx.play([midi]); };
-  const describe = midi => `${note(midi)} · ${t("级数","Degree")} ${degree(midi)}`;
-  const targetName = () => rule === "degree" ? t("级数 ","Degree ") + degree(q.midi) + " · " + pitches[q.midi%12] : note(q.midi);
+  const describe = midi => `${pitchName(midi)} · ${t("级数","Degree")} ${degree(midi)}`;
+  const targetName = () => rule === "degree" ? t("级数 ","Degree ") + degree(q.midi) + " · " + pitches[q.midi%12] : pitchName(q.midi);
 
   function start() {
     q = question(mode,level,rule,lo,hi,retry);
@@ -158,7 +157,7 @@ export function mountBoard(root, ctx) {
     if (anchor) {
       const d = midi-anchor.midi;
       const interval = intervals[Math.abs(d)];
-      prompt = `◆ ${place(anchor)} · ${note(anchor.midi)} ${d>0?"↑":"↓"} ${t(interval,english(interval).toLowerCase())}`;
+      prompt = `◆ ${place(anchor)} · ${pitchName(anchor.midi)} ${d>0?"↑":"↓"} ${t(interval,english(interval).toLowerCase())}`;
       if (level < 3 || hinted || complete) prompt += t(`（${Math.abs(d)} 个半音）`,` (${Math.abs(d)} semitones)`);
     }
     if (!free && (level === 1 || hinted || complete)) prompt += " · " + targetName();
@@ -171,8 +170,8 @@ export function mountBoard(root, ctx) {
       const match = free ? last && p.midi%12 === last.midi%12 : answers.includes(p);
       const state = p === anchor ? "start" : found.has(p) || (match && (complete || free)) ? "hit" :
         tried.has(p) ? "miss" : match && hinted ? "hint" : "";
-      const label = state || free || level === 1 ? (rule === "degree" && !free ? degree(p.midi) : note(p.midi)) :
-        level === 2 && p.fret === 0 ? note(p.midi) : "";
+      const label = state || free || level === 1 ? (rule === "degree" && !free ? degree(p.midi) : pitchName(p.midi)) :
+        level === 2 && p.fret === 0 ? pitchName(p.midi) : "";
       const marker = {hit:"✓",miss:"×",start:"◆",hint:"?"}[state] || "";
       cell.dataset.state = state;
       cell.classList.toggle("qb-last",p === last);

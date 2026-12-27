@@ -234,3 +234,5 @@ export const qualityAt = (key, i) =>
   ["major", "m", "m", "major", "major", "m", "dim"][
     (i + (key >= 12 ? 5 : 0)) % 7
   ];
+
+export const pitchName = (midi) => pitches[midi % 12] + (Math.floor(midi / 12) - 1);

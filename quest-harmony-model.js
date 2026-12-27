@@ -105,10 +105,11 @@ export function recommendLevel(history, mode) {
   return s.n >= 10 && s.score >= 0.85 ? 3 : 2;
 }
 // Only misses and assisted attempts start a review schedule.
-export function reviews(history) {
-  const pending = new Map();
+const reviewKey = (e) => JSON.stringify([e.mode, e.level, e.target]);
+export function reviews(history, scheduled = []) {
+  const pending = new Map(scheduled.map((item) => [reviewKey(item.event), item]));
   for (const event of [...history].sort((a, b) => a.at - b.at)) {
-    const key = JSON.stringify([event.mode, event.level, event.target]);
+    const key = reviewKey(event);
     const previous = pending.get(key);
     const missed = !event.correct || event.hinted;
     if (!missed && !previous) continue;

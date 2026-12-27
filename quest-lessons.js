@@ -68,3 +68,12 @@ export const lessons = {
 };
 export const modes = Object.keys(lessons);
 export const stages = modes.slice(0, 8);
+const boardModes = new Set([
+  "light",
+  "all",
+  "interval",
+  "octave",
+  "zone",
+  "explore",
+]);
+export const isBoardMode = (mode) => boardModes.has(mode);
