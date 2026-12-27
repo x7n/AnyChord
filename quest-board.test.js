@@ -1,17 +1,15 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
-import { createServer } from "vite";
+import { routeFixture } from "./quest-fixture.js";
 
-const server = await createServer({server:{host:"127.0.0.1",port:0}});
-await server.listen();
-let browser;
+const browser = await chromium.launch({channel:"chrome"});
 try {
-  browser = await chromium.launch({channel:"chrome"});
   for (const width of [360,1280]) {
     const page = await browser.newPage({viewport:{width,height:820},hasTouch:width===360});
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
-    await page.goto(server.resolvedUrls.local[0]+"quest-board.test.html");
+    const origin = await routeFixture(page);
+    await page.goto(origin + "/quest-board.test.html");
     await page.waitForSelector(".qb-neck");
     for (const lang of ["zh","en"]) {
       await page.evaluate(async lang => {
@@ -91,10 +89,19 @@ try {
                 cells().filter(matches).forEach(c=>c.click());
                 check(stage()===0,"assisted round must stay due");
               }
+              check(!document.querySelector("[data-rule],[data-zone],[data-action=next]"),"review stays on selected question");
               action("finish");
               check(log.finished && log.stopped,"finish");
             }
           }
+        }
+        for (const target of ["", "board2|exact|0|5|64|0|0", "board1|degree|0|5|64|0|1",
+          "board1|exact|0|5|41|0|0", "board1|exact|0|5|64|0|0|extra"]) {
+          mount("light",1,lang,{target});
+          check(!cells().length && !log.notes.length && !log.events.length,"no replacement question");
+          check(document.body.innerText.includes(lang==="zh"?"失效":"unavailable"),"unavailable review");
+          action("finish");
+          check(log.finished,"exit unavailable review");
         }
         mount("interval",1,lang,{target:"board1|exact|0|5|59|3|0"});
         check(document.querySelector(".qb-prompt").textContent.includes(lang==="zh"?"大三度":"major third"),"G to B interval label");
@@ -129,6 +136,5 @@ try {
     console.log("Board tests passed",width);
   }
 } finally {
-  await browser?.close();
-  await server.close();
+  await browser.close();
 }

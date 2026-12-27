@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { routeFixture } from "./quest-fixture.js";
 import { chromium } from "playwright";
 import {
   questions,
@@ -77,36 +77,20 @@ try {
     page.setDefaultTimeout(2000);
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
-    await page.route("http://quest.test/**", async (route) => {
-      const path = new URL(route.request().url()).pathname.slice(1);
-      if (!path)
-        return route.fulfill({
-          contentType: "text/html",
-          body: '<!doctype html><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/quest-harmony.css"><section id="listening"></section>',
-        });
-      if (path === "quest-board.js")
-        return route.fulfill({
-          contentType: "text/javascript",
-          body: "export function mountBoard(el,ctx){window.restored=ctx.retry;return ()=>window.cleaned=true;}",
-        });
-      if (
-        ![
-          "quest-harmony.js",
-          "quest-harmony-model.js",
-          "music.js",
-          "shapes.js",
-          "storage.js",
-          "style.css",
-          "quest-harmony.css",
-        ].includes(path)
-      )
-        return route.abort();
+    const origin = await routeFixture(page);
+    await page.route(origin + "/", async (route) => {
       return route.fulfill({
-        body: await readFile(path),
-        contentType: path.endsWith("js") ? "text/javascript" : "text/css",
+        contentType: "text/html",
+        body: '<!doctype html><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/quest-harmony.css"><section id="listening"></section>',
       });
     });
-    await page.goto("http://quest.test/");
+    await page.route(origin + "/quest-board.js", async (route) => {
+      return route.fulfill({
+        contentType: "text/javascript",
+        body: "export function mountBoard(el,ctx){window.restored=ctx.retry;return ()=>window.cleaned=true;}",
+      });
+    });
+    await page.goto(origin + "/");
     await page.evaluate(
       async ({ lang, event }) => {
         const { mountHarmony } = await import("./quest-harmony.js");
@@ -143,6 +127,7 @@ try {
       const content = await page.innerText("body");
       assert.equal(/[\u4e00-\u9fff]/.test(content), lang === "zh");
     };
+    assert((await page.innerText('[data-qh="0"]')).includes(lang === "zh" ? "构建和弦" : "Build chords"));
     await click("0");
     await check();
     await click("hint");
@@ -156,6 +141,8 @@ try {
     await click("next");
     assert(await page.evaluate(() => window.finished));
     await page.evaluate(() => mount("color"));
+    if (lang === "en")
+      assert.equal(await page.innerText('[data-qh="answer-major"]'), "Major triad");
     await click("play");
     assert.equal(await page.locator('[data-qh^="answer-"]:enabled').count(), 0);
     await page.evaluate(() => played());
@@ -165,6 +152,12 @@ try {
     assert.equal(await page.locator('[data-qh^="answer-"]:enabled').count(), 0);
     assert.equal(await page.evaluate(() => events.length), 2);
     await click("next");
+    await page.evaluate(() => {
+      window.finished = false;
+      mount("build", [], { target: "unsupported", level: 1 });
+    });
+    await click("finish");
+    assert(await page.evaluate(() => window.finished && events.length === 2));
     await page.evaluate(() => mount("transform"));
     await click("play");
     await click("before");

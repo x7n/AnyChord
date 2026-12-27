@@ -1,3 +1,5 @@
+import { english } from "./i18n.js";
+import { lessons, stages } from "./quest-lessons.js";
 import { strings, pitches, types, chordLabel } from "./music.js";
 import {
   questions,
@@ -11,15 +13,6 @@ import {
 } from "./quest-harmony-model.js";
 export { recommendLevel };
 
-const english = {
-  major: "Major",
-  m: "Minor",
-  sus2: "Suspended 2",
-  sus4: "Suspended 4",
-  7: "Dominant 7",
-  maj7: "Major 7",
-  m7: "Minor 7",
-};
 const percent = (x) => Math.round(100 * x) + "%";
 const formula = (q) =>
   types[q]
@@ -55,7 +48,7 @@ function grid(count, t, cell) {
 function drill(el, ctx, t) {
   const { mode, level, retry } = ctx;
   const pool = questions(mode, level);
-  const qualityName = (q) => t(types[q][0], english[q]);
+  const qualityName = (q) => t(types[q][0], english(types[q][0]));
   let q, hint, answer, start, heard;
   const color = mode === "color",
     build = mode === "build";
@@ -65,7 +58,9 @@ function drill(el, ctx, t) {
       ? pool.find((item) => item.target === retry.target)
       : choices[Math.floor(Math.random() * choices.length)];
     if (!q) {
-      el.textContent = t("此题版本已失效。", "Question version unavailable.");
+      el.innerHTML = t("此题版本已失效。", "Question version unavailable.") +
+        row(button("finish", t("结束复习", "End review")));
+      el.querySelector("button").onclick = ctx.finish;
       return;
     }
     hint = false;
@@ -295,22 +290,11 @@ function heatmap(el, ctx, t) {
     ctx.play([midi]);
   };
 }
-const labels = {
-  light: ["点亮", "Light"],
-  all: ["全部音位", "All positions"],
-  explore: ["探索", "Explore"],
-  interval: ["音程", "Intervals"],
-  octave: ["八度", "Octaves"],
-  zone: ["把位", "Zones"],
-  color: ["和弦色彩", "Quality"],
-  build: ["和弦拆解", "Chord tones"],
-  transform: ["按法变身", "Transform"],
-};
 function review(el, ctx, t) {
   let active = true,
     cleanup;
   const queue = reviews(ctx.history).filter(({ event }) =>
-    Object.hasOwn(labels, event.mode),
+    stages.includes(event.mode),
   );
   const now = Date.now();
   el.innerHTML =
@@ -321,7 +305,7 @@ function review(el, ctx, t) {
             .map(({ event: e, due }, i) =>
               button(
                 i,
-                `${i + 1} · ${t(...labels[e.mode])} L${e.level} ${e.string ? t(`${e.string} 弦`, `S${e.string}`) : ""} · ${due <= now ? t("现在练习", "Practice now") : new Date(due).toLocaleString(t("zh-CN", "en-US"))}`,
+                `${i + 1} · ${t(...lessons[e.mode])} L${e.level} ${e.string ? t(`${e.string} 弦`, `S${e.string}`) : ""} · ${due <= now ? t("现在练习", "Practice now") : new Date(due).toLocaleString(t("zh-CN", "en-US"))}`,
                 due <= now ? "qh-primary" : "",
               ),
             )

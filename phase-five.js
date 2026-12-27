@@ -7,11 +7,12 @@ const browser = await chromium.launch({ channel: "chrome" });
 try {
   for (const width of [360, 1280])
     for (const lang of ["zh-CN", "en"]) {
-      const p = await browser.newPage({
+      const context = await browser.newContext({
         viewport: { width, height: 800 },
         hasTouch: width === 360,
         isMobile: width === 360,
       });
+      const p = await context.newPage();
       const errors = [];
       p.on("pageerror", (e) => errors.push(e.message));
       p.setDefaultTimeout(4000);
@@ -40,9 +41,9 @@ try {
       await p.waitForSelector(".qb-prompt");
       const prompt = () => p.innerText(".qb-prompt");
       const target = await prompt();
-      const match = async (correct) => {
-        const degree = (await prompt()).split(" · ").at(-2).split(" ").at(-1);
-        const cells = p.locator(".qb-neck button");
+      const match = async (correct, tab = p) => {
+        const degree = (await tab.innerText(".qb-prompt")).split(" · ").at(-2).split(" ").at(-1);
+        const cells = tab.locator(".qb-neck button");
         const labels = await cells.allTextContents();
         assert(labels.includes(degree), degree);
         await cells
@@ -95,6 +96,37 @@ try {
       await p.waitForSelector(".qh-grid");
       await layout();
       await map();
+      if (width === 1280 && lang === "en") {
+        const old = await data();
+        const second = await context.newPage();
+        await second.goto(previewUrl("quest"));
+        for (const tab of [p, second]) {
+          await tab.click(".questGrid article:first-child button");
+          await tab.click("#quest>button");
+          await tab.waitForSelector(".qb-prompt");
+        }
+        for (let i = 0; i < 3; i++) {
+          if (i) await click("[data-action=next]");
+          await match(true);
+        }
+        await click("[data-action=finish]");
+        await match(false, second);
+        await match(true, second);
+        for (let i = 0; i < 2; i++) {
+          await second.click("[data-action=next]");
+          await match(true, second);
+        }
+        await click("#quest>button");
+        await match(true);
+        await second.click("[data-action=finish]");
+        const merged = await data();
+        assert.equal(merged.best.light1, 3);
+        assert.equal(merged.xp, old.xp + 33 + 21 + 10);
+        assert.equal(merged.history.length, old.history.length + 7);
+        assert.deepEqual(merged.history.slice(0, old.history.length), old.history);
+        await second.close();
+        await map();
+      }
       await p.evaluate((k) => {
         const d = JSON.parse(localStorage.getItem(k));
         for (const mode of [
@@ -146,7 +178,7 @@ try {
       await tools(4);
       await p.waitForSelector("#earPlay");
       assert.deepEqual(errors, []);
-      await p.close();
+      await context.close();
       console.log(width, lang, "quest integration passed");
     }
 } finally {

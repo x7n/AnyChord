@@ -11,40 +11,63 @@ const neck = strings.flatMap((open, i) =>
   Array.from({length: 25}, (_, fret) => ({string: 6-i, fret, midi: open+fret})));
 
 function question(mode, level, rule, lo, hi, retry) {
-  const range = neck.filter(p => p.fret >= lo && p.fret <= hi);
   const jump = mode === "interval" || mode === "octave";
+  let savedMidi, string, fret;
+  if (retry) {
+    if (mode === "explore" || typeof retry.target !== "string") return null;
+    const [,r,a,,m,s,f] = retry.target.split("|");
+    if (r !== "exact" && (jump || r !== "degree")) return null;
+    if (mode === "zone") {
+      if (!Number.isInteger(+a) || +a < 0 || +a > 20) return null;
+      lo = +a;
+      hi = lo + 4;
+    }
+    rule = r;
+    savedMidi = +m;
+    string = +s;
+    fret = +f;
+  }
+  const range = neck.filter(p => p.fret >= lo && p.fret <= hi);
   const distances = mode === "octave" ? [12] :
     [[4,5,7], [2,3,4,5,7,9], intervals.slice(1).map((_,i) => i+1)][level-1];
   const available = new Set(range.map(p => p.midi));
   let anchor, midi;
-  if (retry) {
-    const [version, savedRule, first, last, target, s, f] = retry.split("|");
-    anchor = range.find(p => p.string === +s && p.fret === +f);
-    if (version !== "board1" || savedRule !== rule || +first !== lo || +last !== hi ||
-        !available.has(+target) || (jump ? !anchor || !distances.includes(Math.abs(target-anchor.midi)) : +s !== 0))
-      return null;
-    midi = +target;
-  } else if (jump) {
-    const delta = pick(distances) * (level > 1 && Math.random() < .5 ? -1 : 1);
-    anchor = pick(range.filter(p => available.has(p.midi + delta)));
-    midi = anchor.midi + delta;
+  if (jump) {
+    if (retry) {
+      anchor = range.find(p => p.string === string && p.fret === fret);
+      midi = savedMidi;
+      if (!anchor || !available.has(midi)) return null;
+      const delta = midi - anchor.midi;
+      if ((level === 1 && delta < 0) || !distances.includes(Math.abs(delta))) return null;
+    } else {
+      const delta = pick(distances) * (level > 1 && Math.random() < .5 ? -1 : 1);
+      anchor = pick(range.filter(p => available.has(p.midi + delta)));
+      midi = anchor.midi + delta;
+    }
   } else {
     const scale = level === 1 ? [0,4,7] : steps(0);
-    midi = pick([...available].filter(n => scale.includes(n % 12) &&
-      (mode !== "all" || rule === "degree" || range.filter(p => p.midi === n).length > 1)));
+    const candidates = [...available].filter(n => scale.includes(n % 12) &&
+      (mode !== "all" || rule === "degree" || range.filter(p => p.midi === n).length > 1));
+    midi = retry ? savedMidi : pick(candidates);
+    if (!candidates.includes(midi)) return null;
   }
   const answers = range.filter(p => rule === "degree" ? p.midi % 12 === midi % 12 : p.midi === midi);
   const target = ["board1",rule,lo,hi,midi,anchor?.string ?? 0,anchor?.fret ?? 0].join("|");
-  return {range, answers, anchor, midi, target};
+  if (retry && retry.target !== target) return null;
+  return {answers, anchor, midi, target, rule, lo, hi};
 }
 
 export function mountBoard(root, ctx) {
-  const {mode, level} = ctx;
+  const {mode, level, retry} = ctx;
   const t = (zh,en) => ctx.lang === "zh" ? zh : en;
   const free = mode === "explore", all = mode === "all", zone = mode === "zone";
   const jump = mode === "interval" || mode === "octave";
   const place = p => t(`${p.string} 弦 ${p.fret} 品`, `String ${p.string}, fret ${p.fret}`);
   const button = (action,label) => `<button type="button" data-action="${action}">${label}</button>`;
+  const ruleNames = {
+    degree: t("级数 · 跨八度","Degree · any octave"),
+    exact: t("精确音高","Exact pitch"),
+  };
   const host = document.createElement("div");
   host.className = "qb";
   root.replaceChildren(host);
@@ -58,16 +81,14 @@ export function mountBoard(root, ctx) {
   const describe = midi => `${note(midi)} · ${t("级数","Degree")} ${degree(midi)}`;
   const targetName = () => rule === "degree" ? t("级数 ","Degree ") + degree(q.midi) + " · " + pitches[q.midi%12] : note(q.midi);
 
-  function start(retry) {
-    let restored;
-    if (!free && typeof retry === "string") {
-      const [,r,a,b] = retry.split("|");
-      if ((r === "exact" || (!jump && r === "degree")) &&
-          (zone ? Number.isInteger(+a) && +a >= 0 && +a <= 20 && +b === +a+4 : +a === lo && +b === hi))
-        restored = question(mode,level,r,+a,+b,retry);
-      if (restored) { rule = r; lo = +a; hi = +b; }
+  function start() {
+    q = question(mode,level,rule,lo,hi,retry);
+    if (!q) {
+      host.innerHTML = t("此题版本已失效。","Question version unavailable.") +
+        button("finish",t("结束复习","End review"));
+      return;
     }
-    q = restored || question(mode,level,rule,lo,hi);
+    ({rule,lo,hi} = q);
     tried.clear();
     found.clear();
     last = null;
@@ -76,10 +97,11 @@ export function mountBoard(root, ctx) {
     host.innerHTML = `
       <div class="qb-tools">
         <b>C ${t("大调","major")} · ${free ? t("自由试听","Explore") : t("第 "+round+" 题","Round "+round)}</b>
-        ${free || jump ? "" : `<select aria-label="${t("匹配规则","Pitch rule")}" data-rule>
-          <option value="degree">${t("级数 · 跨八度","Degree · any octave")}</option>
-          <option value="exact">${t("精确音高","Exact pitch")}</option></select>`}
-        ${zone ? `<select data-zone aria-label="${t("限定把位","Fret range")}">${Array.from({length:21},(_,i) =>
+        ${retry && !jump ? ruleNames[rule] : ""}
+        ${free || jump || retry ? "" : `<select aria-label="${t("匹配规则","Pitch rule")}" data-rule>
+          <option value="degree">${ruleNames.degree}</option>
+          <option value="exact">${ruleNames.exact}</option></select>`}
+        ${zone && !retry ? `<select data-zone aria-label="${t("限定把位","Fret range")}">${Array.from({length:21},(_,i) =>
           `<option value="${i}">${t(i+"–"+(i+4)+" 品","Frets "+i+"–"+(i+4))}</option>`).join("")}</select>` : ""}
         ${button("flip",t("翻转弦序","Flip strings"))}
       </div>
@@ -93,13 +115,13 @@ export function mountBoard(root, ctx) {
       <div class="qb-scroll"><div class="qb-neck"></div></div>
       <div class="qb-readout" role="status"></div>
       <div class="qb-tools">
-        ${free ? "" : button("compare",t("再听所选音","Hear selection")) + button("next",t("下一题 →","Next →"))}
-        ${button("finish",t("结束练习","Finish"))}
+        ${free ? "" : button("compare",t("再听所选音","Hear selection")) + (retry ? "" : button("next",t("下一题 →","Next →")))}
+        ${button("finish",retry ? t("结束复习","End review") : t("结束练习","Finish"))}
       </div>
       <div class="qb-guide">${t("标准调弦 · 0 为空弦。每品升一个半音。低音弦到相邻高音弦通常升 5 个半音，3 弦到 2 弦只升 4 个，向高音弦跨过这里要多走一品。",
         "Standard tuning · 0 is an open string. Each fret adds one semitone. Moving to the next higher string adds five semitones except G to B (3 to 2), which adds four. Add one fret when crossing that pair upwards.")}</div>`;
     if (get("[data-rule]")) get("[data-rule]").value = rule;
-    if (zone) get("[data-zone]").value = lo;
+    if (zone && !retry) get("[data-zone]").value = lo;
     draw();
     update();
     if (q.anchor) center("start");
@@ -160,7 +182,7 @@ export function mountBoard(root, ctx) {
     const status = get(".qb-readout");
     if (!free) {
       get('[data-action="compare"]').hidden = !last;
-      get('[data-action="next"]').hidden = !complete;
+      if (!retry) get('[data-action="next"]').hidden = !complete;
       get('[data-action="hint"]').hidden = complete || hinted;
     }
     if (!last) {
@@ -184,7 +206,7 @@ export function mountBoard(root, ctx) {
     }
   }
 
-  host.onchange = ({target}) => {
+  if (!retry) host.onchange = ({target}) => {
     if (target.hasAttribute("data-rule")) rule = target.value;
     else { lo = +target.value; hi = lo+4; }
     start();
@@ -225,6 +247,6 @@ export function mountBoard(root, ctx) {
     }
     update();
   };
-  start(ctx.retry?.target);
+  start();
   return () => { ctx.stop(); host.remove(); };
 }
