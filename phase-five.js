@@ -69,8 +69,7 @@ try {
         await click("[data-action=next]");
         await match(true);
       }
-      await click("[data-action=finish]");
-      await p.waitForSelector("#quest > h2");
+      await p.waitForSelector("#quest > h2[data-saved]");
       assert.match(await p.innerText("#quest"), /★★☆.*21 XP/);
       await p.reload();
       await p.waitForSelector(".questGrid");
@@ -85,7 +84,8 @@ try {
       assert.equal(await prompt(), target);
       const before = await data();
       await match(true);
-      await click("[data-action=finish]");
+      await p.waitForSelector("#quest > h2[data-saved]");
+      await map();
       await p.waitForSelector(".questGrid");
       const after = await data();
       const last = after.history.at(-1);
@@ -121,14 +121,13 @@ try {
           if (i) await click("[data-action=next]");
           await match(true);
         }
-        await click("[data-action=finish]");
-        await match(false, second);
+        await p.waitForSelector("#quest > h2[data-saved]");
         await match(true, second);
-        for (let i = 0; i < 2; i++) {
+        for (let i = 0; i < 1; i++) {
           await second.click("[data-action=next]");
           await match(true, second);
         }
-        await click("#quest>button");
+        await click(".questTools button:nth-last-child(2)");
         await p.evaluate(k => new Promise(ready => {
           navigator.locks.request(k, () => new Promise(release => {
             window.releaseSave = release;
@@ -145,17 +144,18 @@ try {
         }
         await match(true);
         await match(false, second);
-        await Promise.all([map(), second.click("[data-action=finish]")]);
+        await match(true,second);
+        await map();
         assert.deepEqual(await data(), queued);
         assert.equal(await p.locator(".questGrid").count(), 0);
-        assert.equal(await second.locator("#quest > h2").count(), 0);
+        assert.equal(await second.locator("#quest > h2").count(), 1);
         await p.evaluate(() => window.releaseSave());
-        await Promise.all([p.waitForSelector(".questGrid"), second.waitForSelector("#quest > h2")]);
+        await Promise.all([p.waitForSelector(".questGrid"), second.waitForSelector("#quest > h2[data-saved]")]);
         const merged = await data();
         assert.deepEqual(await second.evaluate(k => JSON.parse(localStorage.getItem(k)), key), merged);
         assert.equal(merged.best.light1, 3);
         assert.equal(merged.xp, old.xp + 33 + 21 + 21);
-        assert.equal(merged.history.length, old.history.length + 9);
+        assert.equal(merged.history.length, old.history.length + 8);
         assert.deepEqual(merged.history.slice(0, old.history.length), old.history);
         const [earlier, later] = merged.history.slice(-2);
         assert.equal(earlier.target, later.target);
@@ -193,7 +193,8 @@ try {
         await tools(3);
         await click('[data-qh="0"]');
         await click('[data-qh="answer-4-2"]');
-        await click('[data-qh="next"]');
+        await p.waitForSelector("#quest > h2[data-saved]");
+        await map();
         await p.waitForSelector(".questGrid");
         const replayed = await data();
         const latest = replayed.history.at(-1);
@@ -228,7 +229,7 @@ try {
         await layout();
         if (i < 6) await click("[data-action=play]");
         else {
-          assert.equal(await p.locator("#quest > button, [data-qh=finish]").count(), 1);
+          assert.equal(await p.locator("[data-qh=skip]").count(), 1);
           if (i === 6) {
             await p.evaluate(() => {
               const resume = AudioContext.prototype.resume;

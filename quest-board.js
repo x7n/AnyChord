@@ -1,3 +1,4 @@
+import {neckHTML,link,pluck} from "./quest-neck.js";
 import { degrees } from "./memory.js";
 import { intervals } from "./ear.js";
 import { english } from "./i18n.js";
@@ -73,7 +74,7 @@ export function mountBoard(root, ctx) {
   let rule = jump || level === 3 ? "exact" : "degree";
   let lo = zone ? [0,5,9][level-1] : 0;
   let hi = zone ? lo+4 : free ? 24 : [5,12,24][level-1];
-  let q, flipped = false, hinted, last, complete, started, round = 0;
+  let q, skipped, flipped = false, hinted, last, complete, started, round = 0;
   const tried = new Set(), found = new Set();
   const get = selector => host.querySelector(selector);
   const play = midi => { ctx.stop(); ctx.play([midi]); };
@@ -91,7 +92,7 @@ export function mountBoard(root, ctx) {
     tried.clear();
     found.clear();
     last = null;
-    hinted = complete = false;
+    skipped = hinted = complete = false;
     round++;
     host.innerHTML = `
       <div class="qb-tools">
@@ -108,14 +109,14 @@ export function mountBoard(root, ctx) {
       <div class="qb-tools">
         ${free ? "" : button("play",t("▶ 听目标音","▶ Play target")) +
           button("ref",jump ? t("听起点","Play start") : t("听主音 C4","Play C4")) +
-          button("hint",t("提示","Hint"))}
+          button("hint",t("提示","Hint")) + button("skip",t("揭晓并跳过","Reveal & skip"))}
         ${button("stop",t("停止","Stop"))}
       </div>
       <div class="qb-scroll"><div class="qb-neck"></div></div>
       <div class="qb-readout" role="status"></div>
       <div class="qb-tools">
         ${free ? "" : button("compare",t("再听所选音","Hear selection")) + (retry ? "" : button("next",t("下一题 →","Next →")))}
-        ${button("finish",retry ? t("结束复习","End review") : t("结束练习","Finish"))}
+        ${free ? button("finish",t("退出探索","Exit explore")) : ""}
       </div>
       <div class="qb-guide">${t("标准调弦 · 0 为空弦。每品升一个半音。低音弦到相邻高音弦通常升 5 个半音，3 弦到 2 弦只升 4 个，向高音弦跨过这里要多走一品。",
         "Standard tuning · 0 is an open string. Each fret adds one semitone. Moving to the next higher string adds five semitones except G to B (3 to 2), which adds four. Add one fret when crossing that pair upwards.")}</div>`;
@@ -124,6 +125,7 @@ export function mountBoard(root, ctx) {
     draw();
     update();
     if (q.anchor) center("start");
+    if(round>1)host.scrollIntoView({block:"center"});
     started = Date.now();
     if (!free) play(q.midi);
   }
@@ -139,16 +141,18 @@ export function mountBoard(root, ctx) {
 
   function draw() {
     const board = get(".qb-neck");
-    const frets = Array.from({length:hi-lo+1},(_,i) => lo+i);
-    board.style.setProperty("--count",frets.length);
-    board.innerHTML = `<span>${t("弦","Str.")}</span>` + frets.map(f => `<span>${f}${[12,24].includes(f) ? " ••" : [3,5,7,9,15,17,19,21].includes(f) ? " •" : ""}</span>`).join("") +
-      Array.from({length:6},(_,i) => {
-        const s = flipped ? 6-i : i+1;
-        return `<span>${s} · ${pitches[strings[6-s]%12]}</span>` + frets.map(f =>
-          `<button type="button" data-string="${s}" data-fret="${f}" style="--wire:${1+s*.38}px"><span></span></button>`).join("");
-      }).join("");
+    board.innerHTML = neckHTML(lo,hi,flipped,(s,f)=>`<button type="button" data-string="${s}" data-fret="${f}"><span></span></button>`);
   }
-
+  function connect(){
+    if(last) link(host, q.anchor || [...found][0], last);
+  }
+  const resize = new ResizeObserver(connect);
+  resize.observe(host);
+  function resolve(){
+    const matched = [...found].map(p=>pitchName(p.midi)).join(" · ");
+    const label = (q.anchor ? pitchName(q.anchor.midi)+" → " : "") + (skipped ? targetName() : matched);
+    ctx.resolve(label, !skipped && !hinted && tried.size===found.size,skipped);
+  }
   function update() {
     const {anchor,answers,midi} = q;
     let prompt = free ? t("点按任意位置，试听并查看同名音。","Tap any position to hear it and see its other octaves.") :
@@ -178,11 +182,18 @@ export function mountBoard(root, ctx) {
       cell.firstChild.textContent = marker + label;
       cell.setAttribute("aria-label",place(p) + " " + marker + label);
     }
+    connect();
+    for(const field of host.querySelectorAll("select"))field.disabled=!!tried.size||hinted||complete;
     const status = get(".qb-readout");
     if (!free) {
       get('[data-action="compare"]').hidden = !last;
+      get('[data-action="skip"]').hidden=complete;
       if (!retry) get('[data-action="next"]').hidden = !complete;
       get('[data-action="hint"]').hidden = complete || hinted;
+    }
+    if(skipped){
+      status.textContent=t("答案 · ","Answer · ")+targetName()+" · "+answers.map(place).join(" / ");
+      return;
     }
     if (!last) {
       status.textContent = free ? t("自由试听不计分。","Explore freely without scoring.") :
@@ -191,9 +202,12 @@ export function mountBoard(root, ctx) {
       return;
     }
     const selected = place(last) + " · " + describe(last.midi);
-    if (free) { status.textContent = selected; return; }
+    const twins = neck.filter(p=>p.midi===last.midi+12 || p.midi===last.midi-12);
+    const twin=twins.find(p=>p.string===last.string)||twins[0];
+    const memory = twin ? " · "+t("相邻八度 ","Octave ")+pitchName(twin.midi)+" · "+place(twin) : "";
+    if (free) { status.textContent = selected+memory; return; }
     if (complete || found.has(last)) {
-      status.textContent = (complete ? t("完成！","Complete! ") : t("找到了！","Found! ")) + selected;
+      status.textContent = (complete ? t("完成！","Complete! ") : t("找到了！","Found! ")) + selected + memory;
     } else {
       const diff = last.midi-midi;
       const offset = rule === "degree" ? diff - 12*Math.round(diff/12) : diff;
@@ -208,7 +222,7 @@ export function mountBoard(root, ctx) {
   if (!retry) host.onchange = ({target}) => {
     if (target.hasAttribute("data-rule")) rule = target.value;
     else { lo = +target.value; hi = lo+4; }
-    start();
+    round--; start();
   };
   host.onclick = event => {
     const btn = event.target.closest("button");
@@ -221,6 +235,11 @@ export function mountBoard(root, ctx) {
       case "stop": return ctx.stop();
       case "finish": ctx.stop(); return ctx.finish();
       case "next": return start();
+      case "skip":
+        if(complete)return;
+        skipped=complete=true;
+        if(!tried.size||all)ctx.record({mode,level,target:q.target,string:null,fret:null,correct:false,hinted:true,ms:Date.now()-started,at:Date.now()});
+        update();center("hit");play(q.midi);resolve();return;
       case "hint":
         hinted = true;
         update();
@@ -228,7 +247,7 @@ export function mountBoard(root, ctx) {
         return;
     }
     const p = neck[(6-btn.dataset.string)*25 + +btn.dataset.fret];
-    play(p.midi);
+    play(p.midi);pluck(host,p.string);
     if (complete) return;
     last = p;
     if (!free) {
@@ -245,7 +264,8 @@ export function mountBoard(root, ctx) {
       }
     }
     update();
+    if(complete)resolve();
   };
   start();
-  return () => { ctx.stop(); host.remove(); };
+  return () => { resize.disconnect();ctx.stop(); host.remove(); };
 }

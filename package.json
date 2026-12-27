@@ -16,6 +16,6 @@
     "test:phase-two": "node phase-two.js",
     "test:phase-three": "node phase-three.js",
     "test:phase-four": "node phase-four.js",
-    "test:quests": "node quest-board.test.js && node quest-harmony.test.js && node phase-five.js"
+    "test:quests": "node quest-board.test.js && node quest-harmony.test.js && node phase-five.js && node quest-rounds.test.js"
   }
 }

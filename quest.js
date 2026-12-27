@@ -30,9 +30,7 @@ export function validEvent(e) {
 }
 function read() {
   const state = storage.read(key, { history: [], best: {}, xp: 0 }, (data) => ({
-    history: Array.isArray(data.history)
-      ? data.history.filter(validEvent)
-      : [],
+    history: Array.isArray(data.history) ? data.history.filter(validEvent) : [],
     best: Object.fromEntries(
       Object.entries(data.best ?? {}).filter(
         ([id, n]) =>
@@ -42,9 +40,12 @@ function read() {
     ),
     xp: between(data.xp, 0, Number.MAX_SAFE_INTEGER) ? data.xp : 0,
     ...(Array.isArray(data.pending) && {
-      pending: data.pending.filter((item) =>
-        isRecord(item) && validEvent(item.event) &&
-        between(item.stage, 0, 4) && validDate(item.due),
+      pending: data.pending.filter(
+        (item) =>
+          isRecord(item) &&
+          validEvent(item.event) &&
+          between(item.stage, 0, 4) &&
+          validDate(item.due),
       ),
     }),
     ...(between(data.revision, 1, Number.MAX_SAFE_INTEGER) && {
@@ -101,7 +102,8 @@ export function setupQuest() {
     const commit = (latest) => {
       started = true;
       const local = read();
-      const data = latest && latest.revision > (local.revision ?? 0) ? latest : local;
+      const data =
+        latest && latest.revision > (local.revision ?? 0) ? latest : local;
       update(data);
       data.revision = (data.revision ?? 0) + 1;
       // Keep quota failures and malformed saves confined to this tab.
@@ -158,7 +160,7 @@ export function setupQuest() {
     if (token !== version) return;
     const data = read();
     root.innerHTML = `<div class="questBanner"><h1>${t("听力闯关", "Ear quests")}</h1><b>${data.xp} XP · ★ ${Object.values(data.best).reduce((a, b) => a + b, 0)} / 72</b></div>
- <p>${t("每关完成至少三次首答并独立答对至少一次即可点亮星星。通过第一级开启下一关，逐级挑战更高难度。", "Make at least three first attempts with at least one unassisted hit to earn a star. Clear level 1 to open the next stage. Clear each level to unlock the next difficulty.")}</p><div class="questGrid"></div><div class="questTools"></div>`;
+ <p>${t("每关三个目标，找齐同名音只需两组。独立完成一个目标即可得星。通过第一级开启下一关。", "Three targets per stage, or two sets for Find every match. Earn a star with one unassisted target. Clear level 1 to unlock the next stage.")}</p><div class="questGrid"></div><div class="questTools"></div>`;
     const grid = root.querySelector(".questGrid");
     stages.forEach((mode, i) => {
       const card = document.createElement("article");
@@ -191,20 +193,20 @@ export function setupQuest() {
     action(root.firstChild, t("返回地图", "Map"), map);
     window.scrollTo(0, 0);
   }
+  const size = (mode) => (mode === "all" ? 2 : mode === "review" ? 1 : 3);
   function intro(mode, level) {
     header(mode, level);
     root.insertAdjacentHTML(
       "beforeend",
-      `<p>${t(...lessons[mode].slice(2))}</p><p>${t("完成至少三次首答后结束练习。独立答对得 10 XP，连续答对增加奖励。独立正确率达到 60% 得两星，全部独立答对得三星。", "Finish after at least three first attempts. Each unassisted hit earns 10 XP plus a streak bonus. Earn two stars at 60% unassisted accuracy and three at 100%.")}</p>`,
+      `<h2>${size(mode)} ${t("个目标", "targets")}</h2><p>${t(...lessons[mode].slice(2))}</p><p>${t("独立首答得 10 XP，连击有奖励。可重试或揭晓跳过，最后一题自动结算。", "Earn 10 XP per unaided first hit plus streak bonuses. Retry or reveal and skip. Results appear after the final target.")}</p>`,
     );
     action(root, t("开始挑战", "Start"), () => run(mode, level)).focus();
   }
   async function run(mode, level) {
     header(mode, level);
+    root.scrollIntoView({ block: "start" });
     const token = version;
-    let count = 0,
-      hits = 0,
-      streak = 0,
+    let streak = 0,
       earned = 0;
     root.insertAdjacentHTML(
       "beforeend",
@@ -214,14 +216,25 @@ export function setupQuest() {
     const alert = root.querySelector("[role=alert]");
     const mount = root.lastChild;
     const challenge = stages.includes(mode);
-    const counter = () => t("首答", "Attempts") + " " + count + " / 3+";
-    if (challenge) stats.textContent = counter();
+    const total = size(mode),
+      results = [];
+    let settled = false;
+    function progress() {
+      const n = results.length;
+      stats.className = "questMeter";
+      stats.innerHTML = `<b>${n} / ${total} · ${t("剩余 " + (total - n), total - n + " left")}</b> · ${t("连击", "Streak")} ×${streak} · +${earned} XP<progress value="${n}" max="${total}"></progress>`;
+    }
+    if (challenge) progress();
+    if (mode === "review")
+      stats.textContent = t(
+        "每轮任选一道错题。",
+        "Choose one target per review round.",
+      );
     function record(e) {
-      if (token !== version || !validEvent(e)) return;
+      if (settled || token !== version || !validEvent(e)) return;
       let gain = 0;
-      count++;
+
       if (e.correct && !e.hinted) {
-        hits++;
         streak++;
         gain = 10 + Math.min(5, streak - 1);
         earned += gain;
@@ -231,37 +244,100 @@ export function setupQuest() {
         data.pending = reviews([e], data.pending);
         data.xp += gain;
       });
-      stats.textContent = `${challenge ? counter() + " · " : ""}${t("独立答对", "Unaided hits")} ${hits} · ${t("连击", "Streak")} ×${streak} · +${earned} XP`;
+      progress();
     }
-    async function finish() {
-      if (token !== version) return;
-      if (!challenge) return map();
-      const score =
-        count < 3 || !hits
-          ? 0
-          : hits === count
-            ? 3
-            : hits / count >= 0.6
-              ? 2
-              : 1;
-      if (score)
+    function resolve(label, clean, skipped) {
+      if (settled || token !== version) return;
+      results.push({ label, clean, skipped });
+      progress();
+      if (results.length < total) {
+        let collection = root.querySelector(".questLoot");
+        if (!collection) {
+          collection = document.createElement("div");
+          collection.className = "questLoot";
+          stats.after(collection);
+        }
+        const chip = document.createElement("span");
+        chip.textContent = (skipped ? "↷ " : "◆ ") + label;
+        if (!clean) chip.className = "weak";
+        collection.append(chip);
+        return;
+      }
+      root.querySelector(".questLoot")?.remove();
+      settled = true;
+      mount.inert = true;
+      mount
+        .querySelectorAll("button:not(.slot button),select")
+        .forEach((b) => (b.hidden = true));
+      const hits = results.filter((r) => r.clean).length;
+      const score = !hits
+        ? 0
+        : hits === total
+          ? 3
+          : hits / total >= 0.6
+            ? 2
+            : 1;
+      if (challenge && score)
         save((data) => {
-          data.best[mode + level] = Math.max(score, data.best[mode + level] || 0);
+          data.best[mode + level] = Math.max(
+            score,
+            data.best[mode + level] || 0,
+          );
         });
-      header(mode, level);
-      const resultVersion = version;
-      await saved;
-      if (version !== resultVersion) return;
-      root.insertAdjacentHTML(
-        "beforeend",
-        `<h2>${stars(score)} · ${hits} / ${count} · +${earned} XP</h2>`,
+      const summary = document.createElement("h2");
+      summary.textContent =
+        (challenge ? stars(score) : t("复习完成", "Review complete")) +
+        " · " +
+        t("独立完成 ", "Unaided ") +
+        hits +
+        "/" +
+        total +
+        " · +" +
+        earned +
+        " XP";
+      const loot = document.createElement("div");
+      loot.className = "questLoot";
+      for (const result of results) {
+        const chip = document.createElement("span");
+        if (!result.clean) chip.className = "weak";
+        chip.textContent =
+          (result.skipped
+            ? t("跳过 · ", "Skipped · ")
+            : result.clean
+              ? t("点亮 · ", "Lit · ")
+              : t("再练 · ", "Practice · ")) + result.label;
+        loot.append(chip);
+      }
+      stats.replaceWith(summary, loot);
+      saved.then(() => (summary.dataset.saved = "true"));
+      const actions = document.createElement("div");
+      actions.className = "questTools";
+      loot.after(actions);
+      if (challenge && score) {
+        const next = stages[stages.indexOf(mode) + 1];
+        if (level === 1 && next)
+          action(actions, t("下一关 · ", "Next stage · ") + title(next), () =>
+            intro(next, 1),
+          );
+        else if (level < 3)
+          action(actions, t("下一等级", "Next level"), () =>
+            intro(mode, level + 1),
+          );
+      }
+      action(
+        actions,
+        challenge ? t("重练", "Replay") : t("选择复习题", "Choose review"),
+        async () => {
+          await saved;
+          if (token === version) run(mode, level);
+        },
       );
-      if (!score)
-        root.insertAdjacentHTML(
-          "beforeend",
-          `<p>${t("至少首答三次，独立答对一次即可过关。", "Make at least three attempts with one unaided hit to pass.")}</p>`,
-        );
-      action(root, t("再来一次", "Retry"), () => run(mode, level));
+      action(actions, t("休息 · 回地图", "Rest · Map"), map);
+      actions.inert = true;
+      saved.then(() => (actions.inert = false));
+      summary.tabIndex = -1;
+      summary.focus({ preventScroll: true });
+      root.scrollIntoView({ block: "start" });
     }
     try {
       const render = isBoardMode(mode)
@@ -276,7 +352,9 @@ export function setupQuest() {
         history,
         pending,
         record,
-        finish,
+        finish: map,
+        resolve,
+        beginReview: progress,
         stop: silence,
         play: (notes, onPlayed) => {
           if (token !== version) return;
@@ -294,8 +372,10 @@ export function setupQuest() {
           );
         },
       });
-      if (token === version) cleanup = dispose;
-      else dispose?.();
+      if (token === version) {
+        cleanup = dispose;
+        root.scrollIntoView({ block: "start" });
+      } else dispose?.();
     } catch (error) {
       if (token === version)
         alert.textContent = t(

@@ -1,0 +1,118 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+import { previewUrl } from "./preview-url.js";
+import { stages } from "./quest-lessons.js";
+
+const browser = await chromium.launch({ channel: "chrome" });
+try {
+  for (const [width, lang] of [
+    [360, "en"],
+    [1280, "zh-CN"],
+  ]) {
+    const p = await browser.newPage({
+      viewport: { width, height: 800 },
+      isMobile: width === 360,
+      hasTouch: width === 360,
+    });
+    p.setDefaultTimeout(4000);
+    const errors = [];
+    p.on("pageerror", (e) => errors.push(e.message));
+    await p.goto(previewUrl("quest"));
+    await p.evaluate(
+      ({ stages, lang }) => {
+        localStorage.setItem("anychord-language", lang);
+        localStorage.setItem(
+          "anychord-quests-v1",
+          JSON.stringify({
+            history: [],
+            best: Object.fromEntries(stages.map((m) => [m + 1, 1])),
+            xp: 0,
+          }),
+        );
+      },
+      { stages, lang },
+    );
+    await p.reload();
+    const click = (s) => (width === 360 ? p.tap(s) : p.click(s));
+    for (const [index, mode] of stages.entries()) {
+      const board = index < 5,
+        total = mode === "all" ? 2 : 3;
+      const action = (name) =>
+        board ? '[data-action="' + name + '"]' : '[data-qh="' + name + '"]';
+      const start = async () => {
+        await click(".questGrid article:nth-child(" + (index + 1) + ") button");
+        await click("#quest>button");
+        await p.waitForSelector(action("skip"));
+      };
+      const map = async () => {
+        await click("#quest>.earBar button");
+        await p.waitForSelector(".questGrid");
+      };
+      await start();
+      await map();
+      for (const skip of [false, true]) {
+        await start();
+        for (let n = 0; n < total; n++) {
+          assert.equal(
+            await p.locator(".questMeter progress").evaluate((e) => e.value),
+            n,
+          );
+          if (skip) await click(action("skip"));
+          else {
+            if (mode === "color") {
+              await click(action("play"));
+              await p.waitForSelector('[data-qh^="answer-"]:enabled');
+            }
+            await click(action("hint"));
+            await p.evaluate(
+              ({ board, mode }) => {
+                const cells = () => [
+                  ...document.querySelectorAll(
+                    board ? ".qb-neck button" : '[data-qh^="answer-"]:enabled',
+                  ),
+                ];
+                const right = (b) =>
+                  board
+                    ? b.dataset.state === "hint"
+                    : b.matches(".qh-right") || !!b.querySelector(".qh-right");
+                const wrong = () => cells().find((b) => !right(b));
+                if (!wrong()) throw Error(mode);
+                wrong().click();
+                wrong().click();
+                const targets = cells().filter(right);
+                if (!targets.length) throw Error("no match " + mode);
+                for (const cell of targets) {
+                  cell.click();
+                  if (mode !== "all") break;
+                }
+              },
+              { board, mode },
+            );
+            if (mode === "octave")
+              assert.equal(await p.locator(".pitch-link").count(), 1);
+          }
+          if (n < total - 1) await click(action("next"));
+        }
+        await p.waitForSelector("#quest>h2[data-saved]");
+        assert.equal(await p.locator(".questLoot span").count(), total);
+        assert.equal(
+          await p.locator(".questMount").evaluate((el) => el.inert),
+          true,
+        );
+        assert(
+          await p.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+        );
+        if (lang === "en")
+          assert.doesNotMatch(await p.innerText("#quest"), /\p{Script=Han}/u);
+        await map();
+      }
+      console.log(width, mode, "retry, completion, skip and exit passed");
+    }
+    assert.deepEqual(errors, []);
+    await p.close();
+  }
+} finally {
+  await browser.close();
+}

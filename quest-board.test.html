@@ -17,6 +17,7 @@
       play: notes => log.notes.push(notes),
       stop: () => log.stopped++,
       record: event => log.events.push(event),
+      resolve: (...args) => log.result=args,
       finish: () => log.finished = true,
     });
   };

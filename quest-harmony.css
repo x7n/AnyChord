@@ -46,29 +46,6 @@
   max-width: 100%;
   padding-bottom: 8px;
 }
-.qh-grid {
-  display: grid;
-  grid-template-columns: 40px repeat(var(--count), minmax(44px, 1fr));
-  text-align: center;
-  align-items: center;
-  gap: 2px;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-.qh-grid b {
-  position: sticky;
-  left: 0;
-  background: white;
-  padding: 10px 0;
-}
-.quest-harmony .qh-grid [data-qh] {
-  padding: 0 !important;
-  border-radius: 6px;
-  font-size: 13px;
-  background:
-    linear-gradient(transparent 48%, #bec6bb 48% 52%, transparent 52%), #f6f2e9;
-  color: #193b33;
-}
 .quest-harmony [data-qh]:enabled:hover {
   box-shadow: inset 0 0 0 2px #367562;
 }

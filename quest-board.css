@@ -33,40 +33,6 @@
   background: #133e35;
   scrollbar-color: #8fb3a5 #133e35;
 }
-.qb .qb-neck {
-  display: grid;
-  grid-template-columns: 48px repeat(var(--count), minmax(46px,1fr));
-  color: #edf6f2;
-  font-size: 12px;
-  width: max(100%, calc(48px + var(--count) * 46px));
-  padding-bottom: 6px;
-}
-.qb-neck > span {
-  display: grid;
-  place-items: center;
-  min-height: 30px;
-  white-space: pre;
-  color: #d8e9df;
-}
-.qb-neck > span:first-child, .qb-neck > span:nth-child(n+2):has(+ button) {
-  position: sticky;
-  left: 0;
-  background: #10392f;
-  z-index: 1;
-}
-.qb .qb-neck button {
-  height: 44px;
-  border-radius: 0;
-  padding: 0;
-  font-size: 12px;
-  font-weight: 600;
-  border-right: 2px solid #67847a;
-  background: linear-gradient(#a2b6aa,#a2b6aa) center / 100% var(--wire) no-repeat;
-  touch-action: manipulation;
-}
-.qb .qb-neck button[data-fret="0"] { border-right: 4px solid #f8e5b8; }
-.qb .qb-neck button:hover { background-color: #356358; }
-.qb .qb-neck button:focus-visible { outline: 2px solid white; outline-offset: -3px; }
 .qb-neck button span:not(:empty) {
   display: grid;
   place-items: center;
@@ -87,3 +53,5 @@
   padding: 10px 12px;
 }
 .qb-guide { color: #536b61; font-size: 13px; }
+.qb-neck [data-state=""] span:not(:empty) {color:#fff3df;min-width:24px;height:24px;background:#2b170cba;border-radius:6px;text-shadow:0 1px 2px #140700}
+.qb-neck button[data-state="hit"] span {box-shadow:0 0 18px #74fcd8}

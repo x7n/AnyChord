@@ -72,7 +72,7 @@ try {
               check(log.events.length===(mode==="all"?count+1:1),"repeat scoring");
               check(log.events.slice(1).every(e=>e.hinted && e.correct),"hint flags");
               check(!document.querySelector('[data-action=next]').hidden,"complete");
-              finish();
+              check(log.result,"settled");
               mount(mode,level,lang,retry);
               check(log.notes.at(-1)[0]===n,"retry pitch");
               cells().find(matches).click();
@@ -97,7 +97,7 @@ try {
                 check(stage()===0,"assisted round must stay due");
               }
               check(!document.querySelector("[data-rule],[data-zone],[data-action=next]"),"review stays on selected question");
-              finish();
+              check(log.result,"settled");
             }
           }
         }

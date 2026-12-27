@@ -138,6 +138,7 @@ try {
               window.played = onPlayed;
             },
             stop: () => {},
+            resolve: (...args)=>window.result=args,
             finish: () => (window.finished = true),
             record: (e) => events.push(e),
           });
@@ -182,6 +183,7 @@ try {
       return [string, fret];
     }), [null, null]);
     await check();
+    if(await page.locator('[data-qh=skip]').count()) await click("skip");
     assert.equal(await page.locator('[data-qh^="answer-"]:enabled').count(), 0);
     assert.equal(await page.evaluate(() => events.length), 2);
     await click("next");

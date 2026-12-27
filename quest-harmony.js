@@ -1,3 +1,4 @@
+import { neckHTML, pluck } from "./quest-neck.js";
 import { english } from "./i18n.js";
 import { isBoardMode, lessons, stages } from "./quest-lessons.js";
 import { strings, pitches, pitchName, types, chordLabel } from "./music.js";
@@ -21,34 +22,28 @@ const formula = (q) =>
 const button = (key, label, cls = "", extra = "") =>
   `<button type="button" data-qh="${key}" class="${cls}" ${extra}>${label}</button>`;
 const row = (html) => `<div class="qh-row">${html}</div>`;
-const sequence = (n) => Array.from({ length: n }, (_, i) => i);
-
-function grid(count, t, cell) {
-  return `<div class="qh-scroll"><div class="qh-grid" style="--count:${count}"><b>♯</b>${sequence(
-    count,
-  )
-    .map((f) => `<span>${f}</span>`)
-    .join("")}${sequence(6)
-    .map(
-      (i) =>
-        `<b>${i + 1} ${pitches[strings[5 - i] % 12]}</b>` +
-        sequence(count)
-          .map((f) =>
-            cell(
-              i + 1,
-              f,
-              t(`${i + 1} 弦 ${f} 品`, `String ${i + 1}, fret ${f}`),
-            ),
-          )
-          .join(""),
-    )
-    .join("")}</div></div>`;
+function grid(count, t, cell, flipped = false) {
+  return (
+    '<div class="qh-scroll"><div class="qh-grid">' +
+    neckHTML(0, count - 1, flipped, (s, f) =>
+      cell(s, f, t(`${s} 弦 ${f} 品`, `String ${s}, fret ${f}`)),
+    ) +
+    "</div></div>"
+  );
 }
 function drill(el, ctx, t) {
   const { mode, level, retry } = ctx;
   const pool = questions(mode, level);
   const qualityName = (q) => t(types[q][0], english(types[q][0]));
-  let q, hint, answer, start, heard;
+  let flipped = false,
+    attempted,
+    skipped,
+    assembly = [],
+    q,
+    hint,
+    answer,
+    start,
+    heard;
   const color = mode === "color",
     build = mode === "build";
   function next() {
@@ -57,16 +52,25 @@ function drill(el, ctx, t) {
       ? pool.find((item) => item.target === retry.target)
       : choices[Math.floor(Math.random() * choices.length)];
     if (!q) {
-      el.innerHTML = t("此题版本已失效。", "Question version unavailable.") +
+      el.innerHTML =
+        t("此题版本已失效。", "Question version unavailable.") +
         row(button("finish", t("结束复习", "End review")));
       el.querySelector("button").onclick = ctx.finish;
       return;
     }
-    hint = false;
+    if (build && !retry) {
+      if (!assembly.length)
+        assembly = pool
+          .filter((item) => item.root === q.root && item.quality === q.quality)
+          .slice(-3);
+      q = assembly.shift();
+    }
+    skipped = attempted = hint = false;
     answer = null;
     heard = false;
     start = color ? null : performance.now();
     render();
+    el.scrollIntoView({ block: "center" });
   }
   const chord = (quality) =>
     types[quality].slice(2).map((step) => rootMidi(q.root) + step);
@@ -75,9 +79,13 @@ function drill(el, ctx, t) {
     const goal = notes[index],
       name = chordLabel(root, quality);
     const key = color ? quality : goal.string + "-" + goal.fret;
-    const done = answer !== null;
+    const done = skipped || answer === key;
     const state = (value) =>
-      done && value === key ? "qh-right" : answer === value ? "qh-wrong" : "";
+      (done || hint) && value === key
+        ? "qh-right"
+        : answer === value
+          ? "qh-wrong"
+          : "";
     const before = color || build ? [] : voicing(root, source);
     const title = color
       ? t(`听辨 ${root} 和弦的色彩`, `Identify the ${root} chord quality`)
@@ -116,9 +124,8 @@ function drill(el, ctx, t) {
         : "") +
       button("stop", t("停止", "Stop")) +
       (!done && !hint ? button("hint", t("提示", "Hint")) : "") +
-      (retry
-        ? done ? "" : button("finish", t("结束复习", "End review"))
-        : button("finish", t("完成练习", "Finish")));
+      (!color ? button("flip", t("翻转弦序", "Flip strings")) : "") +
+      (!done ? button("skip", t("揭晓并跳过", "Reveal & skip")) : "");
     const choices = color
       ? row(
           options
@@ -132,21 +139,35 @@ function drill(el, ctx, t) {
             )
             .join(""),
         )
-      : grid(5, t, (s, f, label) => {
-          const current = (
-            done ? notes : build ? notes.filter((n) => n !== goal) : before
-          ).find((n) => n.string === s && n.fret === f);
-          const muted = !notes.some((n) => n.string === s);
-          const value = s + "-" + f;
-          const mark =
-            muted && !f ? "×" : current ? (done ? current.degree : "●") : "";
-          return button(
-            "answer-" + value,
-            mark,
-            `${current && !state(value) ? "qh-dot" : ""} ${state(value)}`,
-            `aria-label="${label} ${mark}" ${done || s !== goal.string ? "disabled" : ""}`,
-          );
-        });
+      : grid(
+          5,
+          t,
+          (s, f, label) => {
+            const current = (
+              build
+                ? notes.filter(
+                    (n, i) =>
+                      i < index ||
+                      (done && i === index) ||
+                      (retry && (done || n !== goal)),
+                  )
+                : done
+                  ? notes
+                  : before
+            ).find((n) => n.string === s && n.fret === f);
+            const muted = !notes.some((n) => n.string === s);
+            const value = s + "-" + f;
+            const mark =
+              muted && !f ? "×" : current ? (done ? current.degree : "●") : "";
+            return button(
+              "answer-" + value,
+              `<span class="${state(value) || (current ? "qh-dot" : "")}">${mark || (state(value) ? (value === key ? "?" : "×") : "")}</span>`,
+              "",
+              `aria-label="${label} ${mark}" ${done || s !== goal.string ? "disabled" : ""}`,
+            );
+          },
+          flipped,
+        );
     const clue = color
       ? t("目标音级 ", "Target degrees ") + formula(quality)
       : build
@@ -164,7 +185,7 @@ function drill(el, ctx, t) {
         : ` · ${before[index].note} (${before[index].degree}) → ${goal.note} (${goal.degree})`;
     const detail = color
       ? answer !== key
-        ? ` · ${t("你的选择","You chose")} ${qualityName(answer || key)} (${formula(answer || key)})`
+        ? ` · ${t("你的选择", "You chose")} ${qualityName(answer || key)} (${formula(answer || key)})`
         : ""
       : t(
           ` · ${goal.string} 弦 ${goal.fret} 品 · ${goal.degree} = ${goal.note}`,
@@ -184,12 +205,21 @@ function drill(el, ctx, t) {
               "qh-primary",
             ),
         )
-      : "";
+      : answer
+        ? `<p class="qh-feedback">${t("再试一次，比较目标音。", "Try again. Compare with the target.")}</p>`
+        : "";
+    const scroll = el.querySelector(".qh-scroll")?.scrollLeft || 0;
     el.innerHTML = `<h3>${title}</h3><p>${instruction}</p>${row(controls)}<div role="status">${hint && !done ? `<p>${clue}</p>` : ""}${feedback}</div>${choices}${color ? `<h4>${t("对比试听", "Compare by ear")}</h4>` + row(options.map((o) => button("compare-" + o, "▶ " + chordLabel(root, o) + " · " + qualityName(o) + (done || hint ? " · " + formula(o) : ""))).join("")) : ""}`;
+    if (scroll) el.querySelector(".qh-scroll").scrollLeft = scroll;
     el.onclick = (e) => {
       const action = e.target.closest("button")?.dataset.qh;
       if (!action) return;
       const value = action.slice(action.indexOf("-") + 1);
+      if (action === "flip") {
+        flipped = !flipped;
+        render();
+        return;
+      }
       if (action === "stop") ctx.stop();
       if (action === "finish") {
         ctx.stop();
@@ -216,28 +246,57 @@ function drill(el, ctx, t) {
         if (retry) ctx.finish();
         else next();
       }
-      if (action.startsWith("answer-") && !done && (!color || heard)) {
-        const [string, fret] = color ? [null, null] : value.split("-").map(Number);
-        answer = value;
+      if (
+        !done &&
+        (action === "skip" ||
+          (action.startsWith("answer-") && (!color || heard)))
+      ) {
+        skipped = action === "skip";
+        const [string, fret] =
+          color || skipped ? [null, null] : value.split("-").map(Number);
+        answer = skipped ? null : value;
+        const correct = answer === key;
+        if (!attempted)
+          ctx.record({
+            mode,
+            level,
+            target: q.target,
+            string,
+            fret,
+            correct,
+            hinted: hint || skipped,
+            ms: start === null ? 0 : Math.round(performance.now() - start),
+            at: Date.now(),
+          });
         render();
-        ctx.record({
-          mode,
-          level,
-          target: q.target,
-          string,
-          fret,
-          correct: value === key,
-          hinted: hint,
-          ms: Math.round(performance.now() - start),
-          at: Date.now(),
-        });
+        if (string) {
+          pluck(el, string);
+          ctx.play([strings[6 - string] + fret]);
+        } else if (skipped)
+          ctx.play(color ? chord(quality) : notes.map((n) => n.midi));
+        if (correct || skipped) {
+          ctx.resolve(
+            color
+              ? name
+              : name +
+                  " · " +
+                  goal.string +
+                  "/" +
+                  goal.fret +
+                  " · " +
+                  goal.note,
+            correct && !attempted && !hint,
+            skipped,
+          );
+        }
+        attempted = true;
       }
     };
   }
   next();
 }
 
-function heatmap(el, ctx, t) {
+function heatmap(el, ctx, t, flipped = false) {
   const cells = new Map();
   for (const e of ctx.history) {
     if (e.string == null || e.fret == null) continue;
@@ -252,32 +311,38 @@ function heatmap(el, ctx, t) {
           `${s.n} attempts · ${percent(s.accuracy)} correct · ${(s.ms / 1000).toFixed(1)} s average · ${percent(s.hints)} hinted`,
         )
       : t("暂无记录", "No attempts yet");
-  const board = grid(25, t, (s, f, label) => {
-    const key = s + "-" + f,
-      data = stats(cells.get(key) || []);
-    const band = !data
-      ? "empty"
-      : data.n < 5
-        ? "new"
-        : data.score < 0.5
-          ? "low"
-          : data.score < 0.8
-            ? "mid"
-            : "high";
-    return button(
-      key,
-      data ? percent(data.accuracy) : "–",
-      "qh-" + band,
-      `aria-label="${label} · ${metrics(data)}" aria-pressed="false"`,
-    );
-  });
+  const board = grid(
+    25,
+    t,
+    (s, f, label) => {
+      const key = s + "-" + f,
+        data = stats(cells.get(key) || []);
+      const band = !data
+        ? "empty"
+        : data.n < 5
+          ? "new"
+          : data.score < 0.5
+            ? "low"
+            : data.score < 0.8
+              ? "mid"
+              : "high";
+      return button(
+        key,
+        `<span class="qh-${band}">${data ? percent(data.accuracy) : "–"}</span>`,
+        "",
+        `aria-label="${label} · ${metrics(data)}" aria-pressed="false"`,
+      );
+    },
+    flipped,
+  );
   el.innerHTML = `<h3>${t("全部练习", "All practice")}</h3><p>${metrics(stats(ctx.history))}</p>
  <p>${t("每格显示选择该弦和品位时的正确率。点格试听并查看记录，左右滑动至 24 品。", "Each cell shows accuracy for taps on that string and fret. Tap to hear a note and inspect its history. Scroll across to fret 24.")}</p>
  ${row(["empty", "new", "low", "mid", "high"].map((band, i) => `<span class="qh-${band}">${t(["未练", "不足 5 次", "需巩固", "进步中", "熟练"][i], ["Unseen", "Under 5", "Practice", "Improving", "Fluent"][i])}</span>`).join(""))}
- <p class="qh-feedback" role="status">${t("熟练度综合正确率、用时、提示率和次数。", "Fluency weighs accuracy, time, hints and sample size.")}</p>${board}`;
+ <p class="qh-feedback" role="status">${t("熟练度综合正确率、用时、提示率和次数。", "Fluency weighs accuracy, time, hints and sample size.")}</p>${row(button("flip", t("翻转弦序", "Flip strings")))}${board}`;
   el.onclick = (e) => {
     const cell = e.target.closest("[data-qh]");
     if (!cell) return;
+    if (cell.dataset.qh === "flip") return heatmap(el, ctx, t, !flipped);
     el.querySelector('[aria-pressed="true"]')?.setAttribute(
       "aria-pressed",
       "false",
@@ -286,18 +351,15 @@ function heatmap(el, ctx, t) {
     const [s, f] = cell.dataset.qh.split("-").map(Number),
       midi = strings[6 - s] + f;
     el.querySelector('[role="status"]').textContent =
-      pitchName(midi) +
-      " · " +
-      cell.getAttribute("aria-label");
+      pitchName(midi) + " · " + cell.getAttribute("aria-label");
+    pluck(el, s);
     ctx.play([midi]);
   };
 }
 function review(el, ctx, t) {
   let active = true,
     cleanup;
-  const queue = ctx.pending.filter(({ event }) =>
-    stages.includes(event.mode),
-  );
+  const queue = ctx.pending.filter(({ event }) => stages.includes(event.mode));
   const now = Date.now();
   el.innerHTML =
     `<h3>${t("到期复习", "Due now")} · ${queue.filter((item) => item.due <= now).length}</h3><p>${t("错题和提示题立即复习。独立答对后依次间隔 10 分钟、1 天、3 天、7 天。", "Review missed or hinted questions immediately. Unaided successes space reviews by 10 minutes, then 1, 3 and 7 days.")}</p>` +
@@ -322,9 +384,9 @@ function review(el, ctx, t) {
     const { mode, level } = retry;
     const child = document.createElement("div");
     el.replaceChildren(child);
+    ctx.beginReview?.(retry);
     const childCtx = { ...ctx, mode, level, retry };
-    if (!isBoardMode(mode))
-      cleanup = mountHarmony(child, childCtx);
+    if (!isBoardMode(mode)) cleanup = mountHarmony(child, childCtx);
     else {
       try {
         const { mountBoard } = await import("./quest-board.js");
