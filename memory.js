@@ -546,7 +546,7 @@ export function memory(diagram, buttons) {
             : "✓ 正确"
           : reveal
             ? "已揭晓，计入错题"
-            : "再试一次") +
+            : "回答错误，请到「错题复练」中复习") +
       " · " +
       (firstMs / 1000).toFixed(1) +
       " 秒　" +

@@ -29,6 +29,7 @@ export const readingEn = {
   击弦: "Hammer-on",
   勾弦: "Pull-off",
   答对了: "Correct!",
+  再试一次: "Try again.",
   强弱拍: "Accents",
   切分: "Syncopation",
   附点: "Dotted rhythm",

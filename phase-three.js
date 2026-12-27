@@ -177,16 +177,11 @@ try {
       }
       for (const [i, k] of [1, 2, 1, 2].entries()) {
         const q = page.locator("#reading section:last-child div").nth(i);
-        await q
-          .locator("button")
-          .nth(k - 1)
-          .click();
-        assert.equal(
-          await q
-            .innerText()
-            .then((s) => s.includes(en ? "Correct!" : "答对了")),
-          true,
-        );
+        const options = q.locator("button");
+        await options.nth(2 - k).click();
+        assert.equal(await q.locator("output").innerText(), en ? "Try again." : "再试一次");
+        await options.nth(k - 1).click();
+        assert.equal(await q.locator("output").innerText(), en ? "Correct!" : "答对了");
       }
       await check(en);
       await press("aside [data-jump=directory]");

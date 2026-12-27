@@ -192,7 +192,7 @@ const fragments = {
   "✓ 改对了，保留首答记录": "✓ Corrected. First attempt kept",
   "✓ 正确": "✓ Correct",
   "已揭晓，计入错题": "Revealed. Added to review",
-  再试一次: "Incorrect",
+  "回答错误，请到「错题复练」中复习": "Incorrect. Select Review mistakes to practice this shape.",
   正确率: "Accuracy",
   "正确 ": "Correct ",
   "平均 ": "Average ",

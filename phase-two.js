@@ -368,11 +368,22 @@ try {
     assert.equal(await b.evaluate(() => document.activeElement.id), "guess");
     for (const answered of [false, true]) {
       if (answered) {
-        if (action === "#review") await b.click("#reveal");
-        else {
-          await b.fill("#guess", "C");
+        if (action === "#review") {
+          await b.click("#reveal");
+          assert.match(await b.innerText("#feedback"), /^Revealed\. Added to review/);
+          await b.click("header [data-lang=zh-CN]");
+          assert.match(await b.innerText("#feedback"), /^已揭晓，计入错题/);
+          await b.click("header [data-lang=en]");
+        } else {
+          await b.fill("#guess", "H");
           await b.press("#guess", "Enter");
+          assert.match(await b.innerText("#feedback"), /^回答错误.*错题复练/);
+          await b.click("header [data-lang=en]");
+          assert.match(await b.innerText("#feedback"), /^Incorrect\. Select Review mistakes/);
+          await b.click("header [data-lang=zh-CN]");
         }
+        assert(await b.isDisabled("#submitGuess"));
+        assert(await b.isEnabled("#review"));
       }
       assert.equal(await b.isDisabled("#guess"), answered);
       const { nodes } = await cdp.send("Accessibility.getFullAXTree");
