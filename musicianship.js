@@ -246,7 +246,7 @@ function trainer(panel, choices) {
     update();
   }
   pad.onpointerdown = (e) => {
-    if (e.button === 0 && e.isPrimary) tap(e);
+    if (e.button === 0) tap(e);
   };
   pad.onclick = (e) => {
     if (!e.detail) tap(e);

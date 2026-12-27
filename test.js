@@ -1,3 +1,4 @@
+import "./favorites.test.js";
 import { enumerate, types, tones, pitches, flats, strings } from "./music.js";
 import assert from "node:assert/strict";
 let total = 0,

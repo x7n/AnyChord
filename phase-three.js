@@ -84,17 +84,29 @@ try {
     await timing.evaluate(() => { window.clicks = []; });
     await panel.locator(".runRow button:first-child").click();
     await timing.waitForFunction(() => window.clicks.length === 12);
+    const tapPad = panel.locator(".runRow button:last-child");
+    await offset(0);
+    await tapPad.evaluate((button) => {
+      button.dispatchEvent(new PointerEvent("pointerdown", { pointerType: "mouse", button: 2, isPrimary: true }));
+      button.dispatchEvent(new PointerEvent("pointerdown", { pointerType: "touch", pointerId: 1, isPrimary: true }));
+    });
+    await offset(id === "rhythm" ? 0.375 : 0.1875);
+    await tapPad.evaluate((button) => {
+      button.dispatchEvent(new PointerEvent("pointerdown", { pointerType: "touch", pointerId: 2, isPrimary: false }));
+      button.dispatchEvent(new MouseEvent("click", { detail: 1 }));
+    });
+    assert.deepEqual(await panel.locator(".drill b").allTextContents(), ["2 / " + total, "0"]);
     await offset(3.1);
     await panel.locator("input:enabled").waitFor();
-    await panel.locator(".runRow button:last-child").evaluate((button, { input, last }) => {
+    await tapPad.evaluate((button, { input, last }) => {
       const event = input === "pointerdown"
-        ? new PointerEvent(input, { isPrimary: true })
+        ? new PointerEvent(input, { pointerType: "touch", pointerId: 3, isPrimary: false })
         : input === "click" ? new MouseEvent(input) : new KeyboardEvent("keydown", { key: input });
       Object.defineProperty(event, "timeStamp", { value: performance.now() - (3.1 - last) * 1000 });
       button.dispatchEvent(event);
       button.click();
     }, { input, last });
-    assert.deepEqual(await panel.locator(".drill b").allTextContents(), ["1 / " + total, "0"]);
+    assert.deepEqual(await panel.locator(".drill b").allTextContents(), ["3 / " + total, "0"]);
     assert.match(await panel.innerText("[role=status]"), /合拍/);
   }
   await timing.close();

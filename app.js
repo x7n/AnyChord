@@ -3,7 +3,7 @@ import { storage, isRecord } from "./storage.js";
 import { studio, listenButton } from "./studio.js";
 import { setupLanguage } from "./i18n.js";
 import { study } from "./study.js";
-import { selections, levels, diagramStart } from "./shapes.js";
+import { selections, levels, diagramStart, validFavorite } from "./shapes.js";
 import {
   chordLabel,
   keyOptions,
@@ -51,25 +51,6 @@ function loadFavorites() {
   return storage.read("anychord-v1", {}, (data) =>
     isRecord(data) ? Object.fromEntries(Object.entries(data).filter(validFavorite)) : {},
   );
-}
-function validFavorite([key, args]) {
-  if (!Array.isArray(args) || args.length !== 4) return false;
-  const [v, root, name, type] = args;
-  if (!isRecord(v) || !Number.isInteger(root) || root < 0 || root > 11 ||
-      typeof name !== "string" || !/^[A-G][♯♭]{0,2}$/.test(name) ||
-      typeof type !== "string" || !Object.hasOwn(types, type)) return false;
-  const { f, fingers, notes, bar, pos, level, hint } = v;
-  const six = (a) => Array.isArray(a) && a.length === 6 && a.every(Number.isInteger);
-  return six(f) && six(fingers) && six(notes) &&
-    key === [root, name, type, ...f].join("_") &&
-    f.every((x, i) => x >= -1 && x <= 15 &&
-      notes[i] === (x < 0 ? -1 : (strings[i] + x) % 12) &&
-      fingers[i] >= 0 && fingers[i] <= 4) &&
-    Number.isInteger(pos) && pos >= 1 && pos <= 15 &&
-    Number.isInteger(level) && level >= 0 && level < levels.length &&
-    (hint == null || (typeof hint === "string" && !/[<>&]/.test(hint))) &&
-    (bar == null || (Number.isInteger(bar.i) && Number.isInteger(bar.j) &&
-      bar.i >= 0 && bar.i < bar.j && bar.j < 6 && bar.fret === f[bar.i]));
 }
 window.addEventListener("storage", (event) => {
   if (event.key !== "anychord-v1" && event.key !== null) return;
