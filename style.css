@@ -2108,3 +2108,20 @@ aside #saved:hover {
 #earFeedback { flex:1 1 180px; line-height:1.6; }
 .earStats { border-top:1px solid var(--edge); padding-top:16px; margin-top:16px; }
 #earScore { margin-right:auto; }
+
+#listeningVolume:not([hidden]) {display:flex;align-items:center;gap:12px;margin:12px 0;justify-content:end}
+#listeningVolume input {width:min(36vw,220px);accent-color:#185441;height:36px}
+#listeningVolume output {min-width:4ch}
+#quest {padding:clamp(10px,2vw,26px)}
+#quest p {line-height:1.6}
+.questBanner {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;background:linear-gradient(120deg,#103e35,#256250);color:white;padding:20px;border-radius:16px}
+.questBanner h1 {margin:0;color:inherit}
+.questBanner b {color:#ffca99}
+.questGrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.questGrid article {border:1px solid var(--edge);border-radius:16px;padding:14px}
+.questGrid h2 {margin:0;font-size:18px}
+.questGrid p {font-size:14px}
+.questGrid button,.questTools button,#quest>button,#quest>.earBar button {min-height:44px;height:auto;border-radius:10px;white-space:normal;background:#185441;color:white;padding:8px;margin:2px}
+.questGrid button {width:calc(33.33% - 4px);font-size:13px;padding:5px 0}
+.questGrid button:disabled {background:#edf0ed;color:#596760;cursor:default}
+.questTools {margin-top:18px}
