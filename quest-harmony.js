@@ -71,7 +71,7 @@ function drill(el, ctx, t) {
     hint = false;
     answer = null;
     heard = false;
-    start = performance.now();
+    start = color ? null : performance.now();
     render();
   }
   const chord = (quality) =>
@@ -119,7 +119,9 @@ function drill(el, ctx, t) {
         : "") +
       button("stop", t("停止", "Stop")) +
       (!done && !hint ? button("hint", t("提示", "Hint")) : "") +
-      (!retry ? button("finish", t("完成练习", "Finish")) : "");
+      (retry
+        ? done ? "" : button("finish", t("结束复习", "End review"))
+        : button("finish", t("完成练习", "Finish")));
     const choices = color
       ? row(
           options
@@ -197,12 +199,13 @@ function drill(el, ctx, t) {
         ctx.finish();
       }
       if (action === "play") {
-        if (!heard) {
+        const current = q;
+        ctx.play(color ? chord(quality) : notes.map((n) => n.midi), () => {
+          if (q !== current || heard || !el.onclick) return;
           heard = true;
           if (color) start = performance.now();
           render();
-        }
-        ctx.play(color ? chord(quality) : notes.map((n) => n.midi));
+        });
       }
       if (action === "before") ctx.play(before.map((n) => n.midi));
       if (action.startsWith("compare-")) ctx.play(chord(value));
@@ -332,9 +335,7 @@ function review(el, ctx, t) {
     const retry = queue[Number(selected.dataset.qh)].event;
     const { mode, level } = retry;
     const child = document.createElement("div");
-    el.innerHTML = row(button("finish", t("结束复习", "End review")));
-    el.querySelector("button").onclick = () => ctx.finish();
-    el.append(child);
+    el.replaceChildren(child);
     const childCtx = { ...ctx, mode, level, retry };
     if (["color", "build", "transform"].includes(mode))
       cleanup = mountHarmony(child, childCtx);

@@ -173,7 +173,8 @@ export function setupQuest() {
       const card = document.createElement("article");
       grid.append(card);
       const open = !i || data.best[stages[i - 1] + 1];
-      const suggested = recommendLevel(data.history, mode);
+      const unlocked = !data.best[mode + 1] ? 1 : data.best[mode + 2] ? 3 : 2;
+      const suggested = Math.min(unlocked, recommendLevel(data.history, mode));
       card.innerHTML = `<h2>0${i + 1} · ${title(mode)}</h2><p>${open ? t("推荐等级 ", "Suggested level ") + suggested : t("先通过上一关", "Clear the previous stage")}</p>`;
       for (let level = 1; level <= 3; level++) {
         const b = action(
@@ -181,7 +182,7 @@ export function setupQuest() {
           level + " " + stars(data.best[mode + level] || 0),
           () => intro(mode, level),
         );
-        b.disabled = !open || (level > 1 && !data.best[mode + (level - 1)]);
+        b.disabled = !open || level > unlocked;
         b.setAttribute(
           "aria-label",
           title(mode) + " " + level + " " + stars(data.best[mode + level] || 0),
@@ -226,8 +227,6 @@ export function setupQuest() {
     const challenge = stages.includes(mode);
     const counter = () => t("首答", "Attempts") + " " + count + " / 3+";
     if (challenge) stats.textContent = counter();
-    if (challenge && !boardModes.has(mode))
-      action(root, t("结束练习", "Finish"), finish);
     function record(e) {
       if (token !== version || !validEvent(e)) return;
       data.history = [...data.history.slice(-1999), { ...e }];
@@ -282,13 +281,20 @@ export function setupQuest() {
         record,
         finish,
         stop: silence,
-        play: (notes) => {
-          if (token === version)
-            unlock(
-              (ctx) => exercise(ctx, [notes]),
-              () =>
-                (alert.textContent = t("无法播放声音", "Audio unavailable")),
-            );
+        play: (notes, onPlayed) => {
+          if (token !== version) return;
+          unlock(
+            (ctx) => {
+              if (token !== version) return;
+              exercise(ctx, [notes]);
+              alert.textContent = "";
+              onPlayed?.();
+            },
+            () => {
+              if (token === version)
+                alert.textContent = t("无法播放声音", "Audio unavailable");
+            },
+          );
         },
       });
       if (token === version) cleanup = dispose;

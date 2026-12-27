@@ -14,7 +14,8 @@ try {
     await page.goto(server.resolvedUrls.local[0]+"quest-board.test.html");
     await page.waitForSelector(".qb-neck");
     for (const lang of ["zh","en"]) {
-      await page.evaluate(lang => {
+      await page.evaluate(async lang => {
+        const { reviews } = await import("./quest-harmony-model.js");
         const check = (ok, name) => { if (!ok) throw Error(name); };
         const action = name => document.querySelector('[data-action="'+name+'"]').click();
         const cells = () => [...document.querySelectorAll("[data-string]")];
@@ -71,12 +72,32 @@ try {
               check(log.notes.at(-1)[0]===n,"retry pitch");
               cells().find(matches).click();
               check(log.events[0].target===retry.target && log.events[0].correct,"retry target");
+              if (mode === "all") {
+                const history = [retry];
+                const stage = () => reviews([...history,...log.events])[0].stage;
+                check(stage()===0,"partial replay must stay due");
+                cells().find(c=>!matches(c)).click();
+                cells().filter(matches).forEach(c=>c.click());
+                check(stage()===0,"missed round must stay due");
+                history.push(...log.events);
+                mount(mode,level,lang,retry);
+                cells().filter(matches).forEach(c=>c.click());
+                check(stage()===1,"one clean round earns one interval");
+                history.push(...log.events);
+                mount(mode,level,lang,retry);
+                cells().find(matches).click();
+                check(stage()===1,"incomplete round cannot advance");
+                action("hint");
+                cells().filter(matches).forEach(c=>c.click());
+                check(stage()===0,"assisted round must stay due");
+              }
               action("finish");
               check(log.finished && log.stopped,"finish");
             }
           }
         }
         mount("interval",1,lang,{target:"board1|exact|0|5|59|3|0"});
+        check(document.querySelector(".qb-prompt").textContent.includes(lang==="zh"?"大三度":"major third"),"G to B interval label");
         document.querySelector('[data-string="2"][data-fret="0"]').click();
         check(log.events[0].correct,"G to B");
         for (const rule of ["degree","exact"]) {

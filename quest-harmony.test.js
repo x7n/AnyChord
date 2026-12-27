@@ -15,6 +15,7 @@ for (const level of [1, 2, 3]) {
   for (const mode of ["build", "transform", "color"]) {
     const pool = questions(mode, level);
     assert(pool.length);
+    if (mode === "color") assert.equal(pool.length, [6, 11, 20][level - 1]);
     assert.equal(new Set(pool.map((q) => q.target)).size, pool.length);
     for (const { root, quality, notes, source, index } of pool) {
       assert.deepEqual(
@@ -93,6 +94,8 @@ try {
           "quest-harmony.js",
           "quest-harmony-model.js",
           "music.js",
+          "shapes.js",
+          "storage.js",
           "style.css",
           "quest-harmony.css",
         ].includes(path)
@@ -117,7 +120,10 @@ try {
             lang,
             history,
             retry,
-            play: (notes) => plays.push(notes),
+            play: (notes, onPlayed) => {
+              plays.push(notes);
+              window.played = onPlayed;
+            },
             stop: () => {},
             finish: () => (window.finished = true),
             record: (e) => events.push(e),
@@ -151,6 +157,8 @@ try {
     assert(await page.evaluate(() => window.finished));
     await page.evaluate(() => mount("color"));
     await click("play");
+    assert.equal(await page.locator('[data-qh^="answer-"]:enabled').count(), 0);
+    await page.evaluate(() => played());
     await click("compare-major");
     await click("answer-m");
     await check();

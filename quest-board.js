@@ -1,24 +1,20 @@
+import { degrees } from "./memory.js";
+import { intervals } from "./ear.js";
+import { english } from "./i18n.js";
 import { strings, pitches, steps } from "./music.js";
 import "./quest-board.css";
 
 const note = midi => pitches[midi % 12] + (Math.floor(midi / 12) - 1);
-const degrees = ["1","♯1","2","♯2","3","4","♯4","5","♯5","6","♯6","7"];
-const degree = midi => degrees[midi % 12];
+const degree = midi => degrees(midi)[0];
 const pick = list => list[Math.floor(Math.random() * list.length)];
 const neck = strings.flatMap((open, i) =>
   Array.from({length: 25}, (_, fret) => ({string: 6-i, fret, midi: open+fret})));
-const intervals = [
-  ["小二度","minor second"], ["大二度","major second"], ["小三度","minor third"],
-  ["大三度","major third"], ["纯四度","perfect fourth"], ["三全音","tritone"],
-  ["纯五度","perfect fifth"], ["小六度","minor sixth"], ["大六度","major sixth"],
-  ["小七度","minor seventh"], ["大七度","major seventh"], ["纯八度","octave"],
-];
 
 function question(mode, level, rule, lo, hi, retry) {
   const range = neck.filter(p => p.fret >= lo && p.fret <= hi);
   const jump = mode === "interval" || mode === "octave";
   const distances = mode === "octave" ? [12] :
-    [[4,5,7], [2,3,4,5,7,9], intervals.map((_,i) => i+1)][level-1];
+    [[4,5,7], [2,3,4,5,7,9], intervals.slice(1).map((_,i) => i+1)][level-1];
   const available = new Set(range.map(p => p.midi));
   let anchor, midi;
   if (retry) {
@@ -139,7 +135,8 @@ export function mountBoard(root, ctx) {
       t("点亮一个匹配的位置","Light up one matching position");
     if (anchor) {
       const d = midi-anchor.midi;
-      prompt = `◆ ${place(anchor)} · ${note(anchor.midi)} ${d>0?"↑":"↓"} ${t(...intervals[Math.abs(d)-1])}`;
+      const interval = intervals[Math.abs(d)];
+      prompt = `◆ ${place(anchor)} · ${note(anchor.midi)} ${d>0?"↑":"↓"} ${t(interval,english(interval).toLowerCase())}`;
       if (level < 3 || hinted || complete) prompt += t(`（${Math.abs(d)} 个半音）`,` (${Math.abs(d)} semitones)`);
     }
     if (!free && (level === 1 || hinted || complete)) prompt += " · " + targetName();
@@ -221,7 +218,9 @@ export function mountBoard(root, ctx) {
       complete = all ? found.size === q.answers.length : correct;
       if (record) {
         const at = Date.now();
-        ctx.record({mode,level,target:q.target,string:p.string,fret:p.fret,correct,hinted,ms:at-started,at});
+        const event = {mode,level,target:q.target,string:p.string,fret:p.fret,correct,hinted,ms:at-started,at};
+        if (all && complete && !hinted && tried.size === found.size) event.cleanCompletion = true;
+        ctx.record(event);
       }
     }
     update();

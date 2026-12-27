@@ -49,6 +49,8 @@ try {
           .nth(labels.findIndex((x) => (x === degree) === correct))
           .click();
       };
+      await click('[data-lang="' + lang + '"]');
+      assert.equal(await prompt(), target);
       await match(false);
       await match(true);
       assert.equal((await data()).history.length, 1);
@@ -81,7 +83,7 @@ try {
       const due = reviews(after.history);
       assert.equal(due.length, 1);
       assert(due[0].due >= last.at + 600000);
-      await click("[data-qh=finish]");
+      await click("[data-action=finish]");
       await tools(3);
       assert.match(await p.innerText(".questMount h3"), /· 0$/);
       await map();
@@ -106,16 +108,39 @@ try {
           "transform",
         ])
           d.best[mode + "1"] = 1;
+        d.history.push(...Array(10).fill({
+          ...d.history[0], correct: true, ms: 100, at: Date.now(),
+        }));
         localStorage.setItem(k, JSON.stringify(d));
       }, key);
       await p.reload();
+      assert.match(await p.innerText(".questGrid article:first-child p"), /2$/);
       for (let i = 2; i <= 8; i++) {
         await click(".questGrid article:nth-child(" + i + ") button");
         await click("#quest>button");
         await p.waitForSelector(i < 6 ? ".qb-neck" : ".quest-harmony");
         await layout();
         if (i < 6) await click("[data-action=play]");
-        else await click("[data-qh=play]");
+        else {
+          assert.equal(await p.locator("#quest > button, [data-qh=finish]").count(), 1);
+          if (i === 6) {
+            await p.evaluate(() => {
+              const resume = AudioContext.prototype.resume;
+              AudioContext.prototype.resume = function () {
+                AudioContext.prototype.resume = resume;
+                return Promise.reject(new Error("Audio unavailable"));
+              };
+            });
+            await click("[data-qh=play]");
+            await p.waitForSelector("#quest [role=alert]:not(:empty)");
+            assert.equal(await p.locator('[data-qh^="answer-"]:enabled').count(), 0);
+          }
+          await click("[data-qh=play]");
+          if (i === 6) {
+            await p.waitForSelector('[data-qh^="answer-"]:enabled');
+            assert.equal(await p.innerText("#quest [role=alert]"), "");
+          }
+        }
         await map();
       }
       await tools(4);

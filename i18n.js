@@ -403,6 +403,7 @@ export function setupLanguage() {
   }
   function set(language) {
     observer.disconnect();
+    const changed = en !== (language === "en");
     en = language === "en";
     document.documentElement.lang = en ? "en" : "zh-CN";
     buttons.forEach((b) =>
@@ -411,7 +412,7 @@ export function setupLanguage() {
         b.dataset.lang === document.documentElement.lang,
       ),
     );
-    document.dispatchEvent(new Event("languageChange"));
+    if (changed) document.dispatchEvent(new Event("languageChange"));
     walk(document.documentElement);
     observe();
   }

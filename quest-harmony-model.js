@@ -1,40 +1,23 @@
 import { pitches, strings, tones } from "./music.js";
+import { selections } from "./shapes.js";
 
-// Low E to high E. Each transformation moves just one sounding string.
-export const shapes = {
-  A: {
-    major: "x02220",
-    m: "x02210",
-    sus2: "x02200",
-    sus4: "x02230",
-    7: "x02020",
-    maj7: "x02120",
-    m7: "x02010",
-  },
-  D: {
-    major: "xx0232",
-    m: "xx0231",
-    sus2: "xx0230",
-    sus4: "xx0233",
-    7: "xx0212",
-    maj7: "xx0222",
-    m7: "xx0211",
-  },
-  E: {
-    major: "022100",
-    m: "022000",
-    sus4: "022200",
-    7: "020100",
-    maj7: "021100",
-    m7: "020000",
-  },
-};
 const tiers = [
   ["major", "m"],
   ["sus2", "sus4"],
   ["7", "maj7", "m7"],
 ];
 export const qualities = (level) => tiers.slice(0, level).flat();
+const shapes = Object.fromEntries(
+  ["A", "D", "E"].map((root) => [
+    root,
+    Object.fromEntries(qualities(3).flatMap((quality) => {
+      const grip = selections(pitches.indexOf(root), quality).find(
+        ({ f }) => f.includes(0),
+      );
+      return grip ? [[quality, grip.f]] : [];
+    })),
+  ]),
+);
 export const degrees = [
   "1",
   "",
@@ -54,10 +37,9 @@ export const rootMidi = (root) =>
 export function voicing(root, quality) {
   const pc = pitches.indexOf(root),
     names = tones(pc, root, quality);
-  return [...shapes[root][quality]].flatMap((digit, i) => {
-    if (digit === "x") return [];
-    const fret = Number(digit),
-      midi = strings[i] + fret;
+  return shapes[root][quality].flatMap((fret, i) => {
+    if (fret < 0) return [];
+    const midi = strings[i] + fret;
     return [
       {
         string: 6 - i,
@@ -129,7 +111,9 @@ export function reviews(history) {
     const key = JSON.stringify([event.mode, event.level, event.target]);
     const previous = pending.get(key);
     const missed = !event.correct || event.hinted;
-    if (!previous && !missed) continue;
+    if (!missed && !previous) continue;
+    if (!missed && event.mode === "all" && event.cleanCompletion !== true)
+      continue;
     const stage = missed ? 0 : Math.min(4, previous.stage + 1);
     const due = event.at + [0, 10, 1440, 4320, 10080][stage] * 60000;
     pending.set(key, { event, stage, due });

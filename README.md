@@ -139,13 +139,13 @@ npm test
 npm run build
 ```
 
-The build writes to `dist/`. Browser tests require Google Chrome installed locally. Start an independent loopback server for verification. Leave ports 5186–5188 untouched.
+The build writes to `dist/`. Browser tests require Google Chrome installed locally. Use port 5191 for the user preview. Leave ports 5186–5188 untouched.
 
 ```sh
 npm run dev -- --port 5191
 ```
 
-All seven browser suites default to `http://127.0.0.1:5191`. Keep the verification server running and run the tests in a second terminal in the project root. If you choose another independent port, set `PREVIEW_URL` to its matching loopback URL.
+All seven browser suites default to `http://127.0.0.1:5191`. Keep the user preview running and run the tests in a second terminal in the project root. If you choose another independent port, set `PREVIEW_URL` to its matching loopback URL.
 
 ```sh
 npm run test:browser
@@ -191,6 +191,12 @@ The map has eight stages with three levels each. Read the tip, start, make at le
 
 The browser keeps your best stars, XP and up to 2,000 recent quest attempts locally. Each record stores the mode, level, target, string and fret where applicable, correctness, hint use, elapsed milliseconds and timestamp. Switching language during a quest returns to the map. Recorded attempts and XP remain, while stars require finishing the round.
 
-The board starts in C major. Match a degree across octaves or select exact pitch. Try finding all matching positions, navigating by intervals or octaves and limiting the fret range. **Explore** lets you hear individual positions without scoring. In chord stages, compare colors, fill in missing chord tones and move one voice to transform a chord. The heatmap combines accuracy, response time, hints and sample count. A missed or hinted target enters Review immediately. Correct answers without a hint reschedule that target for 10 minutes, one day, three days and then seven days. You can review early.
+The board starts in C major. **Flip strings** reverses the row order without changing the target or your progress. Match a degree across octaves or select exact pitch. Try finding all matching positions, navigating by intervals or octaves and limiting the fret range. **Explore** lets you hear individual positions without scoring. In chord stages, compare colors, fill in missing chord tones and move one voice to transform a chord. The heatmap combines accuracy, response time, hints and sample count. A missed or hinted target enters Review immediately. Correct answers without a hint reschedule that target for 10 minutes, one day, three days and then seven days. In **Find every match**, each position keeps its own first attempt. Only the last position of a round completed without misses or hints advances review, once. You can review early.
 
-With Chrome installed and a preview running, use `PREVIEW_URL=http://127.0.0.1:5191 npm run test:quests` for board, harmony and integrated bilingual desktop and phone checks.
+For isolated quest verification with Chrome, leave the user preview on 5191 untouched. Start a dedicated loopback server with `npm run dev -- --port 5298`. In a second terminal, run the board, harmony and bilingual desktop and phone checks.
+
+```sh
+PREVIEW_URL=http://127.0.0.1:5298 npm run test:quests
+```
+
+Stop only the dedicated 5298 server when finished.
