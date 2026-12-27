@@ -128,13 +128,13 @@ select {
   gap: 7px;
 }
 #degrees button {
-  background: #ffffff12;
+  background: #245b49;
   border: 1px solid #ffffff35;
   min-width: 49px;
   font-weight: bold;
 }
 #degrees button:hover {
-  background: #ffffff33;
+  background: #387460;
 }
 #degrees button[aria-pressed="true"] {
   background: #fa955e;
@@ -394,11 +394,11 @@ article > .diagram {
   #degrees {
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
+    grid-template-columns: repeat(7, minmax(min-content, 1fr));
     gap: 4px;
   }
   #degrees button {
-    min-width: 0;
+    min-width: min-content;
     font-size: 12px;
     padding: 0;
     height: 34px;
@@ -1554,6 +1554,7 @@ aside #saved:hover {
 .welcome {
   padding: 36px;
   background:
+    linear-gradient(90deg, #133e35cf 62%, transparent 78%),
     url("/guitar.svg") right center/auto 100% no-repeat,
     linear-gradient(105deg, #133e35, #29634d);
   color: white;
@@ -1696,6 +1697,7 @@ aside #saved:hover {
   }
   .welcome {
     background-position:
+      center,
       right -125px center,
       center;
   }
@@ -1727,9 +1729,11 @@ aside #saved:hover {
   }
   .welcome {
     background-size:
+      cover,
       auto 64%,
       cover;
     background-position:
+      center,
       right -116px top,
       center;
   }
@@ -1845,9 +1849,11 @@ aside #saved:hover {
   }
   .welcome {
     background-position:
+      center,
       right -98px top,
       center;
     background-size:
+      cover,
       auto 105px,
       cover;
     padding: 18px;
