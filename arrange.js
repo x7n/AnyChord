@@ -49,14 +49,14 @@ function validPick(x) {
     valid(x[2], choices(x[0], x[1]).length)
   );
 }
-function validEntry(x) {
+function validEntry(x, fields) {
   return (
     Array.isArray(x?.pair) &&
     x.pair.length === 2 &&
     x.pair.every(validPick) &&
     Array.isArray(x.ctx) &&
-    x.ctx.length === 6 &&
-    x.ctx.every((item, i) => valid(item, [6, 8, 4, 3, 3, 3][i])) &&
+    x.ctx.length === fields.length &&
+    fields.every(([, options], i) => valid(x.ctx[i], options.length)) &&
     typeof x.note === "string" &&
     x.note.length <= 300
   );
@@ -85,16 +85,12 @@ export function arrange(diagram, stop, lab) {
     done: Array.isArray(x?.done) ? x.done.filter(validLesson) : [],
   }));
   const data = progress();
-  const book = () =>
-    storage.read(bookKey, [], (x) =>
-      Array.isArray(x) ? x.filter(validEntry) : [],
-    );
   let tab = 0,
     pair = [
       [0, "major", 0],
       [0, "major", 1],
     ],
-    ctx = [0, 0, 0, 0, 0, 0],
+    ctx = contextFields(t).map(() => 0),
     note = "";
   let timer,
     quiz,
@@ -171,6 +167,10 @@ export function arrange(diagram, stop, lab) {
     const host = panel.querySelector("section");
     if (tab === 3) return chart.render(host);
     const fields = contextFields(t);
+    const book = () =>
+      storage.read(bookKey, [], (x) =>
+        Array.isArray(x) ? x.filter((entry) => validEntry(entry, fields)) : [],
+      );
     const list = book();
     const active = tab === 0 ? lessonPair(current) : pair;
     const models = active.map((p) => grip(p));

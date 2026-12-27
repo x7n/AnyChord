@@ -309,6 +309,42 @@ try {
     assert.equal(await p.locator(".savedNote").first().innerText(), "other tab");
     await act("compare0");
     assert.equal(await p.inputValue("#arrange textarea"), "");
+    const selectors = p.locator("#arrange .contextGrid select");
+    const lastOptions = await selectors.evaluateAll(nodes =>
+      nodes.map(node => node.options.length - 1),
+    );
+    for (const [i, index] of lastOptions.entries()) await set("ctx" + i, index);
+    await p.fill("#arrange textarea", "根音 · Bass");
+    await act("save");
+    await p.evaluate(() => {
+      const key = "anychord-arrangements-v1";
+      const [saved] = JSON.parse(localStorage.getItem(key));
+      const { ctx } = saved;
+      const invalid = [
+        ctx.slice(1),
+        [...ctx, 0],
+        ctx.with(0, -1),
+        ctx.with(1, 0.5),
+        ...ctx.map((value, i) => ctx.with(i, value + 1)),
+      ];
+      localStorage.setItem(key, JSON.stringify([
+        saved,
+        ...invalid.map(ctx => ({ ...saved, ctx, note: "invalid" })),
+      ]));
+    });
+    for (const lang of ["zh-CN", "en"]) {
+      await p.click("[data-lang=" + lang + "]");
+      await p.reload();
+      await act("tab6");
+      assert.deepEqual(await p.locator(".savedNote").allTextContents(), ["根音 · Bass"]);
+      await act("open0");
+      assert.deepEqual(
+        await selectors.evaluateAll(nodes => nodes.map(node => node.selectedIndex)),
+        lastOptions,
+        "Every final selector option must survive a bilingual saved arrangement round trip",
+      );
+    }
+    assert.deepEqual(errors, []);
     await context.close();
   }
 } finally {
