@@ -1,6 +1,6 @@
 # AnyChord
 
-AnyChord is a bilingual guitar reference and practice app for standard tuning. Compare ways to play a chord, work through 30 lessons, explore common progressions, turn your own scale degrees into a chord chart, or practice recognizing notes and shapes. Everything runs in the browser. Listen to individual voicings and practice changes to a click. No account or microphone is required.
+AnyChord is a bilingual guitar reference and practice app for standard tuning. Compare ways to play a chord, work through guitar and arrangement lessons, explore common progressions, turn your own scale degrees into a chord chart, or practice recognizing notes and shapes. Everything runs in the browser. Listen to individual voicings and practice changes to a click. No account or microphone is required.
 
 ## Quick start
 
@@ -24,7 +24,7 @@ Desktop navigation runs across the top, with tools for the current section on th
 | Section | What you can do |
 | --- | --- |
 | Home | Continue the last lesson, open a tool directly or return to a recently used activity. |
-| Learn | Browse all 30 lessons by stage or jump to the current lesson. Open Reading music for TAB and notation. |
+| Learn | Browse the original course by stage, jump to the current lesson or open [Chord Colors & Arrangement](#chord-colors--arrangement). Open Reading music for TAB and notation. |
 | Chords | Look up shapes, compare chord colors, explore 14 progressions, open the diagram guide and view favorites. |
 | Practice | Choose Fretboard notes, Name the chord, Find the shape, Chord changes, Metronome, Rhythm, Strumming or Fingerpicking. |
 | Ear Training | Open [Ear quests](#ear-quests) or practice freely. Recognize scale degrees, ascending intervals, chord qualities and diatonic chords. |
@@ -64,7 +64,7 @@ For C, compare open C with the A shape at fret 3, the E shape at fret 8 and the 
 
 In Chords, tap **Listen** under a diagram to hear that voicing. Tap again to stop. Each sounding string plays at its own pitch in standard tuning, including open strings and octave doublings. Muted strings are silent. Web Audio synthesizes a short triangle-wave tone per string. These are pitch references, without guitar samples or automatic accompaniment. Starting another sound, switching tools or hiding the tab stops playback.
 
-Open **Chord colors** to choose the root, quality and shortlisted shape for A and B independently. Listen to each separately. Start with C and Cmaj7, then compare two positions of C. The comparison groups sounding pitch classes, so an omitted fifth matters while octave changes and doublings do not.
+Open **Chord colors** to choose the root, quality and shortlisted shape for A and B independently. Listen to each separately. Start with C and Cmaj7, then compare two positions of C. The summary groups notes by pitch class. Under each diagram, compare exact pitches, doublings and gaps in semitones. Orange tags mark tones unique to one side, crossed-out tones are absent and green highlights pitches shared in the same octave.
 
 ## Time your changes
 
@@ -74,7 +74,7 @@ Open **Practice → Chord changes**. Choose two grips, read the finger numbers f
 
 ## Learn and explore harmony
 
-**Learn** displays the full directory in six stages. Stage shortcuts move to a group without changing your current lesson. Select any title, try the worked example, open the self-check answer, and mark the lesson complete when ready. Use **Back to contents** or continue with the previous and next buttons. Related chords and progressions open directly from a lesson.
+The original course in **Learn** groups 30 lessons into six stages. Stage shortcuts move to a group without changing your current lesson. Select any title, try the worked example, open the self-check answer, and mark the lesson complete when ready. Use **Back to contents** or continue with the previous and next buttons. Related chords and progressions open directly from a lesson.
 
 | Lessons | Stage | What you practice |
 | --- | --- | --- |
@@ -213,7 +213,7 @@ Stop only the dedicated 5298 server when finished.
 
 ## Chord Colors & Arrangement
 
-Open **Learn → Chord Colors & Arrangement** at `#/arrange`, or follow the link from **Chords → Chord colors**. The original 30 lessons and their progress remain separate. The ten-stage directory lets you jump between 40 bilingual lessons. Mark each lesson complete when ready.
+Open **Learn → Chord Colors & Arrangement** at `#/arrange`, or follow the link from **Chords → Chord colors**. Progress is tracked separately from the [original course](#learn-and-explore-harmony). The ten-stage directory lets you jump between 40 bilingual lessons. Mark each lesson complete when ready.
 
 | Lessons | Try this |
 | --- | --- |
@@ -228,7 +228,7 @@ Open **Learn → Chord Colors & Arrangement** at `#/arrange`, or follow the link
 | 36–38 | Check register conflicts, verse and chorus contrast, and solo versus band texture. |
 | 39–40 | In **Challenge**, keep one C as the reference. Try a different C inversion, then a suspended chord. Select an intent, describe your trade-off, check it and save both versions. |
 
-**Blind comparison** imports the lab pair or copies A to a different grip. Play X to start three trials. Answers advance automatically and the last answer ends the round. Identical pitch sets cannot be distinguished by this synth. Orange tags mark differences, crossed-out tones are absent and green highlights exact shared pitches. Audio uses simultaneous triangle waves with level compensation for voice count and coherent unisons. Perceived loudness varies with register and playback equipment. String material, open-string resonance, dynamics and touch require a real guitar.
+**Blind comparison** imports the lab pair or copies A to a different grip. Play X to start three trials. Answers advance automatically and the last answer ends the round. If both grips sound the same notes with the same doublings, choose another grip before starting. Audio uses simultaneous triangle waves with level compensation for voice count and coherent unisons. Perceived loudness varies with register and playback equipment. String material, open-string resonance, dynamics and touch require a real guitar.
 
 For your own chart, use **Play**, preview your degrees, change individual grips, then choose **Analyze voices**. A starts with those grips. Edit either path independently. The chart uses the same major and natural minor conventions as Play, in groups of eight for display. The root row tracks the lowest sounding instance of the root. Bass and top use actual pitches. Inner voices match by rank, leaving blanks where voices disappear. This is one possible correspondence. It cannot identify voice crossings. No chart playback, rhythm, song or backing track is generated.
 
@@ -236,4 +236,4 @@ For your own chart, use **Play**, preview your degrees, change individual grips,
 
 Theory references include the [Open Music Theory extension exercises](https://viva.pressbooks.pub/app/uploads/sites/12/2021/07/WK-Chord-Symbols-with-Extensions.pdf) for chord symbols and Puget Sound’s [Voice Leading Seventh Chords](https://musictheory.pugetsound.edu/mt21c/VoiceLeadingSeventhChordsIntro.html) and [Successive Seventh Chords](https://musictheory.pugetsound.edu/mt21c/SuccessiveSeventhChords.html) for resolution and common tones. Style choices are listening prompts. A chord has no fixed emotional meaning.
 
-Run `PREVIEW_URL=http://127.0.0.1:5192 npm run test:colors` against a running preview with Chrome installed. The suite checks grip pitches, octave spelling, the full course, both languages, phone and desktop layouts, isolated Web Audio events, blind trials, chart import and saved comparisons.
+Run `PREVIEW_URL=http://127.0.0.1:5292 npm run test:colors` against a running preview with Chrome installed. The suite checks grip pitches, octave spelling, the full course, both languages, phone and desktop layouts, isolated Web Audio events, blind trials, chart import and saved comparisons.
