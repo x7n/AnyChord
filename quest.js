@@ -71,7 +71,7 @@ export function setupQuest() {
     .querySelector("#listening")
     .addEventListener("toolEnter", () => (volume.hidden = false));
   let saved = Promise.resolve();
-  function save(update) {
+  async function persist(update) {
     let started = false;
     const commit = () => {
       started = true;
@@ -79,15 +79,16 @@ export function setupQuest() {
       update(data);
       storage.setItem(key, JSON.stringify(data));
     };
-    saved = saved.then(async () => {
-      try {
-        if (!navigator.locks) return commit();
-        await navigator.locks.request(key, commit);
-      } catch (error) {
-        if (started) throw error;
-        commit();
-      }
-    });
+    try {
+      if (!navigator.locks) return commit();
+      await navigator.locks.request(key, commit);
+    } catch (error) {
+      if (started) throw error;
+      commit();
+    }
+  }
+  function save(update) {
+    saved = Promise.all([saved, persist(update)]).then(() => {});
   }
   let cleanup,
     version = 0;

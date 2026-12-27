@@ -47,24 +47,9 @@ export const lessons = {
     "比较新旧和弦，先找出不变的音。",
     "Compare both chords and identify their shared tones first.",
   ],
-  explore: [
-    "自由探索",
-    "Explore",
-    "点击指板，比较不同位置的音高。",
-    "Tap the board to compare pitches.",
-  ],
-  heatmap: [
-    "训练热图",
-    "Heatmap",
-    "查看各位置的首答表现。",
-    "Inspect first attempts by position.",
-  ],
-  review: [
-    "错题复习",
-    "Review",
-    "重做过去的错题。",
-    "Try missed questions again.",
-  ],
+  explore: ["自由探索", "Explore"],
+  heatmap: ["训练热图", "Heatmap"],
+  review: ["错题复习", "Review"],
 };
 export const modes = Object.keys(lessons);
 export const stages = modes.slice(0, 8);

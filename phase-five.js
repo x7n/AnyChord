@@ -31,6 +31,8 @@ try {
       };
       if (width === 360 && lang === "en")
         await p.addInitScript(() => Object.defineProperty(navigator, "locks", { value: undefined }));
+      if (width === 360 && lang === "zh-CN")
+        await p.addInitScript(() => { AudioParam.prototype.cancelAndHoldAtTime = undefined; });
       await p.goto(previewUrl("home"));
       await click('[data-lang="' + lang + '"]');
       await click("#quick [data-page=quest]");
@@ -40,6 +42,12 @@ try {
       await click(".questGrid button:enabled");
       await click("#quest>button");
       await p.waitForSelector(".qb-prompt");
+      if (width === 360 && lang === "zh-CN") {
+        await click("[data-action=play]");
+        await p.fill("#listeningVolume input", "50");
+        await click("[data-action=stop]");
+        await p.fill("#listeningVolume input", "0");
+      }
       const prompt = () => p.innerText(".qb-prompt");
       const target = await prompt();
       const match = async (correct, tab = p) => {
@@ -128,8 +136,16 @@ try {
           }));
         }), key);
         const queued = await data();
-        await Promise.all([match(true), second.click("[data-action=finish]")]);
-        await map();
+        await match(true);
+        for (const tab of [p, second]) {
+          await tab.evaluate(() => {
+            Math.random = () => 0;
+            document.querySelector("[data-action=next]").click();
+          });
+        }
+        await match(true);
+        await match(false, second);
+        await Promise.all([map(), second.click("[data-action=finish]")]);
         assert.deepEqual(await data(), queued);
         assert.equal(await p.locator(".questGrid").count(), 0);
         assert.equal(await second.locator("#quest > h2").count(), 0);
@@ -137,9 +153,14 @@ try {
         await Promise.all([p.waitForSelector(".questGrid"), second.waitForSelector("#quest > h2")]);
         const merged = await data();
         assert.equal(merged.best.light1, 3);
-        assert.equal(merged.xp, old.xp + 33 + 21 + 10);
-        assert.equal(merged.history.length, old.history.length + 7);
+        assert.equal(merged.xp, old.xp + 33 + 21 + 21);
+        assert.equal(merged.history.length, old.history.length + 9);
         assert.deepEqual(merged.history.slice(0, old.history.length), old.history);
+        const [earlier, later] = merged.history.slice(-2);
+        assert.equal(earlier.target, later.target);
+        assert(earlier.correct && !later.correct && earlier.at <= later.at);
+        assert.deepEqual(merged.pending.find(item => item.event.target === later.target),
+          { event: later, stage: 0, due: later.at });
         await second.close();
         assert((await p.innerText(".questBanner")).includes(merged.xp + " XP"));
         const miss = { ...old.history[0], mode: "build", target: "h1:A:major:-:1",

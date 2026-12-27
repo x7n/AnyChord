@@ -86,7 +86,10 @@ function drill(el, ctx, t) {
             `${name} · 在 ${goal.string} 弦找到 ${goal.degree} 级音`,
             `${name} · Find degree ${goal.degree} on string ${goal.string}`,
           )
-        : `${chordLabel(root, source)} → ${name}`;
+        : t(
+            `${chordLabel(root, source)} → ${name} · 改变第 ${goal.string} 弦`,
+            `${chordLabel(root, source)} → ${name} · Change string ${goal.string}`,
+          );
     const instruction = color
       ? t(
           "先听目标，再选择和弦类型。可用同根音和弦作对比。",
@@ -94,12 +97,12 @@ function drill(el, ctx, t) {
         )
       : build
         ? t(
-            "补齐空缺的和弦音。第 0 品表示空弦，× 表示不弹。",
-            "Fill the missing chord tone. Fret 0 is open. × means muted.",
+            "补齐开放指型中空缺的和弦音。第 0 品表示空弦，× 表示不弹。",
+            "Fill the missing tone in the open shape. Fret 0 is open. × means muted.",
           )
         : t(
-            "移动一个音，点击新位置。第 0 品表示空弦，× 表示不弹。",
-            "Move one note by tapping its new position. 0 is open and × is muted.",
+            "点击指定弦上的新位置，变成目标和弦的开放指型。0 表示空弦，× 表示不弹。",
+            "Tap the new fret on that string to form the target open shape. 0 is open and × is muted.",
           );
     const options = qualities(level);
     const controls =
@@ -141,7 +144,7 @@ function drill(el, ctx, t) {
             "answer-" + value,
             mark,
             `${current && !state(value) ? "qh-dot" : ""} ${state(value)}`,
-            `aria-label="${label} ${mark}" ${done || muted ? "disabled" : ""}`,
+            `aria-label="${label} ${mark}" ${done || s !== goal.string ? "disabled" : ""}`,
           );
         });
     const clue = color

@@ -45,6 +45,8 @@ const event = {
   at: 1000,
 };
 const hit = { ...event, correct: true, at: 2000 };
+const latestMiss = reviews([{ ...event, at: 3000 }]);
+assert.deepEqual(reviews([hit], latestMiss), latestMiss);
 assert.equal(reviews([hit]).length, 0);
 assert.equal(reviews([event, hit])[0].due, 602000);
 assert.equal(reviews([event, hit, { ...hit, at: 603000 }])[0].due, 87003000);
@@ -91,6 +93,31 @@ try {
       });
     });
     await page.goto(origin + "/");
+    if (width === 1280 && lang === "en") {
+      const peaks = await page.evaluate(async () => {
+        const { exercise, setListeningVolume, silence } = await import("./sound.js");
+        AudioParam.prototype.cancelAndHoldAtTime = undefined;
+        const ctx = new OfflineAudioContext(1, 24000, 48000);
+        setListeningVolume(100);
+        exercise(ctx, [[40, 47, 52]]);
+        const adjust = ctx.suspend(0.1);
+        const stop = ctx.suspend(0.25);
+        const output = ctx.startRendering();
+        await adjust;
+        setListeningVolume(20);
+        await ctx.resume();
+        await stop;
+        silence();
+        await ctx.resume();
+        const samples = (await output).getChannelData(0);
+        return [0.04, 0.15, 0.3].map(time => {
+          const start = time * ctx.sampleRate;
+          return Math.max(...samples.slice(start, start + 2400).map(Math.abs));
+        });
+      });
+      assert(peaks[0] > 0.1 && peaks[1] > 0 && peaks[1] < peaks[0] / 2);
+      assert.equal(peaks[2], 0);
+    }
     await page.evaluate(
       async ({ lang, event }) => {
         const { reviews } = await import("./quest-harmony-model.js");
@@ -160,12 +187,25 @@ try {
     });
     await click("finish");
     assert(await page.evaluate(() => window.finished && events.length === 2));
-    await page.evaluate(() => mount("transform"));
+    await page.evaluate(() => mount("transform", [], {
+      target: "h1:E:7:major:2", level: 3,
+    }));
+    const heading = await page.innerText("h3");
+    assert.match(heading, lang === "zh" ? /第 4 弦/ : /string 4/);
+    assert.match(await page.innerText("section"), lang === "zh" ? /开放指型/ : /open shape/);
+    assert(await page.isDisabled('[data-qh="answer-2-3"]'));
     await click("play");
     await click("before");
     await check();
-    await page.locator('[data-qh^="answer-"]:enabled').first().click();
+    await click("answer-4-0");
     assert.equal(await page.evaluate(() => events.length), 3);
+    assert.deepEqual(await page.evaluate(() => {
+      const { correct, string, fret, target } = events.at(-1);
+      return [correct, string, fret, target];
+    }), [true, 4, 0, "h1:E:7:major:2"]);
+    await page.evaluate(() => mount("transform"));
+    await page.locator('[data-qh^="answer-"]:enabled').first().click();
+    assert.equal(await page.evaluate(() => events.length), 4);
     await page.evaluate(() => mount("heatmap", events));
     assert.equal(await page.locator(".qh-grid button").count(), 150);
     await click("1-24");

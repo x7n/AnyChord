@@ -19,25 +19,34 @@ export function listeningVolume() {
     validVolume(n) ? n : 80,
   ));
 }
+function rampGain(bus, target) {
+  const { gain, context } = bus;
+  const now = context.currentTime;
+  if (typeof gain.cancelAndHoldAtTime === "function")
+    gain.cancelAndHoldAtTime(now);
+  else {
+    const value = gain.value;
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(value, now);
+  }
+  gain.linearRampToValueAtTime(target, now + 0.008);
+}
+function rampActive(target) {
+  for (const bus of new Set(active.values()))
+    if (bus) rampGain(bus, target);
+}
 export function setListeningVolume(n) {
   if (!validVolume(n)) return;
   volume = n;
   storage.setItem(volumeKey, String(n));
-  for (const bus of new Set(active.values())) {
-    if (!bus) continue;
-    const now = bus.context.currentTime;
-    bus.gain.cancelAndHoldAtTime(now);
-    bus.gain.linearRampToValueAtTime(n / 100, now + 0.008);
-  }
+  rampActive(n / 100);
 }
 export function silence() {
   generation++;
+  rampActive(0);
   for (const [o, bus] of active) {
     if (bus) {
-      const now = bus.context.currentTime;
-      bus.gain.cancelAndHoldAtTime(now);
-      bus.gain.linearRampToValueAtTime(0, now + 0.008);
-      o.stop(now + 0.009);
+      o.stop(bus.context.currentTime + 0.009);
       continue;
     }
     o.disconnect();

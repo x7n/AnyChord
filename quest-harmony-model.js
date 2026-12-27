@@ -111,6 +111,7 @@ export function reviews(history, scheduled = []) {
   for (const event of [...history].sort((a, b) => a.at - b.at)) {
     const key = reviewKey(event);
     const previous = pending.get(key);
+    if (previous && event.at < previous.event.at) continue;
     const missed = !event.correct || event.hinted;
     if (!missed && !previous) continue;
     if (!missed && event.mode === "all" && event.cleanCompletion !== true)
