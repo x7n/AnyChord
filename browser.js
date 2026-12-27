@@ -2,6 +2,10 @@ import { previewUrl } from "./preview-url.js";
 import { diagramFrets } from "./expectations.js";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
+async function capture(target, filename) {
+  if (process.env.SCREENSHOTS)
+    await target.screenshot({ path: ".tools/screenshots/" + filename });
+}
 const browser = await chromium.launch({
   channel: "chrome",
 });
@@ -26,10 +30,7 @@ try {
   assert.equal(await page.locator("#grid [aria-pressed=true]").count(), 0);
   for (const width of [1360, 390, 320, 768]) {
     await page.setViewportSize({ width, height: 900 });
-    if (process.env.SCREENSHOTS)
-      await page.screenshot({
-        path: process.env.SCREENSHOTS + "/" + width + ".png",
-      });
+    await capture(page, width + ".png");
     assert(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -48,10 +49,7 @@ try {
       return b.x >= 0 && b.y >= 0 && b.x + b.width < 24 && b.y + b.height < 190;
     }),
   );
-  if (process.env.SCREENSHOTS)
-    await page
-      .locator("#grid")
-      .screenshot({ path: process.env.SCREENSHOTS + "/high.png" });
+  await capture(page.locator("#grid"), "high.png");
   await high.locator("[data-key]").click();
   await page.click("#saved");
   assert.equal(await page.locator("dialog .position").textContent(), "十二品");
@@ -206,10 +204,7 @@ try {
     assert.match(await page.textContent("#analysis"), /F♯♯/);
     await page.locator("#paths button").nth(1).click();
     await page.selectOption("#progressKey", { index: 2 });
-    if (process.env.SCREENSHOTS)
-      await page.screenshot({
-        path: process.env.SCREENSHOTS + "/progress" + width + ".png",
-      });
+    await capture(page, "progress" + width + ".png");
     await page.locator(".chain button").nth(1).click();
     const checkBass = async (pc) => {
       const frets = await page

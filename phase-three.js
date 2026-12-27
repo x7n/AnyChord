@@ -116,6 +116,28 @@ try {
     assert.deepEqual(await panel.locator(".drill b").allTextContents(), ["4 / " + total, "0"]);
     assert.match(await panel.locator("[role=status]").innerText(), /合拍/);
   }
+  await timing.evaluate(() => { window.clicks = []; });
+  await timing.click("#picking .runRow button:first-child");
+  await timing.waitForFunction(() => window.clicks.length === 12);
+  const finalPad = timing.locator("#picking .runRow button:last-child");
+  await finalPad.evaluate((button) => {
+    window.clockTime = window.clicks[4] + 2.73;
+    button.click();
+    window.clockTime = window.clicks[4] + 3.01;
+  });
+  await timing.locator("#picking input:enabled").waitFor();
+  const status = timing.locator("#picking [role=status]");
+  const early = await status.innerText();
+  assert.match(early, /偏早/);
+  await finalPad.evaluate((button) => {
+    for (const delay of [385, 430]) {
+      const event = new MouseEvent("click");
+      Object.defineProperty(event, "timeStamp", { value: performance.now() - delay });
+      button.dispatchEvent(event);
+    }
+  });
+  assert.deepEqual(await timing.locator("#picking .drill b").allTextContents(), ["2 / 16", "1"]);
+  assert.equal(await status.innerText(), early);
   await timing.close();
   console.log("Audio clock, early/late, duplicate, missed and exit OK");
   for (const width of [1360, 390, 320]) {

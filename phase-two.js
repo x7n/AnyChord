@@ -366,11 +366,22 @@ try {
     if (action === "#review") await b.click("header [data-lang=en]");
     await b.click(action);
     assert.equal(await b.evaluate(() => document.activeElement.id), "guess");
-    const { nodes } = await cdp.send("Accessibility.getFullAXTree");
-    const input = nodes.find((n) => n.role.value === "textbox");
-    assert.match(input.description.value, action === "#review"
-      ? /Fingers.*Strings 6 to 1/
-      : /按弦指号.*六弦至一弦/);
+    for (const answered of [false, true]) {
+      if (answered) {
+        if (action === "#review") await b.click("#reveal");
+        else {
+          await b.fill("#guess", "C");
+          await b.press("#guess", "Enter");
+        }
+      }
+      assert.equal(await b.isDisabled("#guess"), answered);
+      const { nodes } = await cdp.send("Accessibility.getFullAXTree");
+      const input = nodes.find((n) => n.role.value === "textbox");
+      assert.match(input.description.value, action === "#review"
+        ? /Fingers.*Strings 6 to 1/
+        : /按弦指号.*六弦至一弦/);
+      assert.equal(input.description.value, await b.locator("#anonymous svg").getAttribute("aria-label"));
+    }
   }
   await b.click("#primary [data-page=learn]");
   await b.locator("#chapters button").nth(6).click();

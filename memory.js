@@ -394,8 +394,8 @@ export function memory(diagram, buttons) {
         pitches[q.root],
         q.type,
         "quiz",
+        "guessDiagram",
       );
-      $("#anonymous svg").id = "guessDiagram";
     }
     stats();
   }
@@ -513,7 +513,7 @@ export function memory(diagram, buttons) {
           .map((x) => map[(x + q.root) % 12])
           .join("、") +
         "。同音集可有其他解释。";
-      $("#anonymous").innerHTML = diagram(q.v, q.root, n, q.type);
+      $("#anonymous").innerHTML = diagram(q.v, q.root, n, q.type, "normal", "guessDiagram");
     } else {
       const base = pitchAt(q.string, 0),
         pc = pitchAt(q.string, q.fret);

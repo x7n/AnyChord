@@ -144,6 +144,8 @@ npm run test:phase-two
 npm run test:phase-three
 ```
 
+Run `SCREENSHOTS=1 npm run test:browser` to capture the tested viewports, high-fret diagram grid and progression views. Any nonempty value enables capture. Images always go to the ignored `.tools/screenshots/` directory and replace earlier captures with the same names. Layout checks run with or without captures.
+
 - `studio.js` and `sound.js` implement comparisons, changes and Web Audio. The phase-two suite checks oscillator pitches, beat scheduling, playback cleanup, shape comparisons and time logs.
 - `navigation.js` manages navigation, Home and Profile. `activity.js` stores local practice summaries. The phase-one suite checks navigation, existing storage, language switching, touch access, linked pages and refresh behavior.
 - `music.js` handles spelling, fret labels and enumeration. `shapes.js` supplies fixed open and movable grips. `app.js` renders diagrams and manages lookup and favorites.

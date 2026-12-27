@@ -117,7 +117,7 @@ function trainer(panel, choices) {
     feedback = find("[role=status]");
   const [score, extra] = panel.querySelectorAll(".drill b");
   const [toggle, pad] = panel.querySelectorAll(".runRow button");
-  let lastMiss,
+  let lastFeedback,
     actions,
     frame,
     running = false,
@@ -177,15 +177,18 @@ function trainer(panel, choices) {
     count.textContent = message;
     if (!message) feedback.textContent = "";
   }
-  function tick() {
-    const elapsed = ctx.currentTime - start;
+  function reportMisses(elapsed) {
     // Keep expired targets available for delayed input events.
     for (const target of remaining) {
       if (target >= elapsed - tolerance) break;
-      if (target <= lastMiss) continue;
-      lastMiss = target;
+      if (target - tolerance <= lastFeedback) continue;
+      lastFeedback = target - tolerance;
       feedback.textContent = "漏拍";
     }
+  }
+  function tick() {
+    const elapsed = ctx.currentTime - start;
+    reportMisses(elapsed);
     if (elapsed >= 8 * beat) {
       stop("练习结束", true);
       return;
@@ -215,7 +218,7 @@ function trainer(panel, choices) {
     delete count.dataset.step;
     beat = 60 / Number(bpm.value);
     tolerance = Math.min(0.14, beat * 0.23);
-    lastMiss = -1;
+    lastFeedback = -1;
     remaining = targets(actions, beat);
     unlock(
       (audio) => {
@@ -232,16 +235,20 @@ function trainer(panel, choices) {
   function tap(event) {
     if (pad.disabled) return;
     const delay = Math.max(0, performance.now() - event.timeStamp);
-    const time = ctx.currentTime - start - delay / 1000;
+    const elapsed = ctx.currentTime - start;
+    const time = elapsed - delay / 1000;
     if (time < -tolerance || time >= beat * 8) return;
+    reportMisses(elapsed);
     const i = matchTap(remaining, time, tolerance);
+    const latest = time >= lastFeedback;
+    if (latest) lastFeedback = time;
     if (i < 0) {
       extras++;
-      feedback.textContent = "多余点按";
+      if (latest) feedback.textContent = "多余点按";
     } else {
       const ms = Math.round((time - remaining.splice(i, 1)[0]) * 1000);
       hit++;
-      feedback.innerHTML = `<span>${Math.abs(ms) <= 35 ? "合拍" : ms < 0 ? "偏早" : "偏晚"}</span> ${ms} ms`;
+      if (latest) feedback.innerHTML = `<span>${Math.abs(ms) <= 35 ? "合拍" : ms < 0 ? "偏早" : "偏晚"}</span> ${ms} ms`;
     }
     update();
   }
