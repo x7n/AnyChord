@@ -213,8 +213,7 @@ function drill(el, ctx, t) {
     if (scroll) el.querySelector(".qh-scroll").scrollLeft = scroll;
     el.onclick = (e) => {
       const action = e.target.closest("button")?.dataset.qh;
-      if (!action || (ctx.locked() && !["stop", "flip"].includes(action)))
-        return;
+      if (!action) return;
       const value = action.slice(action.indexOf("-") + 1);
       if (action === "flip") {
         flipped = !flipped;
@@ -230,6 +229,7 @@ function drill(el, ctx, t) {
       if (action === "before") ctx.play(before.map((n) => n.midi));
       if (action.startsWith("compare-")) ctx.play(chord(value));
       if (action.startsWith("note-")) ctx.play([Number(value)]);
+      if (ctx.locked()) return;
       if (action === "hint") {
         hint = true;
         render();

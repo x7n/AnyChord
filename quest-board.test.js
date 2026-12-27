@@ -59,8 +59,18 @@ try {
               }
               const wrong = cells().find(c=>!matches(c));
               wrong.click();
+              const played = log.notes.length;
               wrong.click();
-              check(log.notes.at(-1)[0]===pitch(wrong),"audio");
+              cells().find(matches).click();
+              check(log.notes.length===played && log.notes.at(-1)[0]===pitch(wrong),"feedback blocks extra taps");
+              action("ref");
+              check(log.notes.at(-1)[0]===(jump ? pitch(cells().find(c=>c.dataset.state==="start")) : 60),"feedback reference");
+              action("play");
+              action("compare");
+              check(log.notes.length===played+3 && log.notes.at(-2)[0]===n && log.notes.at(-1)[0]===pitch(wrong),"feedback target and selection");
+              const stopped = log.stopped;
+              action("stop");
+              check(log.stopped===stopped+1,"stop during feedback");
               const retry = log.events[0];
               check(log.events.length===1 && !retry.correct && !retry.hinted,"first answer");
               action("flip");

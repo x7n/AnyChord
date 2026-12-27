@@ -234,7 +234,7 @@ export function mountBoard(root, ctx) {
   };
   host.onclick = event => {
     const btn = event.target.closest("button");
-    if (!btn || (ctx.locked() && !["stop","flip"].includes(btn.dataset.action))) return;
+    if (!btn) return;
     switch (btn.dataset.action) {
       case "flip": flipped = !flipped; draw(); update(); return;
       case "play": return play(q.midi);
@@ -242,7 +242,9 @@ export function mountBoard(root, ctx) {
       case "compare": return play(last.midi);
       case "stop": return ctx.stop();
       case "finish": ctx.stop(); return ctx.finish();
-
+    }
+    if (ctx.locked()) return;
+    switch (btn.dataset.action) {
       case "skip":
         if(complete)return;
         skipped=complete=true;

@@ -126,6 +126,8 @@ try {
         window.plays = [];
         window.mount = (mode, history = [], retry = null) => {
           window.dispose?.();
+          window.result = null;
+          window.stops = 0;
           window.dispose = mountHarmony(document.querySelector("section"), {
             mode,
             level: retry?.level || 3,
@@ -137,8 +139,8 @@ try {
               plays.push(notes);
               window.played = onPlayed;
             },
-            stop: () => {},
-            locked: () => false,
+            stop: () => window.stops++,
+            locked: () => !!window.result,
             resolve: (...args)=>window.result=args,
             finish: () => (window.finished = true),
             record: (e) => events.push(e),
@@ -149,6 +151,16 @@ try {
       { lang, event },
     );
     const click = (k) => page.click('[data-qh="' + k + '"]');
+    const checkListening = async (actions, expected) => {
+      const before = await page.evaluate(() => [plays.length, events.length, stops]);
+      const feedback = await page.innerText(".qh-feedback");
+      for (const action of actions) await click(action);
+      await click("stop");
+      assert.deepEqual(await page.evaluate(n =>
+        [plays.slice(n), events.length, stops], before[0]),
+        [expected, before[1], before[2] + 1]);
+      assert.equal(await page.innerText(".qh-feedback"), feedback);
+    };
     const check = async () => {
       assert(
         await page.evaluate(
@@ -163,6 +175,7 @@ try {
     await check();
     await click("hint");
     await click("answer-4-2");
+    await checkListening(["play", "note-52"], [[45,52,57,61,64], [52]]);
     assert.equal(await page.locator('[data-qh^="note-"]').count(), 5);
     assert.deepEqual(
       await page.evaluate(() =>
@@ -241,6 +254,9 @@ try {
         { mode, target });
       const question = await page.innerText("h3");
       await click(`answer-${string}-${wrong}`);
+      if (mode === "transform")
+        await checkListening(["play", "before", "note-60"],
+          [[45,52,57,60,64], [45,52,57,61,64], [60]]);
       const miss = await page.evaluate(() => events.at(-1));
       assert.deepEqual([miss.target, miss.string, miss.fret, miss.correct],
         [target, string, wrong, false]);
@@ -264,6 +280,7 @@ try {
     await page.evaluate(() => played());
     const minor = await page.innerText("[data-qh=answer-m]");
     await click("answer-m");
+    await checkListening(["play", "compare-m"], [[45,49,52], [45,48,52]]);
     const chosen = lang === "zh" ? "你的选择" : "You chose";
     assert((await page.innerText(".qh-feedback")).includes(chosen + " " + minor));
     await page.evaluate(() => mount("color"));
@@ -281,7 +298,11 @@ try {
         press("play");
         const chord = plays.at(-1);
         for (const action of ["answer-3-2", "skip", "answer-1-0"]) {
-          if (previews.length) window.result[4]();
+          if (previews.length) {
+            const next = window.result[4];
+            window.result = null;
+            next();
+          }
           press(action);
           press("flip");
           previews.push([...document.querySelectorAll('[data-qh^="note-"]')].map(button => {
