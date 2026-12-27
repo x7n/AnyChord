@@ -9,6 +9,42 @@ assert.deepEqual(
 assert.equal(matchTap([0, 0.5], -0.12, 0.14), 0);
 assert.equal(matchTap([0, 0.5], 0.22, 0.14), -1);
 assert.equal(matchTap([0, 0.5], 0.61, 0.14), 1);
+async function checkPatternLayout(grid) {
+  function luminance(color) {
+    return color.match(/\d+/g).slice(0, 3).reduce((sum, channel, i) => {
+      const v = channel / 255;
+      const linear = v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      return sum + linear * [0.2126, 0.7152, 0.0722][i];
+    }, 0);
+  }
+  const cells = [...grid.children];
+  const beat = window.clicks[5] - window.clicks[4];
+  for (let step = -1; step < 8; step++) {
+    window.clockTime = window.clicks[4] + (step + 0.5) * beat / 2;
+    await new Promise(requestAnimationFrame);
+    if (grid.querySelector(".now") !== (cells[step] ?? null))
+      throw Error("Unexpected highlighted step " + step);
+    for (const cell of step < 0 ? cells : [cells[step]]) {
+      const box = cell.getBoundingClientRect();
+      const bg = luminance(getComputedStyle(cell).backgroundColor);
+      let top = box.top;
+      for (const label of cell.children) {
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        const text = range.getBoundingClientRect();
+        const fg = luminance(getComputedStyle(label).color);
+        const contrast = (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+        if (!text.width || text.left < box.left || text.right > box.right ||
+            text.top < top || text.bottom > box.bottom ||
+            Math.abs(text.left + text.right - box.left - box.right) > 2 ||
+            contrast < 4.5)
+          throw Error(`Unreadable cue "${label.textContent}" at ${innerWidth}px in ${grid.parentElement.parentElement.id}`);
+        top = text.bottom;
+      }
+    }
+  }
+}
+
 const browser = await chromium.launch({ channel: "chrome" });
 try {
   // Hold the audio clock at known offsets while exercising real pad handlers.
@@ -138,8 +174,27 @@ try {
   });
   assert.deepEqual(await timing.locator("#picking .drill b").allTextContents(), ["2 / 16", "1"]);
   assert.equal(await status.innerText(), early);
+  for (const id of ["rhythm", "strum", "picking"]) {
+    await timing.click("#modes [data-page=" + id + "]");
+    const panel = timing.locator("#" + id);
+    const toggle = panel.locator(".runRow button:first-child");
+    for (let variant = 0; variant < (id === "rhythm" ? 3 : 1); variant++) {
+      if (id === "rhythm") await panel.locator(".variants button").nth(variant).click();
+      await timing.evaluate(() => { window.clicks = []; });
+      await toggle.click();
+      await timing.waitForFunction(() => window.clicks.length === 12);
+      for (const width of [320, 390, 720, 721, 930, 931, 1360]) {
+        await timing.setViewportSize({ width, height: 800 });
+        for (const lang of ["zh-CN", "en"]) {
+          await timing.click(`header [data-lang="${lang}"]`);
+          await panel.locator(".pattern").evaluate(checkPatternLayout);
+        }
+      }
+      await toggle.click();
+    }
+  }
   await timing.close();
-  console.log("Audio clock, early/late, duplicate, missed and exit OK");
+  console.log("Audio clock, tap feedback, exit and bilingual pattern layout OK");
   for (const width of [1360, 390, 320]) {
     const page = await browser.newPage({
       viewport: { width, height: 800 },

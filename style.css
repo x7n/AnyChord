@@ -2061,7 +2061,8 @@ aside #saved:hover {
 .miniBoard .marked {background:#99431c;color:white;font-weight:bold}
 .pattern {display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;text-align:center}
 .pattern > div {padding:10px 0;border-radius:10px;background:#eff3f2;font-size:13px}
-.pattern small {display:block;margin-bottom:6px}
+.pattern small {display:block;margin-bottom:6px;color:inherit}
+.pattern strong {display:block;margin:0;font-size:15px;letter-spacing:normal}
 .pattern .attack {background:#fff0dc;color:#85320c}
 .pattern .now {background:#195445;color:white;outline:2px solid #195445}
 .runRow {display:flex;gap:10px;margin:14px 0}
