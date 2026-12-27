@@ -6,7 +6,7 @@ const server = await createServer({server:{host:"127.0.0.1",port:0}});
 await server.listen();
 let browser;
 try {
-  browser = await chromium.launch(process.env.CHROME ? {channel:"chrome"} : {});
+  browser = await chromium.launch({channel:"chrome"});
   for (const width of [360,1280]) {
     const page = await browser.newPage({viewport:{width,height:820},hasTouch:width===360});
     const errors = [];

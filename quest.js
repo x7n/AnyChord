@@ -7,8 +7,8 @@ import {
   setListeningVolume,
 } from "./sound.js";
 
-const modules = import.meta.glob(["./quest-board.js", "./quest-harmony.js"]);
-import.meta.glob(["./quest-board.css", "./quest-harmony.css"], { eager: true });
+import "./quest-harmony.css";
+import { mountHarmony, recommendLevel } from "./quest-harmony.js";
 const lessons = {
   light: [
     "点亮音名",
@@ -161,24 +161,19 @@ export function setupQuest() {
     parent.append(b);
     return b;
   }
-  async function map() {
+  function map() {
     reset();
     volume.hidden = false;
-    const token = version;
+
     const data = read();
     root.innerHTML = `<div class="questBanner"><h1>${t("听力闯关", "Ear quests")}</h1><b>${data.xp} XP · ★ ${Object.values(data.best).reduce((a, b) => a + b, 0)} / 72</b></div>
  <p>${t("每关完成至少三次首答并独立答对至少一次即可点亮星星。通过第一级开启下一关，逐级挑战更高难度。", "Make at least three first attempts with at least one unassisted hit to earn a star. Clear level 1 to open the next stage. Clear each level to unlock the next difficulty.")}</p><div class="questGrid"></div><div class="questTools"></div>`;
     const grid = root.querySelector(".questGrid");
-    let recommend;
-    try {
-      recommend = (await modules["./quest-harmony.js"]?.())?.recommendLevel;
-    } catch {}
-    if (token !== version) return;
     stages.forEach((mode, i) => {
       const card = document.createElement("article");
       grid.append(card);
       const open = !i || data.best[stages[i - 1] + 1];
-      const suggested = recommend?.(data.history, mode) ?? 1;
+      const suggested = recommendLevel(data.history, mode);
       card.innerHTML = `<h2>0${i + 1} · ${title(mode)}</h2><p>${open ? t("推荐等级 ", "Suggested level ") + suggested : t("先通过上一关", "Clear the previous stage")}</p>`;
       for (let level = 1; level <= 3; level++) {
         const b = action(
@@ -275,10 +270,11 @@ export function setupQuest() {
     }
     try {
       const board = boardModes.has(mode);
-      const mod =
-        await modules[board ? "./quest-board.js" : "./quest-harmony.js"]();
+      const render = board
+        ? (await import("./quest-board.js")).mountBoard
+        : mountHarmony;
       if (token !== version) return;
-      const dispose = (board ? mod.mountBoard : mod.mountHarmony)(mount, {
+      const dispose = render(mount, {
         lang: t("zh", "en"),
         mode,
         level,

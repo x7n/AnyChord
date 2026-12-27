@@ -126,13 +126,7 @@ export function recommendLevel(history, mode) {
 export function reviews(history) {
   const pending = new Map();
   for (const event of [...history].sort((a, b) => a.at - b.at)) {
-    const key = JSON.stringify([
-      event.mode,
-      event.level,
-      event.target,
-      event.string,
-      event.fret,
-    ]);
+    const key = JSON.stringify([event.mode, event.level, event.target]);
     const previous = pending.get(key);
     const missed = !event.correct || event.hinted;
     if (!previous && !missed) continue;
