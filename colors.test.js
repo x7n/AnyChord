@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { previewUrl } from "./preview-url.js";
 import { choices, grip, lanes, fixed, written } from "./color-model.js";
+import { recommend } from "./color-context.js";
 import { types } from "./music.js";
 
 assert.deepEqual(fixed("add9"), [48, 52, 55, 62]);
@@ -12,6 +13,17 @@ const cOverE = { root: 0, notes: [52, 55, 60, 64] };
 const doubledC = { root: 0, notes: [48, 55, 60, 64, 67] };
 assert.deepEqual(lanes(cOverE), [60, 52, 55, 60, undefined, undefined, 64]);
 assert.deepEqual(lanes(doubledC), [48, 48, 55, 60, 64, undefined, 67]);
+const cShapes = [grip([0, "major", 0]), grip([0, "major", 1])];
+assert.equal(recommend([5, 0, 3, 0, 0, 0], cOverE, cShapes), 1,
+  "Instrumental anticipation favors the higher G4 top");
+assert.equal(recommend([5, 0, 2, 0, 0, 0], cOverE, cShapes), 0,
+  "Avoid doubling a high G4 vocal by choosing open C");
+const samePitches = [
+  [-1, 3, -1, 0, 1, 0],
+  [-1, 3, 5, 5, 5, -1],
+].map(f => ({ root: 0, bass: 0, notes: [48, 55, 60, 64], v: { f } }));
+assert.equal(recommend([0, 0, 3, 0, 0, 0], cOverE, samePitches), 1,
+  "Strumming favors x3555x over x3x010 with a skipped fourth string");
 let count = 0;
 for (let root = 0; root < 12; root++)
   for (const type of Object.keys(types)) {
@@ -199,18 +211,34 @@ try {
       assert.match(await p.innerText(".maps"), /Em7/);
       await check(en);
       await act("tab4");
+      const sections = en
+        ? [/fewer strings.*verse melody/, /chorus.*more strings.*top note/, /one voice.*transition/]
+        : [/主歌.*少弹.*旋律/, /副歌.*多弹.*最高音/, /过渡.*一个声部/];
+      const feedback = p.locator("#arrange li");
+      await set("ctx2", 3);
+      for (const [part, expected] of sections.entries()) {
+        await set("ctx3", part);
+        assert.match(await feedback.nth(3).innerText(), expected);
+        assert.doesNotMatch(await feedback.nth(2).innerText(), /overlap|重叠/);
+      }
+      await set("ctx2", 0);
+      await set("ctx3", 0);
+      assert.match(await feedback.nth(3).innerText(), en ? /lyrics/ : /歌词/);
       for (let i = 0; i < 8; i++) {
         await set("ctx1", i);
         await act("style");
         await check(en);
       }
       await act("tab5");
+      await set("ctx2", 3);
       for (let i = 0; i < 6; i++) {
+        await set("ctx3", i % 3);
         await set("ctx0", i);
         await act("suggest");
         await p.fill("#arrange textarea", "<b>my reason</b>");
         await act("evaluate");
-        assert.equal(await p.locator("#arrange li").count(), 6);
+        assert.equal(await feedback.count(), 6);
+        assert.match(await feedback.nth(3).innerText(), sections[i % 3]);
         await check(en);
       }
       await act("up");

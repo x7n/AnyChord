@@ -27,6 +27,22 @@ export function contextFields(t) {
   ].map(([label, items]) => [label, items.split("|")]);
 }
 
+const vocalPitches = [60, 55, 67, null];
+
+function vocalOverlap(notes, pitch) {
+  if (pitch === null) return 0;
+  return notes.filter((note) => Math.abs(note - pitch) <= 1).length;
+}
+
+function skipsString(frets) {
+  return frets
+    .slice(
+      frets.findIndex((f) => f >= 0),
+      frets.findLastIndex((f) => f >= 0),
+    )
+    .includes(-1);
+}
+
 export function advice(t, ctx, a, b, lessons) {
   const [m, s, v, part, band, hand] = ctx;
   const top = b.notes.at(-1);
@@ -98,7 +114,7 @@ export function advice(t, ctx, a, b, lessons) {
       "Without a singer, let the top define the contour.",
     ),
   ][v];
-  const clash = b.notes.some((x) => Math.abs(x - [60, 55, 67][v]) <= 1);
+  const pitch = vocalPitches[v];
   const info = [
     a.root !== b.root
       ? t("根音改变，先核对和声功能。", "Root changed. Recheck function.")
@@ -110,18 +126,22 @@ export function advice(t, ctx, a, b, lessons) {
           ),
     reason,
     vocals +
-      (clash
+      (vocalOverlap(b.notes, pitch)
         ? t(
             "这里有同度或半音重叠，想突出歌词可换音区。",
             " There is unison or semitone overlap. Shift register for lyric clarity.",
           )
         : ""),
     [
-      t("主歌给歌词留出停顿。", "Leave pauses for verse lyrics."),
-      t(
-        "副歌可加厚，也可收薄让合唱突出。",
-        "Broaden the chorus or thin out for stacked vocals.",
-      ),
+      pitch === null
+        ? t("主歌少弹几根弦，让旋律更清楚。", "Use fewer strings to bring out the verse melody.")
+        : t("主歌给歌词留出停顿。", "Leave pauses for verse lyrics."),
+      pitch === null
+        ? t("副歌可多弹几根弦，突出最高音。", "Broaden the chorus with more strings and bring out the top note.")
+        : t(
+            "副歌可加厚，也可收薄让合唱突出。",
+            "Broaden the chorus or thin out for stacked vocals.",
+          ),
       t(
         "过渡时先试只改一个声部。",
         "Try changing just one voice in a transition.",
@@ -144,12 +164,7 @@ export function advice(t, ctx, a, b, lessons) {
       ),
     ][band],
     [
-      b.v.f
-        .slice(
-          b.v.f.findIndex((x) => x >= 0),
-          b.v.f.findLastIndex((x) => x >= 0),
-        )
-        .includes(-1)
+      skipsString(b.v.f)
         ? t(
             "扫弦中间有跳弦，先练制音或换连续弦。",
             "The strum crosses a skipped string. Mute it or choose adjacent strings.",
@@ -192,15 +207,7 @@ export function recommend(ctx, a, options) {
       count = g.notes.length;
     const shared = g.notes.filter((n) => a.notes.includes(n)).length;
     const span = top - g.notes[0];
-    const overlap = g.notes.filter(
-      (n) => Math.abs(n - [60, 55, 67][voice]) <= 1,
-    ).length;
-    const muted = g.v.f
-      .slice(
-        g.v.f.findIndex((x) => x >= 0),
-        g.v.f.findLastIndex((x) => x >= 0),
-      )
-      .includes(-1);
+    const overlap = vocalOverlap(g.notes, vocalPitches[voice]);
     const focus = [
       -Math.abs(top - 64),
       span / 2 + top / 6,
@@ -217,7 +224,7 @@ export function recommend(ctx, a, options) {
           : -count;
     const touch =
       hand === 0
-        ? muted
+        ? skipsString(g.v.f)
           ? -9
           : 1
         : hand === 1
