@@ -315,7 +315,7 @@ export function setupQuest() {
       loot.after(actions);
       if (challenge && score) {
         const next = stages[stages.indexOf(mode) + 1];
-        if (level === 1 && next)
+        if (next && (level === 1 || level === 3))
           action(actions, t("下一关 · ", "Next stage · ") + title(next), () =>
             intro(next, 1),
           );

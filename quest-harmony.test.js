@@ -214,6 +214,20 @@ try {
     assert.equal(await page.evaluate(() => events.length), 4);
     await page.evaluate(() => mount("heatmap", events));
     assert.equal(await page.locator(".qh-grid button").count(), 150);
+    if (width === 360) {
+      for (const first of [1, 6]) {
+        if (first === 6) await click("flip");
+        const labels = await page.locator(".qh-scroll").evaluate((scroll) => {
+          scroll.scrollLeft = scroll.scrollWidth;
+          const left = scroll.getBoundingClientRect().left;
+          return [...scroll.querySelectorAll(".tuning")]
+            .filter((label) => Math.abs(label.getBoundingClientRect().left - left) < 1)
+            .map((label) => label.textContent);
+        });
+        assert.equal(labels.length, 7);
+        assert.equal(labels[1], first + " · E");
+      }
+    }
     await click("1-24");
     assert.match(await page.innerText(".qh-feedback"), /^E6 /);
     await check();
@@ -242,6 +256,38 @@ try {
       assert.deepEqual(reviews([hit], reviews([miss])),
         [{ event: hit, stage: 1, due: hit.at + 600000 }]);
     }
+    await page.evaluate(() => mount("color", [], {
+      level: 1, target: "h1:A:major:-:0",
+    }));
+    await click("play");
+    await page.evaluate(() => played());
+    const minor = await page.innerText("[data-qh=answer-m]");
+    await click("answer-m");
+    await click("skip");
+    const chosen = lang === "zh" ? "你的选择" : "You chose";
+    assert((await page.innerText(".qh-feedback")).includes(chosen + " " + minor));
+    await page.evaluate(() => mount("color"));
+    await click("skip");
+    assert(!(await page.innerText(".qh-feedback")).includes(chosen));
+
+    const draws = await page.evaluate(() => {
+      const random = Math.random;
+      let count = 0;
+      Math.random = () => { count++; return 0; };
+      try {
+        mount("build");
+        for (let i = 0; i < 3; i++) {
+          document.querySelector("[data-qh=skip]").click();
+          if (i < 2) document.querySelector("[data-qh=next]").click();
+        }
+        return count;
+      } finally {
+        Math.random = random;
+      }
+    });
+    assert.equal(draws, 1);
+    assert.deepEqual(await page.evaluate(() => events.slice(-3).map(e => e.target)),
+      ["h1:A:major:-:2", "h1:A:major:-:3", "h1:A:major:-:4"]);
     const original = { ...event, mode: "interval", target: "board:unchanged" };
     await page.evaluate((e) => mount("review", [e]), original);
     await click("0");

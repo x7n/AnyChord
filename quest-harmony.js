@@ -47,23 +47,22 @@ function drill(el, ctx, t) {
   const color = mode === "color",
     build = mode === "build";
   function next() {
-    const choices = pool.filter((item) => item.target !== q?.target);
-    q = retry
-      ? pool.find((item) => item.target === retry.target)
-      : choices[Math.floor(Math.random() * choices.length)];
+    if (retry) q = pool.find((item) => item.target === retry.target);
+    else if (!assembly.length) {
+      const choices = pool.filter((item) => item.target !== q?.target);
+      q = choices[Math.floor(Math.random() * choices.length)];
+      if (build && q)
+        assembly = pool
+          .filter((item) => item.root === q.root && item.quality === q.quality)
+          .slice(-3);
+    }
+    if (assembly.length) q = assembly.shift();
     if (!q) {
       el.innerHTML =
         t("此题版本已失效。", "Question version unavailable.") +
         row(button("finish", t("结束复习", "End review")));
       el.querySelector("button").onclick = ctx.finish;
       return;
-    }
-    if (build && !retry) {
-      if (!assembly.length)
-        assembly = pool
-          .filter((item) => item.root === q.root && item.quality === q.quality)
-          .slice(-3);
-      q = assembly.shift();
     }
     skipped = attempted = hint = false;
     answer = null;
@@ -184,8 +183,8 @@ function drill(el, ctx, t) {
         ? ""
         : ` · ${before[index].note} (${before[index].degree}) → ${goal.note} (${goal.degree})`;
     const detail = color
-      ? answer !== key
-        ? ` · ${t("你的选择", "You chose")} ${qualityName(answer || key)} (${formula(answer || key)})`
+      ? answer && answer !== key
+        ? ` · ${t("你的选择", "You chose")} ${qualityName(answer)} (${formula(answer)})`
         : ""
       : t(
           ` · ${goal.string} 弦 ${goal.fret} 品 · ${goal.degree} = ${goal.note}`,
@@ -254,7 +253,7 @@ function drill(el, ctx, t) {
         skipped = action === "skip";
         const [string, fret] =
           color || skipped ? [null, null] : value.split("-").map(Number);
-        answer = skipped ? null : value;
+        if (!skipped) answer = value;
         const correct = answer === key;
         if (!attempted)
           ctx.record({

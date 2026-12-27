@@ -25,7 +25,7 @@ try {
           "anychord-quests-v1",
           JSON.stringify({
             history: [],
-            best: Object.fromEntries(stages.map((m) => [m + 1, 1])),
+            best: { light2: 1, ...Object.fromEntries(stages.map((m) => [m + 1, 1])) },
             xp: 0,
           }),
         );
@@ -110,6 +110,21 @@ try {
       }
       console.log(width, mode, "retry, completion, skip and exit passed");
     }
+    await click(".questGrid article:first-child button:nth-of-type(3)");
+    await p.evaluate(() => { Math.random = () => 0; });
+    await click("#quest>button");
+    await click('[data-string="6"][data-fret="0"]');
+    for (let n = 0; n < 2; n++) {
+      await click("[data-action=next]");
+      await click("[data-action=skip]");
+    }
+    await p.waitForSelector("#quest>h2[data-saved]");
+    await click("#quest>.questTools button:first-child");
+    assert.equal(
+      await p.innerText("#quest h1"),
+      lang === "en" ? "Find every match 1" : "找齐同名音 1",
+    );
+    assert.equal(await p.locator(".questMount").count(), 0);
     assert.deepEqual(errors, []);
     await p.close();
   }

@@ -2129,7 +2129,7 @@ aside #saved:hover {
 /* Shared rosewood fingerboard */
 .fingerboard {
   position:relative; isolation:isolate; display:grid; grid-template-rows:30px repeat(6,46px);
-  min-width:100%; width:max-content; border-radius:10px; overflow:hidden;
+  min-width:100%; width:max-content; border-radius:10px; overflow:clip;
   color:#fff3dd; font:600 12px/1 system-ui;
   background:repeating-linear-gradient(178deg,#210e0633 0 1px,transparent 2px 7px),
     linear-gradient(#27130775,#4c230944,#18090185),url("/grain.svg"),linear-gradient(#311b13,#985b35 27%,#713f28 58%,#422116);
