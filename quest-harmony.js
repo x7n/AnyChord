@@ -217,14 +217,15 @@ function drill(el, ctx, t) {
         else next();
       }
       if (action.startsWith("answer-") && !done && (!color || heard)) {
+        const [string, fret] = color ? [null, null] : value.split("-").map(Number);
         answer = value;
         render();
         ctx.record({
           mode,
           level,
           target: q.target,
-          string: color ? null : goal.string,
-          fret: color ? null : goal.fret,
+          string,
+          fret,
           correct: value === key,
           hinted: hint,
           ms: Math.round(performance.now() - start),
@@ -271,7 +272,7 @@ function heatmap(el, ctx, t) {
     );
   });
   el.innerHTML = `<h3>${t("全部练习", "All practice")}</h3><p>${metrics(stats(ctx.history))}</p>
- <p>${t("格内为正确率。仅有弦品的题目计入对应位置。点格试听并查看记录，左右滑动至 24 品。", "Cells show accuracy for questions with a string and fret. Tap to hear a note and inspect its history. Scroll across to fret 24.")}</p>
+ <p>${t("每格显示选择该弦和品位时的正确率。点格试听并查看记录，左右滑动至 24 品。", "Each cell shows accuracy for taps on that string and fret. Tap to hear a note and inspect its history. Scroll across to fret 24.")}</p>
  ${row(["empty", "new", "low", "mid", "high"].map((band, i) => `<span class="qh-${band}">${t(["未练", "不足 5 次", "需巩固", "进步中", "熟练"][i], ["Unseen", "Under 5", "Practice", "Improving", "Fluent"][i])}</span>`).join(""))}
  <p class="qh-feedback" role="status">${t("熟练度综合正确率、用时、提示率和次数。", "Fluency weighs accuracy, time, hints and sample size.")}</p>${board}`;
   el.onclick = (e) => {

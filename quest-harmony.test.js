@@ -177,6 +177,10 @@ try {
     await page.evaluate(() => played());
     await click("compare-major");
     await click("answer-m");
+    assert.deepEqual(await page.evaluate(() => {
+      const { string, fret } = events.at(-1);
+      return [string, fret];
+    }), [null, null]);
     await check();
     assert.equal(await page.locator('[data-qh^="answer-"]:enabled').count(), 0);
     assert.equal(await page.evaluate(() => events.length), 2);
@@ -212,6 +216,30 @@ try {
     assert.match(await page.innerText(".qh-feedback"), /^E6 /);
     await check();
     assert.deepEqual(await page.evaluate(() => plays.at(-1)), [88]);
+    for (const [mode, target, string, wrong, right] of [
+      ["build", "h1:A:major:-:1", 4, 1, 2],
+      ["transform", "h1:A:m:major:3", 2, 0, 1],
+    ]) {
+      await page.evaluate(({ mode, target }) => mount(mode, [], { target, level: 1 }),
+        { mode, target });
+      const question = await page.innerText("h3");
+      await click(`answer-${string}-${wrong}`);
+      const miss = await page.evaluate(() => events.at(-1));
+      assert.deepEqual([miss.target, miss.string, miss.fret, miss.correct],
+        [target, string, wrong, false]);
+      await page.evaluate(() => mount("heatmap", events.slice(-1)));
+      assert.equal(await page.innerText(`[data-qh="${string}-${wrong}"]`), "0%");
+      assert.equal(await page.innerText(`[data-qh="${string}-${right}"]`), "–");
+      await page.evaluate(() => mount("review", events.slice(-1)));
+      await click("0");
+      assert.equal(await page.innerText("h3"), question);
+      await click(`answer-${string}-${right}`);
+      const hit = await page.evaluate(() => events.at(-1));
+      assert.deepEqual([hit.target, hit.string, hit.fret, hit.correct],
+        [target, string, right, true]);
+      assert.deepEqual(reviews([hit], reviews([miss])),
+        [{ event: hit, stage: 1, due: hit.at + 600000 }]);
+    }
     const original = { ...event, mode: "interval", target: "board:unchanged" };
     await page.evaluate((e) => mount("review", [e]), original);
     await click("0");
