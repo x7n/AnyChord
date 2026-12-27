@@ -61,12 +61,30 @@ function validEntry(x) {
     x.note.length <= 300
   );
 }
+function transpose(g, delta) {
+  const root = (g.root + delta + 12) % 12;
+  const target = g.notes[0] + delta;
+  let best = Infinity, index = 0;
+  choices(root, g.type).forEach((v, i) => {
+    const notes = sounding(v.f);
+    const sameInversion = (notes[0] - target) % 12 === 0;
+    const distance = Math.abs(notes[0] - target) +
+      Math.abs(notes.at(-1) - g.notes.at(-1) - delta);
+    const score = (sameInversion ? 0 : 128) + distance;
+    if (score < best) {
+      best = score;
+      index = i;
+    }
+  });
+  return [root, g.type, index];
+}
 export function arrange(diagram, stop, lab) {
   const panel = document.querySelector("#arrange");
-  const data = storage.read(progressKey, { id: 0, done: [] }, (x) => ({
+  const progress = () => storage.read(progressKey, { id: 0, done: [] }, (x) => ({
     id: validLesson(x?.id) ? x.id : 0,
     done: Array.isArray(x?.done) ? x.done.filter(validLesson) : [],
   }));
+  const data = progress();
   const book = () =>
     storage.read(bookKey, [], (x) =>
       Array.isArray(x) ? x.filter(validEntry) : [],
@@ -108,8 +126,10 @@ export function arrange(diagram, stop, lab) {
     feedback = "";
     evaluated = false;
   }
-  const storeProgress = () =>
+  function storeProgress() {
+    data.done = [...new Set([...progress().done, ...data.done])];
     storage.setItem(progressKey, JSON.stringify(data));
+  }
   function lessonPair([a, b, , , , mode, r = 0, s = 0]) {
     if (mode === "shape") return [a, b].map((i) => [0, "major", i]);
     if (mode === "route")
@@ -267,8 +287,8 @@ export function arrange(diagram, stop, lab) {
             "Fixed C3 root, no doublings, ninths voiced above the octave.",
           ) +
           "</p>";
-      if (data.id < 5 || data.id === 18) {
-        const extras = [[0], [1, 2], [3], [4, 8], [6, 7]][data.id] || [5];
+      const extras = { 1: [2], 3: [8], 4: [7] }[data.id];
+      if (extras) {
         html +=
           "<details><summary>" +
           t("更多同根对照", "More comparisons on C") +
@@ -341,7 +361,7 @@ export function arrange(diagram, stop, lab) {
               grip(b).chord +
               " · " +
               fields[0][1][ctx[0]] +
-              '</b><p class="savedNote"></p>' +
+              '</b><p class="savedNote" translate="no"></p>' +
               btn("open" + i, t("重开", "Reopen")) +
               btn("compare" + i, t("对比 B", "Compare B")) +
               btn("remove" + i, t("删除", "Delete")) +
@@ -378,8 +398,8 @@ export function arrange(diagram, stop, lab) {
         html +=
           "<p>" +
           t(
-            "橙色为不同音，删除线为省略音，绿色为同八度共同音。移调会重选指法。",
-            "Orange marks different tones, strikeout means omitted and green marks shared pitches. Transposition resets grips.",
+            "橙色为不同音，删除线为省略音，绿色为同八度共同音。移调时优先保留转位，再选接近的音区，指法可能改变。",
+            "Orange marks different tones, strikeout means omitted and green marks shared pitches. Transposition favors the same inversion and a nearby register. Grips may change.",
           ) +
           '</p><div class="workActions">' +
           btn("down", t("两边降半音", "Both −1 semitone")) +
@@ -472,12 +492,9 @@ export function arrange(diagram, stop, lab) {
       else {
         const p = pair[i];
         if (field.startsWith("pos")) p[2] = index;
-        else {
-          p[field.startsWith("type") ? 1 : 0] = field.startsWith("type")
-            ? keys[index]
-            : index;
-          p[2] = 0;
-        }
+        else if (field.startsWith("root"))
+          pair[i] = transpose(models[i], ((index - p[0] + 18) % 12) - 6);
+        else pair[i] = [p[0], keys[index], 0];
       }
       reset();
       render();
@@ -582,8 +599,14 @@ export function arrange(diagram, stop, lab) {
       }
       if (act.startsWith("remove")) {
         if (confirm(t("删除这一组编配？", "Delete this arrangement?"))) {
-          list.splice(i, 1);
-          storage.setItem(bookKey, JSON.stringify(list));
+          const latest = book();
+          const index = latest.findIndex(
+            (entry) => JSON.stringify(entry) === JSON.stringify(list[i]),
+          );
+          if (index >= 0) {
+            latest.splice(index, 1);
+            storage.setItem(bookKey, JSON.stringify(latest));
+          }
           render();
         }
         return;
@@ -594,7 +617,12 @@ export function arrange(diagram, stop, lab) {
       }
       if (act.startsWith("compare")) {
         pair[1] = list[i].pair[1];
-        return show(4);
+        note = "";
+        show(4);
+        panel.querySelector("[role=status]").textContent =
+          t("已导入收藏的 B，沿用当前情境：", "Imported saved B into the current context · ") +
+          grip(pair[1]).chord;
+        return;
       }
       if (act === "evaluate") {
         if (!note.trim()) {
@@ -635,11 +663,7 @@ export function arrange(diagram, stop, lab) {
         ];
       }
       if (act === "up" || act === "down")
-        pair = pair.map(([root, type]) => [
-          (root + (act === "up" ? 1 : 11)) % 12,
-          type,
-          0,
-        ]);
+        pair = models.map((g) => transpose(g, act === "up" ? 1 : -1));
       reset();
       render();
     };

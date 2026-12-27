@@ -83,14 +83,7 @@ function pair(panel, diagram, training) {
       const v = list[+shape.value],
         map = tones(r, n, t);
       const name = chordLabel(n, t);
-      Object.assign(data, { v, map, name, r, t, index:+shape.value,
-      set(rootIndex,quality,position){
-        root.value=rootIndex;
-        type.value=quality;
-        update(true);
-        shape.value=position;
-        update(false);
-      } });
+      Object.assign(data, { v, map, name, r, t, index: +shape.value });
       box.querySelector("h2").textContent = (i ? "B" : "A") + " · " + name;
       const notes = [...new Set(v.notes.filter((x) => x >= 0))].map(
         (x) => map[x],
@@ -103,6 +96,11 @@ function pair(panel, diagram, training) {
         "</p>" +
         (training ? "" : "<p>" + moods[t] + "</p>");
     }
+    data.setQuality = (r, quality) => {
+      root.value = r;
+      type.value = quality;
+      update(true);
+    };
     update(true);
     box.onchange = (e) => {
       stop();
@@ -175,6 +173,12 @@ function pair(panel, diagram, training) {
       details.innerHTML += "<p>横按需同时调整覆盖范围与压力。</p>";
   }
   compare();
+  if (!training)
+    colorLab(panel, diagram, side, stop, (row) => {
+      const root = side[0].r;
+      side.forEach((s, i) => s.setQuality(root, row[i]));
+      compare();
+    });
   return side;
 }
 const logKey = "anychord-switch-v1";
@@ -337,7 +341,7 @@ export function studio(diagram) {
   $("#lab").innerHTML =
     "<h1>色彩实验室</h1><p>分别试听 A 和 B。先固定根音比较性质，再改变把位。下方按实际发声音比较，忽略八度与重复音。听感也受低音、旋律与前后和声影响。</p>" +
     cards;
-  colorLab($("#lab"),diagram,pair($("#lab"), diagram, false),stop);
+  pair($("#lab"), diagram, false);
   $("#changes").innerHTML =
     '<h1>和弦转换</h1><p>每小节切换一次，先慢练。只有节拍提示，不检测演奏。更换选择或离开会结束计时。</p><section class="clock"></section>' +
     cards +

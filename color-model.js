@@ -55,7 +55,6 @@ export const routes = grips.map((row) =>
     const map = tones(root, name, type),
       pitches = sounding(f);
     const bass = map[pitches[0] % 12];
-    const voices = [pitches.find((m) => m % 12 === root), ...pitches];
     return {
       degree,
       root,
@@ -64,7 +63,6 @@ export const routes = grips.map((row) =>
       chord: chord + (bass === name ? "" : "/" + bass),
       map,
       v,
-      voices,
     };
   }),
 );

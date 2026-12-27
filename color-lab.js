@@ -4,7 +4,7 @@ import { studies } from "./color-lessons.js";
 import { arrange } from "./arrange.js";
 import { t, describe } from "./color-view.js";
 
-export function colorLab(panel, diagram, sides, stop) {
+export function colorLab(panel, diagram, sides, stop, preset) {
   const intro = panel.querySelector("p");
   const controls = document.createElement("div");
   intro.replaceWith(controls);
@@ -25,11 +25,18 @@ export function colorLab(panel, diagram, sides, stop) {
       const row = rows[e.target.dataset.color];
       if (!row) return;
       stop();
-      const r = sides[0].r;
-      sides.forEach((s, i) => s.set(r, row[i], 0));
-      controls.querySelector("#colorCue").textContent =
-        row[3] + " " + row[4] + t("（以 C 为例）", " (C example)");
-      update();
+      preset(row);
+      controls.querySelector("#colorCue").textContent = [
+        t("比较大三音和小三音。", "Compare the major and minor thirds."),
+        t("找小七音和大七音，听它们离根音有多近。", "Find the minor and major sevenths. How close is each to the root?"),
+        t("听 B 加入的小七音。", "Listen for the minor seventh in B."),
+        t("比较四音和大三音。", "Compare the fourth with the major third."),
+        t("两边都有二音，听 B 的大三音。", "Both include the second. Find the major third in B."),
+        t("比较六音和大七音。", "Compare the sixth with the major seventh."),
+        t("比较减五音和纯五音。", "Compare the diminished and perfect fifths."),
+        t("比较纯五音和增五音。", "Compare the perfect and augmented fifths."),
+        t("两边都有九音，找 B 的小七音。", "Both include the ninth. Find the minor seventh in B."),
+      ][e.target.dataset.color];
     };
     update();
   }

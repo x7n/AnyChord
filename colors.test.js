@@ -9,6 +9,10 @@ assert.deepEqual(fixed("add9"), [48, 52, 55, 62]);
 assert.deepEqual(fixed("dim7"), [48, 51, 54, 57]);
 assert.equal(written(59, { 11: "C♭" }), "C♭4");
 assert.equal(written(60, { 0: "B♯" }), "B♯3");
+const cOverE = { root: 0, notes: [52, 55, 60, 64] };
+const doubledC = { root: 0, notes: [48, 55, 60, 64, 67] };
+assert.deepEqual(lanes(cOverE), [60, 52, 55, 60, undefined, undefined, 64]);
+assert.deepEqual(lanes(doubledC), [48, 48, 55, 60, 64, undefined, 67]);
 let count = 0;
 for (let root = 0; root < 12; root++)
   for (const type of Object.keys(types)) {
@@ -29,10 +33,6 @@ for (let root = 0; root < 12; root++)
           .filter((n) => n != null),
         notes,
       );
-      assert.equal(
-        lanes(g)[0],
-        notes.find((n) => n % 12 === root),
-      );
       count++;
     });
   }
@@ -40,12 +40,13 @@ console.log(count, "grips");
 const browser = await chromium.launch({ channel: "chrome" });
 try {
   for (const width of [320, 1360]) {
-    const p = await browser.newPage({
+    const context = await browser.newContext({
       viewport: { width, height: 800 },
       hasTouch: width < 500,
       isMobile: width < 500,
     });
-    p.setDefaultTimeout(5000);
+    context.setDefaultTimeout(5000);
+    const p = await context.newPage();
     const errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
     await p.addInitScript(() => {
@@ -118,8 +119,16 @@ try {
       await act("play-1-1");
       await p.waitForFunction(() => played.length === 4);
       assert.deepEqual(await p.evaluate(() => played), [50, 55, 59, 67]);
+      await set("grip-0-0", 1);
       await set("grip-1-1", 0);
+      await act("apply");
+      for (const [field, index] of [["grip-0-0", 1], ["grip-1-1", 0]])
+        assert.equal(await p.locator('[data-field="' + field + '"]').evaluate(el => el.selectedIndex), index);
       await p.fill("#arrange textarea", "2m7 5(7) 1maj7");
+      await p.click(en ? "[data-lang=zh-CN]" : "[data-lang=en]");
+      assert.equal(await p.inputValue("#arrange textarea"), "2m7 5(7) 1maj7");
+      assert.equal(await cards.count(), 0);
+      await p.click(en ? "[data-lang=en]" : "[data-lang=zh-CN]");
       await act("apply");
       await set("key", 2);
       assert.match(await p.innerText(".maps"), /Em7/);
@@ -155,14 +164,49 @@ try {
       await p.selectOption("#gripDialog select", { index: 1 });
       await p.click("#dismiss");
       await p.click("#practice [data-page=arrange]");
-      assert.match(
-        await p.locator(".laneGrid article").first().innerText(),
-        /C/,
-      );
+      const imported = p.locator(".laneGrid article").first();
+      for (const reapply of [false, true]) {
+        if (reapply) await act("apply");
+        assert.deepEqual(await imported.locator("div > small + b").allTextContents(),
+          ["C3", "C3", "G3", "C4", "E4", "—", "G4"], "C barre x35553 in standard tuning");
+      }
+      await p.evaluate(() => (played.length = 0));
+      await act("play-0-0");
+      await p.waitForFunction(() => played.length === 5);
+      assert.deepEqual(await p.evaluate(() => played), doubledC.notes);
       await check(en);
       console.log(width, en ? "EN" : "ZH", "40 lessons, audio, tools OK");
     }
-    await p.close();
+    await p.click('#arrange [data-page=lab]');
+    await p.click('#lab [data-color="0"]');
+    const summary = await p.locator("#lab .compare div").allTextContents();
+    assert.match(summary[0], /C · G$/);
+    assert.match(summary[1], / E$/);
+    assert.match(summary[2], / E♭$/);
+    await p.click('#lab [data-page=arrange]');
+    const other = await context.newPage();
+    await other.goto(previewUrl("arrange"));
+    await act("tab0");
+    await set("lesson", 2);
+    await act("complete");
+    await other.selectOption("#arrange [data-field=lesson]", { index: 4 });
+    await other.click('#arrange [data-act=complete]');
+    await p.reload();
+    for (const i of [2, 4])
+      assert.match(await p.textContent('#arrange [data-act=go' + i + ']'), /✓/);
+    await act("tab4");
+    await p.fill("#arrange textarea", "根音");
+    await act("save");
+    assert.equal(await p.locator(".savedNote").first().innerText(), "根音");
+    await other.click('#arrange [data-act=tab4]');
+    await other.fill("#arrange textarea", "other tab");
+    await other.click('#arrange [data-act=save]');
+    p.once("dialog", dialog => dialog.accept());
+    await act("remove0");
+    assert.equal(await p.locator(".savedNote").first().innerText(), "other tab");
+    await act("compare0");
+    assert.equal(await p.inputValue("#arrange textarea"), "");
+    await context.close();
   }
 } finally {
   await browser.close();

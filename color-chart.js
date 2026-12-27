@@ -13,45 +13,35 @@ import { keyTonics, keyLabels, fretLabel } from "./music.js";
 
 export function chartTool({ t, play, diagram, select, btn }) {
   let key = 0,
-    chart = parseInput(progression).flatMap((g) => g.items),
+    draft = progression,
+    applied = progression,
+    draftKey = 0,
+    chart = [],
     paths = [[], []],
     page = 0;
   const size = 8;
-  function reset(entries) {
-    const sample =
-      !entries &&
-      key === 0 &&
-      chart.map((x) => x.raw).join(" ") === progression;
-    if (sample)
-      paths = routes.map((row) =>
-        row.map(({ root, type, v }) =>
-          choices(root, type).findIndex((x) => x.f.join() === v.f.join()),
-        ),
-      );
-    else
-      paths = [
-        chart.map((item, i) => {
-          const { root, type } = convert(item, key, keyTonics[key]);
-          return Math.max(
-            0,
-            choices(root, type).findIndex(
-              (v) => v.f.join() === entries?.[i]?.f.join(),
-            ),
-          );
-        }),
-        chart.map((item, i) =>
-          entries?.[i] &&
-          choices(
-            convert(item, key, keyTonics[key]).root,
-            convert(item, key, keyTonics[key]).type,
-          )[1]?.f.join() === entries[i].f.join()
-            ? 0
-            : 1,
-        ),
-      ];
+  function apply(parsed, entries, preserve = false) {
+    const sample = !entries && draftKey === 0 &&
+      parsed.map((x) => x.raw).join(" ") === progression;
+    paths = paths.map((path, p) =>
+      parsed.map((item, i) => {
+        const { root, type } = convert(item, draftKey, keyTonics[draftKey]);
+        if (preserve && chart[i]) {
+          const prev = convert(chart[i], key, keyTonics[key]);
+          if (prev.root === root && prev.type === type) return path[i];
+        }
+        const f = sample ? routes[p][i].v.f : entries?.[i].f;
+        if (!f) return p;
+        const index = choices(root, type).findIndex((v) => v.f.join() === f.join());
+        return p && !sample ? Number(index !== 1) : index;
+      }),
+    );
+    key = draftKey;
+    chart = parsed;
+    applied = draft;
     page = 0;
   }
-  reset();
+  apply(parseInput(progression).flatMap((g) => g.items));
   function render(host) {
     const labels = [
       t("最低根音", "Lowest root"),
@@ -66,7 +56,7 @@ export function chartTool({ t, play, diagram, select, btn }) {
         "Untimed pitch analysis. Root means the lowest sounding root. Inner voices pair by ascending rank with gaps for missing parts. This does not infer voice crossings. Arrows refer to the previous grip.",
       ) +
       "</p>" +
-      select("key", t("调性", "Key"), keyLabels, key) +
+      select("key", t("调性", "Key"), keyLabels, draftKey) +
       "<label>" +
       t("级数谱", "Degrees") +
       '<textarea maxlength="12000"></textarea></label>' +
@@ -74,7 +64,7 @@ export function chartTool({ t, play, diagram, select, btn }) {
       btn("sample", progression) +
       '<button data-page="play">级数谱练习</button><p role="status"></p><div class="maps"></div>';
     const input = host.querySelector("textarea");
-    input.value = chart.map((x) => x.raw).join(" ");
+    input.value = draft;
     const maps = host.querySelector(".maps");
     function draw() {
       const start = page * size;
@@ -153,12 +143,11 @@ export function chartTool({ t, play, diagram, select, btn }) {
         );
       });
     }
-    function analyze() {
+    function analyze(preserve = true) {
+      draft = input.value;
+      draftKey = host.querySelector("select").selectedIndex;
       try {
-        const parsed = parseInput(input.value).flatMap((g) => g.items);
-        key = host.querySelector("select").selectedIndex;
-        chart = parsed;
-        reset();
+        apply(parseInput(draft).flatMap((g) => g.items), undefined, preserve);
         host.querySelector("[role=status]").textContent = "";
         draw();
       } catch {
@@ -170,7 +159,10 @@ export function chartTool({ t, play, diagram, select, btn }) {
       }
     }
     host.oninput = (e) => {
-      if (e.target === input) maps.replaceChildren();
+      if (e.target === input) {
+        draft = input.value;
+        maps.replaceChildren();
+      }
     };
     host.onchange = (e) => {
       if (e.target === input) return;
@@ -185,7 +177,7 @@ export function chartTool({ t, play, diagram, select, btn }) {
       if (act === "sample") {
         input.value = progression;
         host.querySelector("select").selectedIndex = 0;
-        analyze();
+        analyze(false);
         return;
       }
       if (act === "apply") return analyze();
@@ -198,14 +190,15 @@ export function chartTool({ t, play, diagram, select, btn }) {
       const { root, type } = convert(chart[i], key, keyTonics[key]);
       play(grip([root, type, paths[p][i]]).notes);
     };
-    draw();
+    if (draft === applied && draftKey === key) draw();
   }
   return {
     render,
     importChart(detail) {
-      key = detail.key;
-      chart = detail.chart.map((x) => x.item);
-      reset(detail.chart);
+      draftKey = detail.key;
+      const parsed = detail.chart.map((x) => x.item);
+      draft = parsed.map((x) => x.raw).join(" ");
+      apply(parsed, detail.chart);
     },
   };
 }

@@ -373,7 +373,7 @@ export function setupLanguage() {
   }
   function walk(node) {
     if (node.nodeType === 3) {
-      update(node, "");
+      if (!node.parentElement?.closest('[translate="no"]')) update(node, "");
       return;
     }
     if (
