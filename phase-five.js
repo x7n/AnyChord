@@ -152,6 +152,7 @@ try {
         await p.evaluate(() => window.releaseSave());
         await Promise.all([p.waitForSelector(".questGrid"), second.waitForSelector("#quest > h2")]);
         const merged = await data();
+        assert.deepEqual(await second.evaluate(k => JSON.parse(localStorage.getItem(k)), key), merged);
         assert.equal(merged.best.light1, 3);
         assert.equal(merged.xp, old.xp + 33 + 21 + 21);
         assert.equal(merged.history.length, old.history.length + 9);
@@ -167,7 +168,13 @@ try {
           string: 4, fret: 2, correct: false, at: 1000 };
         const hit = { ...miss, correct: true, at: 2000 };
         const filler = { ...hit, target: "h1:A:major:-:2", at: 3000 };
-        await p.evaluate(([k, history]) => {
+        // Simulate an older installation with only localStorage progress.
+        await p.evaluate(async ([k, history]) => {
+          await new Promise((resolve, reject) => {
+            const deletion = indexedDB.deleteDatabase(k);
+            deletion.onsuccess = resolve;
+            deletion.onerror = () => reject(deletion.error);
+          });
           localStorage.setItem(k, JSON.stringify({ history, best: {}, xp: 0 }));
         }, [key, [miss, hit, ...Array(1998).fill(filler)]]);
         await p.reload();

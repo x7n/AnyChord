@@ -47,10 +47,35 @@ function read() {
         between(item.stage, 0, 4) && validDate(item.due),
       ),
     }),
+    ...(between(data.revision, 1, Number.MAX_SAFE_INTEGER) && {
+      revision: data.revision,
+    }),
   }));
   state.pending ??= reviews(state.history);
   state.history = state.history.slice(-2000);
   return state;
+}
+// Web Locks order submissions, but another renderer's localStorage cache
+// can lag behind a released lock. Read the last commit in a transaction.
+function transact(commit) {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open(key, 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("progress");
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      const tx = db.transaction("progress", "readwrite");
+      db.close();
+      const store = tx.objectStore("progress");
+      const request = store.get(key);
+      request.onsuccess = () => {
+        const data = commit(request.result);
+        if (data) store.put(data, key);
+      };
+      tx.onabort = () => reject(tx.error);
+      tx.oncomplete = () => resolve();
+    };
+  });
 }
 const t = (zh, en) => (document.documentElement.lang === "en" ? en : zh);
 const title = (mode) => t(...lessons[mode]);
@@ -73,18 +98,29 @@ export function setupQuest() {
   let saved = Promise.resolve();
   async function persist(update) {
     let started = false;
-    const commit = () => {
+    const commit = (latest) => {
       started = true;
-      const data = read();
+      const local = read();
+      const data = latest && latest.revision > (local.revision ?? 0) ? latest : local;
       update(data);
-      storage.setItem(key, JSON.stringify(data));
+      data.revision = (data.revision ?? 0) + 1;
+      // Keep quota failures and malformed saves confined to this tab.
+      if (storage.setItem(key, JSON.stringify(data))) return data;
+    };
+    const write = async () => {
+      try {
+        await transact(commit);
+      } catch {
+        // IndexedDB may be blocked or abort after the local write.
+        if (!started) commit();
+      }
     };
     try {
-      if (!navigator.locks) return commit();
-      await navigator.locks.request(key, commit);
+      if (!navigator.locks) return write();
+      await navigator.locks.request(key, write);
     } catch (error) {
       if (started) throw error;
-      commit();
+      return write();
     }
   }
   function save(update) {

@@ -42,12 +42,13 @@ export const storage = {
     if (!temporary.has(key)) {
       try {
         localStorage.setItem(key, value);
-        return;
+        return true;
       } catch {
         warn();
       }
     }
     temporary.set(key, value);
+    return false;
   },
 };
 
