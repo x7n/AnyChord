@@ -1,0 +1,132 @@
+import { strict as assert } from "node:assert";
+import { chromium } from "playwright";
+import { previewUrl } from "./preview-url.js";
+import { question } from "./quest-positions.js";
+
+for (let hi = 5; hi <= 20; hi++) {
+  for (const mode of ["light", "all", "interval", "octave", "zone"]) {
+    for (const level of [1, 2, 3]) {
+      for (const rule of ["exact", "degree"]) {
+        if (rule === "degree" && ["interval", "octave"].includes(mode))
+          continue;
+        const lo = mode === "zone" ? hi - 4 : 0;
+        const q = question(mode, level, rule, lo, hi);
+        assert(q.answers.length >= (mode === "all" ? 2 : 1));
+        assert(q.answers.every((p) => p.fret >= lo && p.fret <= hi));
+        assert.deepEqual(question(mode, level, null, 0, hi, q), q);
+      }
+    }
+  }
+}
+
+const browser = await chromium.launch({ channel: "chrome" });
+try {
+  for (const [width, lang] of [
+    [360, "en"],
+    [1280, "zh-CN"],
+  ]) {
+    const page = await browser.newPage({
+      viewport: { width, height: 880 },
+      hasTouch: width === 360,
+      isMobile: width === 360,
+    });
+    page.setDefaultTimeout(5000);
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    const click = (selector) =>
+      width === 360 ? page.tap(selector) : page.click(selector);
+    await page.goto(previewUrl("home"));
+    await page.evaluate(() => {
+      localStorage.setItem("anychord-fret-limit", "24");
+      const history = [
+        "board1|exact|0|24|64|0|0",
+        "board1|exact|0|24|76|0|0",
+        "board1|exact|0|24|88|0|0",
+      ].map((target, i) => ({
+        mode: "light",
+        level: 3,
+        target,
+        string: 6,
+        fret: 24,
+        correct: false,
+        hinted: false,
+        ms: 1000,
+        at: 1000 + i,
+      }));
+      localStorage.setItem(
+        "anychord-quests-v1",
+        JSON.stringify({ history, best: { light1: 1 }, xp: 37 }),
+      );
+    });
+    await page.goto(previewUrl("notes"));
+    await page.reload();
+    await click('[data-lang="' + lang + '"]');
+    const range = page.locator(".fretRange select:visible");
+    assert.equal(await range.inputValue(), "5");
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem("anychord-fret-limit")),
+      "5",
+    );
+    const cells = page.locator("#board button");
+    const near = (await cells.nth(1).boundingBox()).width;
+    for (let n = 5; n <= 20; n++) {
+      await range.selectOption(String(n));
+      assert.equal(await cells.count(), 6 * (n + 1));
+      assert.equal(await page.locator("#board [aria-current]").count(), 1);
+    }
+    if (width > 500)
+      assert(near > (await cells.nth(1).boundingBox()).width * 2);
+    await click("#flipStrings");
+    await range.selectOption("9");
+    await page.reload();
+    assert.equal(await range.inputValue(), "9");
+    assert.equal(
+      await page.getAttribute("#flipStrings", "aria-pressed"),
+      "true",
+    );
+    await page.goto(previewUrl("ear"));
+    await click("#earNeck summary");
+    assert.equal(await range.inputValue(), "9");
+    await click("#earNeck .fretRange button:first-of-type");
+    await click('#earNeck [data-string="6"][data-fret="5"]');
+    assert.match(await page.innerText("#earNeck .qb-readout"), /A2/);
+    await page.goto(previewUrl("quest"));
+    await click(".questTools button:nth-child(3)");
+    const pending = page.locator(".questMount [data-qh]");
+    assert.equal(await pending.count(), 1);
+    await click(".questMount .fretRange button:nth-of-type(2)");
+    assert.equal(await pending.count(), 2);
+    await range.selectOption("5");
+    await pending.first().click();
+    await click('[data-string="1"][data-fret="0"]');
+    await page.waitForSelector("#quest>h2[data-saved]");
+    const data = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem("anychord-quests-v1")),
+    );
+    assert.equal(data.history.length, 4);
+    assert.equal(data.history[0].fret, 24);
+    assert.equal(data.history[3].target, data.history[0].target);
+    assert(data.xp >= 37);
+    assert.equal(
+      data.pending.find((p) => p.event.target === data.history[0].target).stage,
+      1,
+    );
+    assert.equal(data.pending.length, 3);
+    await click("#quest>.earBar button");
+    await click(".questTools button:nth-child(2)");
+    await page.waitForSelector(".qh-grid");
+    assert.equal(await page.locator(".qh-grid button").count(), 36);
+    await range.selectOption("15");
+    assert.equal(await page.locator(".qh-grid button").count(), 96);
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    assert.deepEqual(errors, []);
+    await page.close();
+    console.log(width, lang, "range, persistence and legacy review passed");
+  }
+} finally {
+  await browser.close();
+}

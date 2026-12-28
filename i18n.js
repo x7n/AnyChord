@@ -165,6 +165,9 @@ const resources = {
   "请先输入级数。": "Enter some degrees first.",
   "一次最多查看 2048 个和弦，请分段输入。":
     "Split the chart into sections of up to 2,048 entries.",
+  末品: "Last fret",
+  随机起品: "Random from",
+  指板试听: "Fretboard reference",
   指板认音: "Fretboard notes",
   看图猜和弦: "Name the chord",
   看和弦名选指法: "Find the shape",
@@ -261,6 +264,7 @@ const fragments = {
   " 升 ": " go up ",
   " 个半音，即 ": " semitones, or ",
   " 个八度加 ": " octaves plus ",
+  " 个半音。": " semitones.",
   " 个半音。与同弦": " semitones. On this string, ",
   "相差一个八度。": " is one octave away.",
   ...chineseQualities,
@@ -339,7 +343,7 @@ export function english(source) {
       text.split("，")[0].replace(matcher, (x) => fragments[x]) +
       ". Degree 1 is the tonic, " +
       text.split(" ")[0] +
-      ". Count 1 to 7 in this scale. One fret is one semitone. ♯ raises and ♭ lowers by one semitone. ♯1 and ♭2 sound alike. The range only limits random questions."
+      ". Count 1 to 7 in this scale. One fret is one semitone. ♯ raises and ♭ lowers by one semitone. ♯1 and ♭2 sound alike. Random from sets the lowest fret for random questions."
     );
   if (text.includes("性质不清"))
     return (

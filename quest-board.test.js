@@ -28,13 +28,14 @@ try {
           field.value = val;
           field.dispatchEvent(new Event("change",{bubbles:true}));
         };
+        localStorage.setItem("anychord-fret-limit", "20");
         for (const mode of ["light","all","explore","interval","octave","zone"]) {
           for (const level of [1,2,3]) {
             mount(mode,level,lang);
             check(document.documentElement.scrollWidth <= innerWidth,"page overflow");
             check(/翻转/.test(document.body.innerText) === (lang==="zh"),"language");
             if (mode === "explore") {
-              check(cells().length===150,"full neck");
+              check(cells().length===126,"full neck");
               for (const c of cells()) {
                 c.click();
                 check(log.notes.at(-1)[0]===pitch(c),"explore tuning");
@@ -47,7 +48,7 @@ try {
             for (const rule of jump ? ["exact"] : ["degree","exact"]) {
               mount(mode,level,lang);
               if (!jump) select("rule",rule);
-              if (mode==="zone") select("zone","20");
+              if (mode==="zone") select("zone","16");
               const n = log.notes.at(-1)[0];
               const matches = c => rule==="degree" ? (pitch(c)-n)%12===0 : pitch(c)===n;
               const count = cells().filter(matches).length;
@@ -121,15 +122,15 @@ try {
               }
               if (flipped) action("flip");
               const matches = cells().filter(c => review ? pitch(c)===64 : pitch(c)%12===4);
-              const fret = flipped ? 0 : 24;
-              const string = flipped ? 1 : 6;
+              const fret = flipped ? 0 : 19;
+              const string = flipped ? 1 : 5;
               const goal = matches.find(c => +c.dataset.string===string && +c.dataset.fret===fret);
               const extra = !review && matches.find(c => +c.dataset.string===1 && +c.dataset.fret===12);
               matches.filter(c => c!==goal && c!==extra).forEach(c => c.click());
               const scroll = document.querySelector(".qb-scroll");
               scroll.scrollLeft = flipped ? scroll.scrollWidth : 0;
               if (skip) action("skip");
-              else cells().find(c => +c.dataset.string===string && +c.dataset.fret===(flipped ? 1 : 23)).click();
+              else cells().find(c => +c.dataset.string===string && +c.dataset.fret===(flipped ? 1 : 18)).click();
               const box = goal.getBoundingClientRect();
               const frame = scroll.getBoundingClientRect();
               check(box.left>=frame.left+48 && box.right<=frame.right+1,"unmatched E visible beyond tuning column");
@@ -186,11 +187,11 @@ try {
           if (rule==="exact") check(/八度|octave/.test(document.querySelector(".qb-readout").textContent),"octave teaching");
         }
         mount("zone",2,lang);
-        for (let i=0;i<=20;i++) {
+        for (let i=0;i<=16;i++) {
           select("zone",String(i));
           check(cells().length===30 && cells().some(c=>pitch(c)===log.notes.at(-1)[0]),"zone");
         }
-        mount("octave",3,lang,{target:"board1|exact|0|24|76|6|24"});
+        mount("octave",3,lang,{target:"board1|exact|0|24|72|6|20"});
         const startCell = document.querySelector('[data-state=start]').getBoundingClientRect();
         check(startCell.left>48 && startCell.right<=innerWidth,"visible anchor");
         action("hint");
@@ -198,10 +199,10 @@ try {
         check(hintCell.left>48 && hintCell.right<=innerWidth,"visible hint");
         mount("explore",3,lang);
       },lang);
-      const last = page.locator('[data-string="6"][data-fret="24"]');
+      const last = page.locator('[data-string="6"][data-fret="20"]');
       if (width===360) await last.tap();
       else await last.click();
-      assert.deepEqual(await page.evaluate(()=>log.notes.at(-1)),[64]);
+      assert.deepEqual(await page.evaluate(()=>log.notes.at(-1)),[60]);
     }
     assert.deepEqual(errors,[]);
     await page.close();

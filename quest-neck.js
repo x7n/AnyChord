@@ -7,7 +7,7 @@ export function neckHTML(lo, hi, flipped, cell) {
     .map((f) =>
       f === 0
         ? "46px"
-        : `minmax(${44 + Math.round(38 * (2 ** (-f / 12) - 0.25))}px,${2 ** ((24 - f) / 12)}fr)`,
+        : `minmax(${hi - lo <= 5 ? 44 : 44 + Math.round(38 * (2 ** (-f / 12) - 0.25))}px,${2 ** ((24 - f) / 12)}fr)`,
     )
     .join(" ");
   const header = frets.map((f) => `<b>${f}</b>`).join("");
@@ -17,15 +17,16 @@ export function neckHTML(lo, hi, flipped, cell) {
       `<b class="tuning">${s} · ${pitches[strings[6 - s] % 12]}</b>` +
       frets
         .map((f) => {
-          const dot = [12, 24].includes(f)
-            ? i === 1 || i === 3
-            : i === 2 && [3, 5, 7, 9, 15, 17, 19, 21].includes(f);
+          const dot =
+            f === 12
+              ? i === 1 || i === 3
+              : i === 2 && [3, 5, 7, 9, 15, 17, 19].includes(f);
           return `<div class="slot${dot ? " pearl" : ""}" data-course="${s}" data-position="${f}" style="--gauge:${0.9 + s * 0.54}px">${cell(s, f)}</div>`;
         })
         .join("")
     );
   }).join("");
-  return `<div class="fingerboard" style="grid-template-columns:48px ${columns}"><b class="tuning">♪</b>${header}${rows}</div>`;
+  return `<div class="fingerboard" data-short="${hi - lo <= 5}" style="grid-template-columns:48px ${columns}"><b class="tuning">♪</b>${header}${rows}</div>`;
 }
 export function pluck(root, s) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;

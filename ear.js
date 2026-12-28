@@ -124,6 +124,34 @@ export function earTraining() {
     key = $("#earKey"),
     review = $("#earReview");
   key.innerHTML = keyOptions;
+  const reference = $("#earNeck");
+  let generation = 0, dispose;
+  function closeBoard() {
+    generation++;
+    dispose?.();
+    dispose = null;
+  }
+  async function showBoard() {
+    closeBoard();
+    if (!reference.open || panel.hidden) return;
+    const token = generation;
+    const { mountBoard } = await import("./quest-board.js");
+    if (token !== generation) return;
+    dispose = mountBoard(reference.querySelector("div"), {
+      lang: document.documentElement.lang === "en" ? "en" : "zh",
+      mode: "explore",
+      level: 1,
+      locked: () => token !== generation,
+      play: notes => unlock(ctx => exercise(ctx, [notes]), () => {
+        $("#earError").textContent = "无法播放，请重试";
+      }),
+      stop: silence,
+      finish: () => { reference.open = false; },
+    });
+  }
+  reference.ontoggle = showBoard;
+  document.addEventListener("languageChange", showBoard);
+  document.addEventListener("toolExit", closeBoard);
   const sessions = new Map();
   let id, state, timer;
   const limit = 6;
@@ -277,6 +305,7 @@ export function earTraining() {
     $("#earPlay").focus();
   };
   panel.addEventListener("toolEnter", (event) => {
+    showBoard();
     id = event.detail;
     state = sessions.get(id);
     if (state) {

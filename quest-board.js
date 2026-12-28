@@ -2,61 +2,12 @@ import {neckHTML,link,pluck} from "./quest-neck.js";
 import { degrees } from "./memory.js";
 import { intervals } from "./ear.js";
 import { english } from "./i18n.js";
-import { strings, pitches, pitchName, steps } from "./music.js";
+import { maxFret, fretLimit, rangeControl } from "./fret-range.js";
+import { neck, question } from "./quest-positions.js";
+import { pitches, pitchName } from "./music.js";
 import "./quest-board.css";
 
 const degree = midi => degrees(midi)[0];
-const pick = list => list[Math.floor(Math.random() * list.length)];
-const neck = strings.flatMap((open, i) =>
-  Array.from({length: 25}, (_, fret) => ({string: 6-i, fret, midi: open+fret})));
-
-function question(mode, level, rule, lo, hi, retry) {
-  const jump = mode === "interval" || mode === "octave";
-  let savedMidi, string, fret;
-  if (retry) {
-    if (mode === "explore" || typeof retry.target !== "string") return null;
-    const [,r,a,,m,s,f] = retry.target.split("|");
-    if (r !== "exact" && (jump || r !== "degree")) return null;
-    if (mode === "zone") {
-      if (!Number.isInteger(+a) || +a < 0 || +a > 20) return null;
-      lo = +a;
-      hi = lo + 4;
-    }
-    rule = r;
-    savedMidi = +m;
-    string = +s;
-    fret = +f;
-  }
-  const range = neck.filter(p => p.fret >= lo && p.fret <= hi);
-  const distances = mode === "octave" ? [12] :
-    [[4,5,7], [2,3,4,5,7,9], intervals.slice(1).map((_,i) => i+1)][level-1];
-  const available = new Set(range.map(p => p.midi));
-  let anchor, midi;
-  if (jump) {
-    if (retry) {
-      anchor = range.find(p => p.string === string && p.fret === fret);
-      midi = savedMidi;
-      if (!anchor || !available.has(midi)) return null;
-      const delta = midi - anchor.midi;
-      if ((level === 1 && delta < 0) || !distances.includes(Math.abs(delta))) return null;
-    } else {
-      const delta = pick(distances) * (level > 1 && Math.random() < .5 ? -1 : 1);
-      anchor = pick(range.filter(p => available.has(p.midi + delta)));
-      midi = anchor.midi + delta;
-    }
-  } else {
-    const scale = level === 1 ? [0,4,7] : steps(0);
-    const candidates = [...available].filter(n => scale.includes(n % 12) &&
-      (mode !== "all" || rule === "degree" || range.filter(p => p.midi === n).length > 1));
-    midi = retry ? savedMidi : pick(candidates);
-    if (!candidates.includes(midi)) return null;
-  }
-  const answers = range.filter(p => rule === "degree" ? p.midi % 12 === midi % 12 : p.midi === midi);
-  const target = ["board1",rule,lo,hi,midi,anchor?.string ?? 0,anchor?.fret ?? 0].join("|");
-  if (retry && retry.target !== target) return null;
-  return {answers, anchor, midi, target, rule, lo, hi};
-}
-
 export function mountBoard(root, ctx) {
   const {mode, level, retry} = ctx;
   const t = (zh,en) => ctx.lang === "zh" ? zh : en;
@@ -72,8 +23,9 @@ export function mountBoard(root, ctx) {
   host.className = "qb";
   root.replaceChildren(host);
   let rule = jump || level === 3 ? "exact" : "degree";
-  let lo = zone ? [0,5,9][level-1] : 0;
-  let hi = zone ? lo+4 : free ? 24 : [5,12,24][level-1];
+  let limit = ctx.limit ?? fretLimit();
+  let lo = zone && !retry ? Math.min(limit-4, [0,5,9][level-1]) : 0;
+  let hi = zone && !retry ? lo+4 : limit;
   let q, missed, skipped, flipped = false, hinted, last, complete, started, round = 0;
   const tried = new Set(), found = new Set();
   const get = selector => host.querySelector(selector);
@@ -101,7 +53,7 @@ export function mountBoard(root, ctx) {
         ${free || jump || retry ? "" : `<select aria-label="${t("匹配规则","Pitch rule")}" data-rule>
           <option value="degree">${ruleNames.degree}</option>
           <option value="exact">${ruleNames.exact}</option></select>`}
-        ${zone && !retry ? `<select data-zone aria-label="${t("限定把位","Fret range")}">${Array.from({length:21},(_,i) =>
+        ${zone && !retry ? `<select data-zone aria-label="${t("限定把位","Fret range")}">${Array.from({length:limit-3},(_,i) =>
           `<option value="${i}">${t(i+"–"+(i+4)+" 品","Frets "+i+"–"+(i+4))}</option>`).join("")}</select>` : ""}
         ${button("flip",t("翻转弦序","Flip strings"))}
       </div>
@@ -120,6 +72,13 @@ export function mountBoard(root, ctx) {
       </div>
       <div class="qb-guide">${t("标准调弦 · 0 为空弦。每品升一个半音。低音弦到相邻高音弦通常升 5 个半音，3 弦到 2 弦只升 4 个，向高音弦跨过这里要多走一品。",
         "Standard tuning · 0 is an open string. Each fret adds one semitone. Moving to the next higher string adds five semitones except G to B (3 to 2), which adds four. Add one fret when crossing that pair upwards.")}</div>`;
+    if (!retry) rangeControl(host, limit, value => {
+      limit = value;
+      lo = Math.min(lo, limit-4);
+      hi = zone ? lo+4 : limit;
+      round--;
+      start();
+    }, t);
     if (get("[data-rule]")) get("[data-rule]").value = rule;
     if (zone && !retry) get("[data-zone]").value = lo;
     draw();
@@ -173,7 +132,7 @@ export function mountBoard(root, ctx) {
       get(".qb-prompt").textContent += t(" · 精确音高"," · Exact pitch");
     }
     for (const cell of host.querySelectorAll("[data-string]")) {
-      const p = neck[(6-cell.dataset.string)*25 + +cell.dataset.fret];
+      const p = neck[(6-cell.dataset.string)*(maxFret+1) + +cell.dataset.fret];
       const match = free ? last && p.midi%12 === last.midi%12 : answers.includes(p);
       const state = p === anchor ? "start" : found.has(p) || (match && (complete || free)) ? "hit" :
         tried.has(p) ? "miss" : match && hinted ? "hint" : "";
@@ -186,7 +145,7 @@ export function mountBoard(root, ctx) {
       cell.setAttribute("aria-label",place(p) + " " + marker + label);
     }
     connect();
-    for(const field of host.querySelectorAll("select"))field.disabled=!!tried.size||hinted||complete;
+    for(const field of host.querySelectorAll("select, .fretRange button"))field.disabled=!!tried.size||hinted||complete;
     const status = get(".qb-readout");
     if (!free) {
       get('[data-action="compare"]').hidden = !last;
@@ -256,7 +215,7 @@ export function mountBoard(root, ctx) {
         center(get("[data-state=hint]"));
         return;
     }
-    const p = neck[(6-btn.dataset.string)*25 + +btn.dataset.fret];
+    const p = neck[(6-btn.dataset.string)*(maxFret+1) + +btn.dataset.fret];
     if (!free && !complete && tried.has(p))return;
     play(p.midi);pluck(host,p.string);
     if (complete) return;

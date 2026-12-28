@@ -202,26 +202,27 @@ try {
       };
       for (const language of ["zh-CN", "en"]) {
         await lang(language);
+        await p.selectOption("#high", "20");
         await p.focus("#showDegrees");
         await p.locator("#boardScroll").evaluate((el) => {
           el.scrollLeft = 44;
         });
-        for (let i = 0; i < 25; i++) await checkFocus(i, "Tab");
-        for (let i = 23; i >= 0; i--) await checkFocus(i, "Shift+Tab");
-        for (let i = 1; i < 150; i++) await checkFocus(i, "Tab");
-        for (let i = 148; i >= 0; i--) await checkFocus(i, "Shift+Tab");
+        for (let i = 0; i < 21; i++) await checkFocus(i, "Tab");
+        for (let i = 19; i >= 0; i--) await checkFocus(i, "Shift+Tab");
+        for (let i = 1; i < 126; i++) await checkFocus(i, "Tab");
+        for (let i = 124; i >= 0; i--) await checkFocus(i, "Shift+Tab");
         await p.setViewportSize({ width, height: 300 });
-        await p.selectOption("#high", { index: 0 });
-        await cells.nth(language === "zh-CN" ? 27 : 102).press("Enter");
+        await p.selectOption("#low", { index: 20 });
+        await cells.nth(language === "zh-CN" ? 23 : 86).press("Enter");
         await p.locator("#pad button").first().press("Enter");
         assert.equal(await p.locator("#pad .correct").count(), 1);
         await p.keyboard.press("Shift+Tab");
         await p.keyboard.press("Shift+Tab");
-        await checkFocus(149, "Shift+Tab");
+        await checkFocus(125, "Shift+Tab");
         await p.waitForSelector("#pad .correct", { state: "detached" });
-        assert.match(await p.getAttribute("#board [aria-current]", "aria-label"), /空弦|Open/);
-        await checkFocus(149);
-        await p.selectOption("#high", { index: 24 });
+        assert.match(await p.getAttribute("#board [aria-current]", "aria-label"), /二十品|Fret 20/);
+        await checkFocus(125);
+        await p.selectOption("#low", { index: 0 });
         await p.setViewportSize({ width, height: 870 });
         await click("#flipStrings");
       }
