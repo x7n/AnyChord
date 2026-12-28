@@ -667,6 +667,32 @@ try {
         const question = () => mode === "shape" ? p.innerText("#prompt")
           : p.getAttribute(mode === "notes" ? "#board [aria-current]" : "#guessDiagram", "aria-label");
         async function checkManualPractice() {
+          if (ear) {
+            const choices = p.locator("#earAnswers button:enabled");
+            const earFeedback = p.locator("#earFeedback");
+            await p.click("#earPlay");
+            await choices.first().waitFor();
+            const unanswered = await earFeedback.innerText();
+            for (const retry of [false, true]) {
+              if (retry) {
+                await choices.nth(1).click();
+                await p.clock.fastForward(8000);
+                assert.equal(await earFeedback.innerText(),
+                  lang === "en" ? "Try again. First attempt recorded." : "再选一次，首答已记录。", mode);
+                assert(await next.isDisabled());
+              }
+              await choices.first().click();
+              await p.clock.fastForward(8000);
+              assert.match(await earFeedback.innerText(), /✓/);
+              assert(await next.isEnabled());
+              await next.click();
+              await choices.first().waitFor();
+              assert(await next.isDisabled());
+              assert.equal(await earFeedback.innerText(), unanswered, mode);
+              assert.equal(await label.innerText(), free);
+            }
+            return;
+          }
           const before = await question();
           await reveal.click();
           const explanation = await feedback.innerText();
@@ -690,12 +716,7 @@ try {
           await toggle.click();
           if (!ear) assert.notEqual(await question(), before, mode);
         }
-        if (ear) {
-          await p.click("#earPlay");
-          await p.locator("#earAnswers button:enabled").first().click();
-          await p.clock.fastForward(8000);
-          assert(await next.isEnabled());
-        } else await checkManualPractice();
+        await checkManualPractice();
         await switchMode();
         if (ear) await p.click("#earPlay");
         // Six questions like the slash drill. A fixed draw starts with
@@ -745,11 +766,7 @@ try {
           assert.notEqual(await question(), firstFret);
           assert.equal(await feedback.innerText(), "");
         }
-        if (!ear) await checkManualPractice();
-        else {
-          await p.clock.fastForward(8000);
-          assert.equal(await label.innerText(), free);
-        }
+        await checkManualPractice();
         if (mode === "triad" || mode === "shape") {
           await p.click(panel + " [data-page=quest]");
           await p.waitForSelector("#quest:visible");
