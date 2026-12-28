@@ -122,6 +122,44 @@ try {
         await editor.evaluate((el) => el.setSelectionRange(3, 3));
         await editor.press("Backspace");
       };
+      const prefixSlash = async (editor) => {
+        await editor.focus();
+        await editor.evaluate((el) => el.setSelectionRange(0, 0));
+        await editor.pressSequentially("5/ ");
+      };
+      const composeQuality = async (editor, checkPending) => {
+        await editor.focus();
+        await editor.evaluate((el) => {
+          el.setSelectionRange(1, 1);
+          el.dispatchEvent(new CompositionEvent("compositionstart"));
+          for (const data of ["d", "da", "大"]) {
+            const options = { bubbles: true, inputType: "insertCompositionText", isComposing: true, data };
+            el.dispatchEvent(new InputEvent("beforeinput", options));
+            el.setRangeText(data, el.selectionStart, el.selectionEnd, "select");
+            el.dispatchEvent(new InputEvent("input", options));
+          }
+          el.setSelectionRange(2, 2);
+        });
+        await checkPending();
+        await editor.evaluate((el) => {
+          el.dispatchEvent(new CompositionEvent("compositionend", { data: "大" }));
+          el.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertFromComposition" }));
+        });
+        assert.equal(await editor.inputValue(), "1大 G/B");
+      };
+      await t.fill("1 G/B");
+      await key.selectOption({ index: 2 });
+      const composedGrip = await grip(1, 1);
+      await composeQuality(t, async () => assert.deepEqual(await names(), ["D", "A/C♯"]));
+      assert.deepEqual(await names(), ["D", "A/C♯"]);
+      assert.equal(await grip(1), composedGrip);
+      await key.selectOption({ index: 0 });
+      await t.fill("F");
+      const adjacentGrip = await grip(0, 1);
+      await prefixSlash(t);
+      assert.deepEqual(await names(), ["F"]);
+      assert.equal(await p.locator(".chartError").count(), 1);
+      assert.equal(await grip(0), adjacentGrip);
       await t.fill("5/7 4");
       const chosenF = await grip(1, 1);
       await removeBass(t);
@@ -326,6 +364,24 @@ try {
       assert.equal(await p.locator("#arrange .maps > *").count(), 0);
       await p.click("#arrange [data-act=apply]");
       assert.deepEqual(await routeNames(), ["G/B", "G/B"]);
+      await analysis.fill("1 G/B");
+      await p.selectOption("[data-field=key]", { index: 2 });
+      await p.selectOption("[data-field=grip-0-1]", { index: 1 });
+      await composeQuality(analysis, async () => assert.equal(await p.locator(".laneGrid").count(), 2));
+      assert.equal(await p.locator(".laneGrid").count(), 0);
+      await p.click("#arrange [data-act=apply]");
+      assert.match((await routeNames())[1], /A\/C♯$/);
+      assert.equal(await p.locator("[data-field=grip-0-1]").evaluate((el) => el.selectedIndex), 1);
+      await p.selectOption("[data-field=key]", { index: 0 });
+      await analysis.fill("F");
+      await p.click("#arrange [data-act=apply]");
+      await p.selectOption("[data-field=grip-0-0]", { index: 1 });
+      await prefixSlash(analysis);
+      await p.click("#arrange [data-act=apply]");
+      assert.equal(await p.locator(".laneGrid").count(), 0);
+      await replaceRange(analysis, 2, 2, "7");
+      await p.click("#arrange [data-act=apply]");
+      assert.equal(await p.locator("[data-field=grip-0-1]").evaluate((el) => el.selectedIndex), 1);
       await analysis.fill("5/7 4");
       await p.click("#arrange [data-act=apply]");
       await p.selectOption("[data-field=grip-0-1]", { index: 1 });

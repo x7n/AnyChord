@@ -63,7 +63,7 @@ function readGroups(input, sourceKey, live, breaks = []) {
 function compact(text) {
   return normalize(text).replace(/[\s|-]/g, "");
 }
-function slashBreaks(value, previous, breaks, start, caret, delta) {
+function slashBreaks(value, spans, breaks, start, caret, delta) {
   const kept = breaks
     .filter((at) => at < start || at + delta >= caret)
     .map((at) => at < start ? at : at + delta)
@@ -71,12 +71,8 @@ function slashBreaks(value, previous, breaks, start, caret, delta) {
   const next = caret + /^[ \t　]*/.exec(value.slice(caret))[0].length;
   if (kept.includes(next) || !/\/[ \t]+$/.test(normalize(value.slice(0, next))))
     return kept;
-  let remaining = compact(value.slice(next)).length;
-  for (let i = previous.length - 1; i >= 0 && remaining > 0; i--) {
-    const { item } = previous[i];
-    remaining -= item.raw.length;
-    if (!remaining && !item.error) kept.push(next);
-  }
+  const offset = compact(value.slice(0, next)).length;
+  if (spans.some(([at]) => at === offset)) kept.push(next);
   return kept.sort((a, b) => a - b);
 }
 function moveSpans(spans, before, after, limit) {
@@ -99,14 +95,34 @@ function moveSpans(spans, before, after, limit) {
 function metadata([at, { item, picks }]) {
   return [at, { item, picks }];
 }
-export function trackEdits(input) {
+export function trackEdits(input, onEdit) {
   const undo = [];
   const redo = [];
   let value = input.value, breaks = [], hidden = [];
-  let start, end, type, run, intermediate = false;
+  let start, end, type, run, intermediate = false, composing = false;
   const boundary = () => { run = undefined; };
   input.onblur = boundary;
+  input.addEventListener("compositionstart", () => {
+    boundary();
+    composing = true;
+    start = input.selectionStart;
+    end = input.selectionEnd;
+    type = undefined;
+  });
+  input.addEventListener("compositionend", (event) => {
+    if (!composing) return;
+    composing = false;
+    if (value === input.value && (!event.data || start === end)) return;
+    type = "insertCompositionText";
+    onEdit();
+  });
+  input.oninput = (event) => {
+    if (composing || event.isComposing) return;
+    if (value !== input.value || type) onEdit();
+  };
   input.onbeforeinput = (event) => {
+    if (composing || event.isComposing || event.inputType === "insertCompositionText" ||
+        event.inputType === "insertFromComposition") return;
     type = event.inputType;
     end = input.selectionEnd;
     const selected = input.selectionStart !== end;
@@ -155,7 +171,7 @@ export function trackEdits(input) {
           spans, value, input.value, compact(input.value.slice(0, limit)).length,
         );
         breaks = action
-          ? slashBreaks(input.value, previous, breaks, start, caret, delta)
+          ? slashBreaks(input.value, spans, breaks, start, caret, delta)
           : [];
       }
       value = input.value;
@@ -175,7 +191,7 @@ export function trackEdits(input) {
       available.delete(id);
       return entry;
     });
-    hidden = Array.from(available.values(), metadata);
+    hidden = Array.from(available.values(), metadata).slice(-2048);
     return { groups, entries };
   }
   return {
@@ -200,9 +216,8 @@ export function practice(diagram, lookup, favorite) {
   key.innerHTML = keyOptions;
   const input = form.elements.numbers;
   let entries = [],
-    composing = false,
     recorded = false;
-  const edits = trackEdits(input);
+  const edits = trackEdits(input, render);
   const analyze = document.createElement("button");
   analyze.textContent = "分析声部";
   analyze.dataset.page = "arrange";
@@ -380,16 +395,6 @@ export function practice(diagram, lookup, favorite) {
     }
   }
   form.onsubmit = (e) => e.preventDefault();
-  input.addEventListener("compositionstart", () => {
-    composing = true;
-  });
-  input.addEventListener("compositionend", () => {
-    composing = false;
-    render();
-  });
-  input.addEventListener("input", (e) => {
-    if (!composing && !e.isComposing) render();
-  });
   key.onchange = () => {
     edits.boundary();
     render();

@@ -19,7 +19,7 @@ import { keyLabels } from "./music.js";
 
 export function chartTool({ t, play, diagram, select, btn }) {
   let key = 0,
-    input, edits,
+    input, edits, maps,
     draftKey = 0,
     entries,
     chart = [],
@@ -28,7 +28,10 @@ export function chartTool({ t, play, diagram, select, btn }) {
     input = document.createElement("textarea");
     input.maxLength = 12000;
     input.value = value;
-    edits = trackEdits(input);
+    edits = trackEdits(input, () => {
+      entries = edits.update(entries, draftKey).entries;
+      maps.replaceChildren();
+    });
     entries = [];
   }
   replaceDraft(progression);
@@ -95,7 +98,7 @@ export function chartTool({ t, play, diagram, select, btn }) {
       btn("sample", progression) +
       '<button data-page="play">级数谱练习</button><p role="status"></p><div class="maps"></div>';
     host.querySelector(".chartDraft").append(input);
-    const maps = host.querySelector(".maps");
+    maps = host.querySelector(".maps");
     function draw() {
       const start = page * size;
       const slice = chart.slice(start, start + size);
@@ -191,12 +194,6 @@ export function chartTool({ t, play, diagram, select, btn }) {
         );
       }
     }
-    host.oninput = (e) => {
-      if (e.target === input) {
-        entries = edits.update(entries, draftKey).entries;
-        maps.replaceChildren();
-      }
-    };
     host.onchange = (e) => {
       if (e.target === input) return;
       edits.boundary();
