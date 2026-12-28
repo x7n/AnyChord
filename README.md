@@ -42,7 +42,7 @@ Open **Ear Training** from Home or the navigation bar. Start on **Easy** and use
 - **Chord quality** plays a single root-position chord. Start with major and minor triads, then add diminished and augmented triads and finally dominant, major and minor sevenths.
 - **Diatonic chords** plays the tonic followed by a root-position triad. Choose the degree of its root. Both degree drills offer 12 major and 12 natural minor keys. **Play tonic** repeats just the reference.
 
-Each drill ends after six questions. After a hit or miss, the next question plays automatically following a short delay. Replaying the question or tonic restarts the delay. **Stop** only silences playback. Select **Practice again** after the sixth question to restart. Tap an answer to score your first attempt. After a miss, try again immediately. A correct answer shows the pitch or chord and semitone distances. **Next** plays a new question. **Review mistakes** restores the exact sound and difficulty. A correct first attempt on that question removes it from the queue. Review also counts toward your totals. Home and Profile show each drill separately.
+The four drills start in **Free practice** with unlimited questions. Use **Next** after a correct answer. Select **Six-question round** for a game with a finish. Switching modes starts a fresh question and keeps your statistics. In the game, each round ends after six questions. After a hit or miss, the next question plays automatically following a short delay. Replaying the question or tonic restarts the delay. **Stop** only silences playback. Select **Practice again** after the sixth question to restart. Tap an answer to score your first attempt. After a miss, try again immediately. A correct answer shows the pitch or chord and semitone distances. **Next** plays a new question. **Review mistakes** restores the exact sound and difficulty. A correct first attempt on that question removes it from the queue. Review also counts toward your totals. Home and Profile show each drill separately.
 
 ## Read and keep time
 
@@ -137,7 +137,7 @@ Try `1maj7 6m7 5/7 3m 4 3m 2m7 1` in C major. Check the third diagram for G/B, t
 
 ## Test your memory
 
-Each exercise ends after six questions. A correct answer, miss or reveal starts a short feedback delay before automatic advancement. Use **Next** to advance sooner or **Practice again** at the end to restart.
+The three quizzes start in **Free practice** with unlimited questions. A correct fretboard answer advances automatically. Use **Next** to move on in the other two quizzes. Select **Six-question round** to play a game. In that mode each exercise ends after six questions. A correct answer, miss or reveal starts a short feedback delay before automatic advancement. Use **Next** to advance sooner or **Practice again** at the end to restart.
 
 | Quiz | How it works |
 | --- | --- |

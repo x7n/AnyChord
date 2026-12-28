@@ -129,7 +129,7 @@ export function earTraining() {
   const limit = 6;
   function schedule() {
     clearTimeout(timer);
-    if (state.number <= limit && (state.solved || state.wrong.length))
+    if (state.round && state.number <= limit && (state.solved || state.wrong.length))
       timer = setTimeout(advance, state.solved ? 3600 : 5200);
   }
   document.addEventListener("toolExit", () => clearTimeout(timer));
@@ -149,8 +149,9 @@ export function earTraining() {
   }
   function draw() {
     const { q, solved, wrong } = state;
-    const done = state.number > limit;
-    $(".actions strong").textContent = done ? "已完成" : state.number + " / " + limit;
+    const done = state.round && state.number > limit;
+    $(".roundMode").textContent = state.round ? "自由练习" : "六题挑战";
+    $(".actions strong").textContent = !state.round ? "自由练习 · 不限题数" : done ? "已完成" : state.number + " / " + limit;
     $("#earNext").textContent = done ? "再练一次" : "下一题";
     $("#earPlay").disabled = $("#tonic").disabled = done;
     $("h1").textContent = earTitle(id);
@@ -257,7 +258,7 @@ export function earTraining() {
   };
   function advance() {
     clearTimeout(timer);
-    if (state.number === limit) {
+    if (state.round && state.number === limit) {
       silence();
       state.number++;
       draw();
@@ -265,11 +266,16 @@ export function earTraining() {
       return;
     }
     if (state.number > limit) start();
-    else start(state.review, state.number + 1);
+    else start(state.review, state.round ? state.number + 1 : 1);
     $("#earPlay").focus();
     play(false);
   }
   $("#earNext").onclick = advance;
+  $(".roundMode").onclick = () => {
+    state.round = !state.round;
+    start();
+    $("#earPlay").focus();
+  };
   panel.addEventListener("toolEnter", (event) => {
     id = event.detail;
     state = sessions.get(id);

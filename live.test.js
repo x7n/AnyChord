@@ -657,6 +657,20 @@ try {
         const label = p.locator(panel + " .actions strong").first();
         const next = p.locator(ear ? "#earNext" : "#another");
         await label.waitFor();
+        const free = lang === "en" ? "Free practice · Unlimited questions" : "自由练习 · 不限题数";
+        assert.equal(await label.innerText(), free);
+        const toggle = p.locator(panel + " .roundMode");
+        if (ear) {
+          await p.click("#earPlay");
+          await p.locator("#earAnswers button:enabled").first().click();
+          await p.clock.fastForward(8000);
+          assert(await next.isEnabled());
+        } else {
+          await p.click("#reveal");
+          await p.clock.fastForward(8000);
+          assert.equal(await label.innerText(), free);
+        }
+        await toggle.click();
         if (ear) await p.click("#earPlay");
         // Six questions like the slash drill. A fixed draw starts with
         // the first ear choice, open E, C major and the last shape.
@@ -697,6 +711,9 @@ try {
         await next.click();
         assert.equal(await label.innerText(), "1 / 6", mode);
         await p.locator(controls + ":enabled").first().waitFor();
+        await toggle.click();
+        await p.clock.fastForward(8000);
+        assert.equal(await label.innerText(), free);
         if (mode === "triad" || mode === "shape") {
           await p.click(panel + " [data-page=quest]");
           await p.waitForSelector("#quest:visible");

@@ -190,6 +190,15 @@ export function memory(diagram, buttons) {
     number = 1,
     hit;
   const limit = 6;
+  const rounds = [false, false, false];
+  const roundMode = $("#memory .roundMode");
+  roundMode.onclick = () => {
+    rounds[mode] = !rounds[mode];
+    current = null;
+    number = 1;
+    next();
+    focusQuestion();
+  };
   const pad = $("#pad");
   function showPad(i) {
     const numeric = !!i;
@@ -340,7 +349,8 @@ export function memory(diagram, buttons) {
   function ask(q, center = true, usedHint = false) {
     clearTimeout(timer);
     if (number > limit) number = 1;
-    $("#memory .actions strong").textContent = number + " / " + limit;
+    roundMode.textContent = rounds[mode] ? "自由练习" : "六题挑战";
+    $("#memory .actions strong").textContent = rounds[mode] ? number + " / " + limit : "自由练习 · 不限题数";
     $("#another").textContent = "下一题";
     first = true;
     for (const b of pad.children) {
@@ -578,11 +588,14 @@ export function memory(diagram, buttons) {
   }
   function schedule() {
     clearTimeout(timer);
-    timer = setTimeout(advance, hit ? (mode ? 3600 : 1600) : 5200);
+    if (!rounds[mode] && (mode !== 0 || !hit)) return;
+    // A free fretboard answer may advance while the learner is navigating
+    // other frets. Keep their keyboard focus on that fret.
+    timer = setTimeout(rounds[mode] ? advance : next, hit ? (mode ? 3600 : 1600) : 5200);
   }
   function advance() {
     clearTimeout(timer);
-    if (number === limit) {
+    if (rounds[mode] && number === limit) {
       number++;
       if (!locked) $("#feedback").textContent = "已完成";
       locked = true;
@@ -594,7 +607,7 @@ export function memory(diagram, buttons) {
       $("#another").focus();
       return;
     }
-    number = number > limit ? 1 : number + 1;
+    number = !rounds[mode] || number > limit ? 1 : number + 1;
     next();
     focusQuestion();
   }
