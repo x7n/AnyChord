@@ -98,16 +98,32 @@ function gaps(offsets) {
 function sameSpan([gap, a], [other, b]) {
   return gap === other && a.item === b.item && a.picks === b.picks;
 }
-function difference(before, after, same = Object.is) {
+function difference(before, after) {
   const size = Math.min(before.length, after.length);
   let index = 0, tail = 0;
-  while (index < size && same(before[index], after[index])) index++;
-  while (tail < size - index && same(before.at(-1 - tail), after.at(-1 - tail))) tail++;
+  while (index < size && before[index] === after[index]) index++;
+  while (tail < size - index && before.at(-1 - tail) === after.at(-1 - tail)) tail++;
   return {
     index,
     before: before.slice(index, before.length - tail),
     after: after.slice(index, after.length - tail),
   };
+}
+function changes(before, after, identity, same = Object.is) {
+  const positions = new Map();
+  before.forEach((entry, i) => positions.set(identity(entry), i));
+  const edits = [];
+  let left = 0, right = 0;
+  for (let j = 0; j <= after.length; j++) {
+    const i = j === after.length ? before.length : positions.get(identity(after[j]));
+    if (i === undefined || i < left || (j < after.length && !same(before[i], after[j])))
+      continue;
+    if (i !== left || j !== right)
+      edits.push({ index: left, before: before.slice(left, i), after: after.slice(right, j) });
+    left = i + 1;
+    right = j + 1;
+  }
+  return edits;
 }
 function occurrence(entry) {
   return { item: entry.item, picks: entry.picks ??= new Map() };
@@ -117,7 +133,7 @@ function chords(entries) {
 }
 export function trackEdits(input, onEdit) {
   const history = [];
-  let cursor = 0;
+  let cursor = 0, retained = 0;
   let value = input.value, breaks = [], hidden = [];
   let start, end, type, run, composing = false;
   const boundary = () => { run = undefined; };
@@ -162,9 +178,10 @@ export function trackEdits(input, onEdit) {
       const { index } = step.text;
       text = text.slice(0, index) + step.text[to] +
         text.slice(index + step.text[from].length);
-      restored.splice(step.items.index, step.items[from].length,
-        ...step.items[to].map((entry) => ({ ...entry })));
-      displaced.splice(step.hidden.index, step.hidden[from].length, ...step.hidden[to]);
+      for (const edit of undo ? step.items : [...step.items].reverse())
+        restored.splice(edit.index, edit[from].length, ...edit[to].map((entry) => ({ ...entry })));
+      for (const edit of undo ? step.hidden : [...step.hidden].reverse())
+        displaced.splice(edit.index, edit[from].length, ...edit[to]);
       boundaries.splice(step.breaks.index, step.breaks[from].length, ...step.breaks[to]);
       if (text !== input.value) continue;
       if (undo && step.group.start === input.selectionStart &&
@@ -190,7 +207,7 @@ export function trackEdits(input, onEdit) {
     if (restoring) {
       const state = restore(previous, key, action === "historyUndo");
       if (state) return state;
-      history.length = cursor = 0;
+      history.length = cursor = retained = 0;
     }
     const before = { value, hidden, breaks };
     let offset = 0;
@@ -240,20 +257,27 @@ export function trackEdits(input, onEdit) {
       [at - (remaining[i - 1]?.[0] ?? 0), { item, picks }],
     );
     if (changed && !restoring) {
-      history.length = cursor;
+      while (history.length > cursor) retained -= history.pop().cost;
       const group = run && action ? run.group : {
         id: (history.at(-1)?.group.id ?? 0) + 1, start, end,
       };
-      const items = difference(chords(previous), chords(entries));
-      items.before = items.before.map(occurrence);
-      items.after = items.after.map(occurrence);
-      history.push({
+      const items = changes(chords(previous), chords(entries), (entry) => entry);
+      for (const edit of items) {
+        edit.before = edit.before.map(occurrence);
+        edit.after = edit.after.map(occurrence);
+      }
+      const step = {
         group, items, text: difference(before.value, value),
-        hidden: difference(before.hidden, hidden, sameSpan),
+        hidden: changes(before.hidden, hidden, ([, entry]) => entry.item, sameSpan),
         breaks: difference(gaps(before.breaks), gaps(breaks)),
-      });
-      if (group.id - history[0].group.id >= 32)
-        history.splice(0, history.findIndex((step) => step.group !== history[0].group));
+      };
+      step.cost = 1;
+      for (const edit of [step.text, step.breaks, ...items, ...step.hidden])
+        step.cost += edit.before.length + edit.after.length;
+      history.push(step);
+      retained += step.cost;
+      while (history.length && (retained > 65536 || group.id - history[0].group.id >= 32))
+        retained -= history.shift().cost;
       cursor = history.length;
       run = ["insertText", "deleteContentBackward", "deleteContentForward"].includes(action)
         ? { type: action, caret: input.selectionStart, group } : undefined;
@@ -269,8 +293,10 @@ export function trackEdits(input, onEdit) {
       for (const [, entry] of hidden) entry.picks?.clear();
       for (const step of history)
         for (const side of ["before", "after"]) {
-          for (const entry of step.items[side]) entry.picks.clear();
-          for (const [, entry] of step.hidden[side]) entry.picks?.clear();
+          for (const edit of step.items)
+            for (const entry of edit[side]) entry.picks.clear();
+          for (const edit of step.hidden)
+            for (const [, entry] of edit[side]) entry.picks?.clear();
         }
     },
   };

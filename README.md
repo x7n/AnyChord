@@ -129,6 +129,8 @@ Enter degrees, chord names or a mix of both. Spaces and hyphens separate entries
 
 Pure digits are read one at a time. To override a quality, attach it to a single degree and separate that entry from its neighbors. Examples include `6m`, `5(7)`, `1maj7`, `2m7`, `2m7b5`, `4sus4`, `1add9`, `6M` for a major triad on 6 and `2dim` for a diminished triad on 2. The input accepts up to 12,000 characters and 2,048 entries.
 
+Play and Analyze voices each remember up to 32 edit groups for restoring grips and original keys during undo and redo. Each editor keeps at most 65,536 units of history, counting each edit, changed character, saved chord, hidden chord and slash boundary once per stored copy. Older edits expire first. The browser can still restore older text, but its original keys and grips may be lost.
+
 Select a small diagram to enlarge, hear or save the grip, or change it for just that occurrence. Repeated chords can use different positions. Closing the dialog returns you to the same place. The grid updates as you type, paste, undo or change key. A partial entry such as `5/` shows an inline hint while valid neighbors stay visible. Finish the entry to enable voice analysis. Choices stay with unchanged occurrences, separately for each key. **Reset shapes** clears those choices and starts with easier shapes, preferring lower positions at equal difficulty. Slash chords use the first suggested grip with the requested bass.
 
 Try `1maj7 6m7 5/7 3m 4 3m 2m7 1` in C major. Check the third diagram for G/B, then change only the second Em and edit the last chord. Run `PREVIEW_URL=http://127.0.0.1:5287 npm run test:live` to check live updates on desktop and mobile layouts in both languages.

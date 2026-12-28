@@ -1,6 +1,32 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { previewUrl } from "./preview-url.js";
+import { trackEdits } from "./practice.js";
+
+function checkSlidingChart() {
+  const digits = "1564".repeat(1024);
+  const input = { value: digits, selectionStart: 0, selectionEnd: 0, addEventListener() {} };
+  const tracker = trackEdits(input, () => {
+    entries = tracker.update(entries, 0).entries;
+  });
+  let entries = tracker.update([], 0).entries;
+  const middle = entries[1024];
+  entries[0].picks = new Map([[0, 1]]);
+  const change = (inputType, removed) => {
+    input.onbeforeinput({ inputType });
+    input.value = digits.slice(removed);
+    input.oninput({ inputType });
+    assert.equal(entries[1024 - removed], middle, "An unchanged diagram keeps its entry");
+    assert.equal(entries[2047].item.raw, digits[2047 + removed]);
+  };
+  for (let i = 1; i <= 40; i++) change("deleteContentForward", i);
+  change("historyUndo", 20);
+  change("historyRedo", 40);
+  change("historyUndo", 0);
+  assert.equal(entries[0].picks.get(0), 1);
+}
+
+checkSlidingChart();
 
 const sample = "1maj7 6m7 5/7 3m 4 3m 2m7 1";
 const browser = await chromium.launch({ channel: "chrome" });
