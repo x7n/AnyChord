@@ -139,6 +139,7 @@ try {
       await t.press("6");
       assert.deepEqual(await names(), ["A/B", "G"]);
       await key.selectOption({ index: 0 });
+      await t.fill("1");
       await t.fill("G/B 1");
       await key.selectOption({ index: 2 });
       await p.click("#restore");
@@ -164,6 +165,10 @@ try {
         await editor.selectText();
         await editor.pressSequentially(digits);
         assert.equal(await editor.inputValue(), digits);
+        await editor.press("ControlOrMeta+z");
+        assert.notEqual(await editor.inputValue(), digits);
+        await editor.press("ControlOrMeta+Shift+z");
+        assert.equal(await editor.inputValue(), digits);
         await restoreText(editor, "ControlOrMeta+z", before, digits.length);
         await restoreText(editor, "ControlOrMeta+Shift+z", digits, digits.length);
         await restoreText(editor, "ControlOrMeta+z", before, digits.length);
@@ -174,6 +179,27 @@ try {
       assert.deepEqual(await names(), ["D", "A/C♯", "D"]);
       assert.equal(await grip(1), customGrip);
       await restoreText(t, "ControlOrMeta+z", "G/B 1", 2);
+      const editSeparators = async (editor, checkGrip) => {
+        await editor.focus();
+        await editor.evaluate((el) => el.setSelectionRange(0, 0));
+        await editor.press("1");
+        await editor.press("Enter");
+        await checkGrip(1);
+        await editor.focus();
+        await editor.evaluate((el) => el.setSelectionRange(2, 2));
+        await editor.press("Backspace");
+        await editor.press("Backspace");
+        await checkGrip(0);
+        await editor.focus();
+        await editor.evaluate((el) => el.setSelectionRange(3, 3));
+        await editor.press("Delete");
+        await editor.press("Space");
+        await checkGrip(0);
+      };
+      await editSeparators(t, async (i) => {
+        assert.equal((await names())[i], "A/C♯");
+        assert.equal(await grip(i), customGrip);
+      });
       await longReplacement(t);
       assert.deepEqual(await names(), ["A/C♯", "D"]);
       assert.equal(await grip(0), customGrip);
@@ -207,6 +233,15 @@ try {
       const analysis = p.locator("#arrange textarea");
       await p.selectOption("[data-field=grip-0-0]", { index: 1 });
       await p.selectOption("[data-field=grip-1-0]", { index: 0 });
+      await editSeparators(analysis, async (i) => {
+        await p.click("#arrange [data-act=apply]");
+        const cards = p.locator(".laneGrid").first().locator("article");
+        assert.match(await cards.nth(i).locator("b").first().innerText(), /A\/C♯$/);
+        assert.equal(
+          await p.locator(`[data-field=grip-0-${i}]`).evaluate((el) => el.selectedIndex),
+          1,
+        );
+      });
       await longReplacement(analysis);
       await p.click("#arrange [data-act=apply]");
       assert.match(await p.innerText(".laneGrid article:first-child > b"), /A\/C♯$/);
@@ -263,6 +298,15 @@ try {
         .allTextContents();
       assert.match(route[1], /G\/B$/);
       assert.match(route[2], /B♭\/D$/);
+      await analysis.fill("1");
+      await analysis.fill("G/B 1");
+      await p.selectOption("[data-field=key]", { index: 2 });
+      await p.selectOption("[data-field=grip-0-0]", { index: 1 });
+      await longReplacement(analysis);
+      await p.click("#arrange [data-act=apply]");
+      assert.match(await p.innerText(".laneGrid article:first-child > b"), /A\/C♯$/);
+      assert.equal(await p.locator("[data-field=grip-0-0]").evaluate((el) => el.selectedIndex), 1);
+      await p.selectOption("[data-field=key]", { index: 0 });
       await analysis.fill("5/7 4");
       await p.click("#arrange [data-act=apply]");
       await p.selectOption("[data-field=grip-0-1]", { index: 1 });

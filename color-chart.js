@@ -12,7 +12,6 @@ import {
 import {
   parseInput,
   trackEdits,
-  reconcile,
   convert,
 } from "./practice.js";
 import { gripOptions } from "./color-view.js";
@@ -49,7 +48,7 @@ export function chartTool({ t, play, diagram, select, btn }) {
       : null;
   }
   function apply(parsed, imported) {
-    entries = reconcile(entries, parsed);
+    if (!entries.length) entries = parsed.map((item) => ({ item }));
     chart = entries;
     const sample =
       !imported &&

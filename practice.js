@@ -60,8 +60,8 @@ function readGroups(input, sourceKey, live, breaks = []) {
     };
   });
 }
-function tokenLength(text) {
-  return normalize(text).replace(/[\s|-]/g, "").length;
+function compact(text) {
+  return normalize(text).replace(/[\s|-]/g, "");
 }
 function slashBreaks(value, previous, breaks, start, caret, delta) {
   const kept = breaks
@@ -71,7 +71,7 @@ function slashBreaks(value, previous, breaks, start, caret, delta) {
   const next = caret + /^[ \t　]*/.exec(value.slice(caret))[0].length;
   if (kept.includes(next) || !/\/[ \t]+$/.test(normalize(value.slice(0, next))))
     return kept;
-  let remaining = tokenLength(value.slice(next));
+  let remaining = compact(value.slice(next)).length;
   for (let i = previous.length - 1; i >= 0 && remaining > 0; i--) {
     const { item } = previous[i];
     remaining -= item.raw.length;
@@ -79,15 +79,37 @@ function slashBreaks(value, previous, breaks, start, caret, delta) {
   }
   return kept.sort((a, b) => a - b);
 }
+function moveSpans(spans, before, after, limit) {
+  const left = compact(before);
+  const right = compact(after);
+  if (left === right) return spans;
+  let prefix = 0;
+  while (prefix < limit && prefix < left.length && left[prefix] === right[prefix])
+    prefix++;
+  const delta = right.length - left.length;
+  let end = left.length;
+  while (end > prefix && end + delta > prefix && left[end - 1] === right[end + delta - 1])
+    end--;
+  return spans.flatMap(([at, entry]) => {
+    if (at + entry.item.raw.length <= prefix) return [[at, entry]];
+    if (at >= end) return [[at + delta, entry]];
+    return [];
+  });
+}
+function metadata([at, { item, picks }]) {
+  return [at, { item, picks }];
+}
 export function trackEdits(input) {
   const undo = [];
   const redo = [];
-  let value = input.value, breaks = [], start, type, run, intermediate = false;
+  let value = input.value, breaks = [], hidden = [];
+  let start, end, type, run, intermediate = false;
   const boundary = () => { run = undefined; };
   input.onblur = boundary;
   input.onbeforeinput = (event) => {
     type = event.inputType;
-    const selected = input.selectionStart !== input.selectionEnd;
+    end = input.selectionEnd;
+    const selected = input.selectionStart !== end;
     if (selected || run?.caret !== input.selectionStart || run?.type !== type)
       boundary();
     start = input.selectionStart - Number(type === "deleteContentBackward" && !selected);
@@ -95,56 +117,66 @@ export function trackEdits(input) {
   function update(previous, key) {
     const action = type;
     type = undefined;
-    let offset = Infinity;
-    const continuing = run && action === "insertText" && value !== input.value;
+    let spans = hidden.slice();
+    let replaced;
+    let at = 0;
+    for (const entry of previous) {
+      if (!entry.item.error) spans.push([at, entry]);
+      at += entry.item.raw.length;
+    }
     if (value !== input.value) {
       const restoring = action === "historyUndo" || action === "historyRedo";
       const [from, to] = action === "historyUndo" ? [undo, redo] : [redo, undo];
       if (!restoring) redo.length = 0;
       if (restoring ? !intermediate : !run || !action) {
-        to.push({
-          value, breaks,
-          entries: previous.map(({ item, picks }) => ({ item, picks })),
-        });
+        to.push({ value, breaks, spans: spans.map(metadata) });
         if (to.length > 32) to.shift();
       }
       const caret = input.selectionStart;
       const delta = input.value.length - value.length;
-      value = input.value;
-      const index = restoring ? from.findLastIndex((state) => state.value === value) : -1;
-      intermediate = restoring && index < 0;
-      if (index >= 0) {
-        const state = from.splice(index)[0];
-        previous = state.entries;
+      const state = restoring && from.at(-1)?.value === input.value ? from.pop() : null;
+      intermediate = restoring && !state;
+      if (state) {
+        spans = state.spans;
         breaks = state.breaks;
       } else {
         if (restoring)
           start = Math.min(caret, input.selectionEnd - Math.max(0, delta));
-        if (action) offset = tokenLength(value.slice(0, Math.max(0, start)));
+        const limit = action && !restoring ? Math.min(end, caret) : caret;
+        if (!restoring && action && start < end) {
+          const first = compact(value.slice(0, start)).length;
+          const last = compact(value.slice(0, end)).length;
+          const overlaps = ([at, { item }]) =>
+            first < last && at < last && at + item.raw.length > first;
+          replaced = new Set(spans.filter(overlaps).map(([, entry]) => entry.item));
+          spans = spans.filter((span, i) => i >= hidden.length || !overlaps(span));
+        }
+        spans = moveSpans(
+          spans, value, input.value, compact(input.value.slice(0, limit)).length,
+        );
         breaks = action
-          ? slashBreaks(value, previous, breaks, start, caret, delta)
+          ? slashBreaks(input.value, previous, breaks, start, caret, delta)
           : [];
       }
+      value = input.value;
       run = ["insertText", "deleteContentBackward", "deleteContentForward"].includes(action)
-        ? { type: action, caret, offset: run?.offset ?? offset } : undefined;
+        ? { type: action, caret } : undefined;
     }
     const groups = readGroups(value, key, true, breaks);
-    const items = groups.flatMap((g) => g.items);
-    const entries = reconcile(previous, items, offset);
-    if (continuing) {
-      const original = reconcile(undo.at(-1).entries, items, run.offset);
-      const after = tokenLength(value.slice(0, run.caret));
-      let at = 0;
-      for (const [i, item] of items.entries()) {
-        const end = at + item.raw.length;
-        if (
-          (end <= run.offset || at >= after) &&
-          entries[i].item === item && original[i].item !== item
-        )
-          entries[i] = { ...original[i] };
-        at = end;
-      }
-    }
+    const available = new Map(
+      spans.map(([at, entry]) => [at + ":" + entry.item.raw, [at, entry]]),
+    );
+    at = 0;
+    const entries = groups.flatMap((g) => g.items).map((item) => {
+      const id = at + ":" + item.raw;
+      at += item.raw.length;
+      if (item.error || !available.has(id)) return { item };
+      const [, entry] = available.get(id);
+      available.delete(id);
+      return entry;
+    });
+    hidden = Array.from(available.values(), metadata)
+      .filter(([, entry]) => !replaced?.has(entry.item));
     return { groups, entries };
   }
   return {
@@ -153,35 +185,11 @@ export function trackEdits(input) {
     parse: (key) => readGroups(input.value, key, false, breaks),
     clearPicks() {
       boundary();
+      for (const [, entry] of hidden) entry.picks?.clear();
       for (const state of [...undo, ...redo])
-        for (const entry of state.entries) entry.picks?.clear();
+        for (const [, entry] of state.spans) entry.picks?.clear();
     },
   };
-}
-export function reconcile(previous, items, before = Infinity) {
-  const entries = items.map((item) => ({ item }));
-  const n = Math.min(previous.length, items.length);
-  let prefix = 0;
-  while (prefix < n && previous[prefix].item.raw === items[prefix].raw) {
-    before -= items[prefix].raw.length;
-    if (before < 0) break;
-    prefix++;
-  }
-  const copy = (from, to) => {
-    const old = previous[from];
-    if (!old.item.error && !items[to].error) entries[to] = old;
-  };
-  let suffix = 0;
-  while (
-    suffix < n - prefix &&
-    previous.at(-1 - suffix).item.raw === items.at(-1 - suffix).raw
-  ) {
-    suffix++;
-    copy(previous.length - suffix, items.length - suffix);
-  }
-  for (let i = 0; i < n - suffix; i++)
-    if (previous[i].item.raw === items[i].raw) copy(i, i);
-  return entries;
 }
 export function practice(diagram, lookup, favorite) {
   bassDrill(document.querySelector("#bassDrill"), diagram);
