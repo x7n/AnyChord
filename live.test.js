@@ -660,17 +660,43 @@ try {
         const free = lang === "en" ? "Free practice · Unlimited questions" : "自由练习 · 不限题数";
         assert.equal(await label.innerText(), free);
         const toggle = p.locator(panel + " .roundMode");
+        const controls = ear ? "#earAnswers button" : mode === "notes" ? "#pad button"
+          : mode === "name" ? "#guess" : "#reverse button";
+        const feedback = p.locator("#feedback");
+        const reveal = p.locator("#reveal");
+        const question = () => mode === "shape" ? p.innerText("#prompt")
+          : p.getAttribute(mode === "notes" ? "#board [aria-current]" : "#guessDiagram", "aria-label");
+        async function checkManualPractice() {
+          const before = await question();
+          await reveal.click();
+          const explanation = await feedback.innerText();
+          assert.match(explanation, /已揭晓，计入错题|Revealed. Added to review/);
+          await p.clock.fastForward(8000);
+          assert.equal(await label.innerText(), free);
+          assert.equal(await feedback.innerText(), explanation, mode);
+          assert(await reveal.isDisabled());
+          if (mode === "notes") {
+            await p.locator("#pad button").getByText("C", { exact: true }).click();
+            assert.equal(await feedback.innerText(), explanation);
+          } else assert.equal(await p.locator(controls + ":enabled").count(), 0, mode);
+          await next.click();
+          assert.notEqual(await question(), before, mode);
+          assert.equal(await feedback.innerText(), "");
+          assert(await reveal.isEnabled());
+          assert(await p.locator(controls).first().isEnabled());
+        }
+        async function switchMode() {
+          const before = ear ? null : await question();
+          await toggle.click();
+          if (!ear) assert.notEqual(await question(), before, mode);
+        }
         if (ear) {
           await p.click("#earPlay");
           await p.locator("#earAnswers button:enabled").first().click();
           await p.clock.fastForward(8000);
           assert(await next.isEnabled());
-        } else {
-          await p.click("#reveal");
-          await p.clock.fastForward(8000);
-          assert.equal(await label.innerText(), free);
-        }
-        await toggle.click();
+        } else await checkManualPractice();
+        await switchMode();
         if (ear) await p.click("#earPlay");
         // Six questions like the slash drill. A fixed draw starts with
         // the first ear choice, open E, C major and the last shape.
@@ -704,16 +730,26 @@ try {
         assert.equal(await label.innerText(), done, mode);
         await p.clock.fastForward(15000);
         assert.equal(await label.innerText(), done, mode);
-        const controls = ear ? "#earAnswers button" : mode === "notes" ? "#pad button"
-          : mode === "name" ? "#guess" : "#reverse button";
         assert.equal(await p.locator(controls + ":enabled").count(), 0, mode);
         assert.equal(await next.innerText(), lang === "en" ? "Practice again" : "再练一次");
         await next.click();
         assert.equal(await label.innerText(), "1 / 6", mode);
         await p.locator(controls + ":enabled").first().waitFor();
-        await toggle.click();
-        await p.clock.fastForward(8000);
+        await switchMode();
         assert.equal(await label.innerText(), free);
+        if (mode === "notes") {
+          const firstFret = await question();
+          await p.locator("#pad button").getByText("F", { exact: true }).click();
+          assert.match(await feedback.innerText(), /✓/);
+          await p.clock.fastForward(8000);
+          assert.notEqual(await question(), firstFret);
+          assert.equal(await feedback.innerText(), "");
+        }
+        if (!ear) await checkManualPractice();
+        else {
+          await p.clock.fastForward(8000);
+          assert.equal(await label.innerText(), free);
+        }
         if (mode === "triad" || mode === "shape") {
           await p.click(panel + " [data-page=quest]");
           await p.waitForSelector("#quest:visible");

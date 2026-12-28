@@ -194,7 +194,6 @@ export function memory(diagram, buttons) {
   const roundMode = $("#memory .roundMode");
   roundMode.onclick = () => {
     rounds[mode] = !rounds[mode];
-    current = null;
     number = 1;
     next();
     focusQuestion();
