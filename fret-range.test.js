@@ -84,7 +84,7 @@ try {
       await page.getAttribute("#flipStrings", "aria-pressed"),
       "true",
     );
-    await page.goto(previewUrl("ear"));
+    await page.goto(previewUrl("interval"));
     await page.route("**/quest-board*.js*", route => route.abort(), { times: 1 });
     await click("#earNeck summary");
     await page.locator("#earNeck > div").filter({
@@ -97,8 +97,34 @@ try {
     await click("#earNeck summary");
     assert.equal(await range.inputValue(), "9");
     await click("#earNeck .fretRange button:first-of-type");
+    await page.evaluate(() => {
+      window.tones = [];
+      const { start, stop } = OscillatorNode.prototype;
+      OscillatorNode.prototype.start = function (at) {
+        tones.push({ node: this, at });
+        return start.call(this, at);
+      };
+      OscillatorNode.prototype.stop = function (at) {
+        const tone = tones.find(t => t.node === this);
+        if (tone) tone.end = at;
+        return stop.call(this, at);
+      };
+    });
     await click('#earNeck [data-string="6"][data-fret="5"]');
     assert.match(await page.innerText("#earNeck .qb-readout"), /A2/);
+    await page.waitForFunction(() => tones.length === 1);
+    await click("#earNeck [data-action=stop]");
+    assert(await page.evaluate(() => tones[0].end <= tones[0].node.context.currentTime + 0.02));
+    await click('#earNeck [data-string="6"][data-fret="5"]');
+    await page.waitForFunction(() => tones.length === 2);
+    await click("#earPlay");
+    await page.waitForFunction(() => tones.length === 4);
+    await click("#earNeck summary");
+    await page.waitForSelector("#earNeck .qb", { state: "detached" });
+    assert(await page.evaluate(() => {
+      const second = tones[3];
+      return second.node.context.currentTime < second.at && second.end > second.at;
+    }), "collapsing the reference preserves the upcoming second interval tone");
     await page.goto(previewUrl("quest"));
     await click(".questTools button:nth-child(3)");
     const pending = page.locator(".questMount [data-qh]");

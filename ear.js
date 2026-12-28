@@ -126,6 +126,11 @@ export function earTraining() {
   key.innerHTML = keyOptions;
   const reference = $("#earNeck");
   let generation = 0, dispose;
+  let boardPlaying = false;
+  function stopPlayback() {
+    boardPlaying = false;
+    silence();
+  }
   function closeBoard() {
     generation++;
     dispose?.();
@@ -145,10 +150,16 @@ export function earTraining() {
         mode: "explore",
         level: 1,
         locked: () => token !== generation,
-        play: notes => unlock(ctx => exercise(ctx, [notes]), () => {
-          $("#earError").textContent = "无法播放，请重试";
-        }),
-        stop: silence,
+        play: notes => {
+          boardPlaying = true;
+          unlock(ctx => exercise(ctx, [notes]), () => {
+            boardPlaying = false;
+            $("#earError").textContent = "无法播放，请重试";
+          });
+        },
+        stop: () => {
+          if (boardPlaying) stopPlayback();
+        },
         finish: () => { reference.open = false; },
       });
     } catch {
@@ -249,7 +260,7 @@ export function earTraining() {
   }
   function start(reviewing = false, number = 1) {
     clearTimeout(timer);
-    silence();
+    stopPlayback();
     const missed = reviewing && read(id).misses[0];
     Object.assign(state, {
       number,
@@ -262,6 +273,7 @@ export function earTraining() {
     draw();
   }
   function play(reference) {
+    boardPlaying = false;
     schedule();
     $("#earError").textContent = "";
     unlock(
@@ -280,7 +292,7 @@ export function earTraining() {
   }
   $("#earPlay").onclick = () => play(false);
   $("#tonic").onclick = () => play(true);
-  $("#earStop").onclick = silence;
+  $("#earStop").onclick = stopPlayback;
   level.onchange = () => {
     state.level = level.selectedIndex;
     start();
@@ -296,7 +308,7 @@ export function earTraining() {
   function advance() {
     clearTimeout(timer);
     if (state.round && state.number === limit) {
-      silence();
+      stopPlayback();
       state.number++;
       draw();
       $("#earNext").focus();
