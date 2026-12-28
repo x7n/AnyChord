@@ -118,14 +118,14 @@ export function trackEdits(input) {
     const action = type;
     type = undefined;
     let spans = hidden.slice();
-    let replaced;
     let at = 0;
     for (const entry of previous) {
       if (!entry.item.error) spans.push([at, entry]);
       at += entry.item.raw.length;
     }
-    if (value !== input.value) {
-      const restoring = action === "historyUndo" || action === "historyRedo";
+    const restoring = action === "historyUndo" || action === "historyRedo";
+    const replacing = action && !restoring && start < end;
+    if (value !== input.value || restoring || replacing) {
       const [from, to] = action === "historyUndo" ? [undo, redo] : [redo, undo];
       if (!restoring) redo.length = 0;
       if (restoring ? !intermediate : !run || !action) {
@@ -142,14 +142,14 @@ export function trackEdits(input) {
       } else {
         if (restoring)
           start = Math.min(caret, input.selectionEnd - Math.max(0, delta));
-        const limit = action && !restoring ? Math.min(end, caret) : caret;
-        if (!restoring && action && start < end) {
+        const limit = action && !restoring ? Math.min(start, caret) : caret;
+        if (replacing) {
           const first = compact(value.slice(0, start)).length;
           const last = compact(value.slice(0, end)).length;
-          const overlaps = ([at, { item }]) =>
-            first < last && at < last && at + item.raw.length > first;
-          replaced = new Set(spans.filter(overlaps).map(([, entry]) => entry.item));
-          spans = spans.filter((span, i) => i >= hidden.length || !overlaps(span));
+          if (first < last)
+            spans = spans.filter(([at, { item }]) =>
+              at >= last || at + item.raw.length <= first,
+            );
         }
         spans = moveSpans(
           spans, value, input.value, compact(input.value.slice(0, limit)).length,
@@ -175,8 +175,7 @@ export function trackEdits(input) {
       available.delete(id);
       return entry;
     });
-    hidden = Array.from(available.values(), metadata)
-      .filter(([, entry]) => !replaced?.has(entry.item));
+    hidden = Array.from(available.values(), metadata);
     return { groups, entries };
   }
   return {

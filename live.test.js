@@ -214,9 +214,14 @@ try {
       await t.press("ControlOrMeta+z");
       assert.deepEqual(await names(), ["A/C♯", "D"]);
       assert.equal(await grip(0), defaultGrip);
-      await t.fill("G/B 2");
+      const replaceRange = async (editor, start, end, text) => {
+        await editor.focus();
+        await editor.evaluate((el, range) => el.setSelectionRange(...range), [start, end]);
+        await p.keyboard.insertText(text);
+      };
+      await replaceRange(t, 4, 5, "2");
       assert.deepEqual(await names(), ["A/C♯", "Em"]);
-      await t.fill("G/B C/E");
+      await replaceRange(t, 4, 5, "C/E");
       assert.deepEqual(await names(), ["A/C♯", "C/E"]);
       await t.focus();
       await t.evaluate((el) => el.setSelectionRange(0, 0));
@@ -306,7 +311,21 @@ try {
       await p.click("#arrange [data-act=apply]");
       assert.match(await p.innerText(".laneGrid article:first-child > b"), /A\/C♯$/);
       assert.equal(await p.locator("[data-field=grip-0-0]").evaluate((el) => el.selectedIndex), 1);
+      await replaceRange(analysis, 0, 5, "G/B G/B");
+      await p.click("#arrange [data-act=apply]");
+      const routeNames = async () =>
+        (await p.locator(".laneGrid").first().locator("article > b").allTextContents())
+          .map((label) => label.split(" · ").at(-1));
+      assert.deepEqual(await routeNames(), ["G/B", "G/B"]);
       await p.selectOption("[data-field=key]", { index: 0 });
+      assert.deepEqual(await routeNames(), ["F/A", "F/A"]);
+      await analysis.fill("");
+      await analysis.fill("G/B G/B");
+      await p.click(lang === "en" ? "[data-lang=zh-CN]" : "[data-lang=en]");
+      await p.click("[data-lang=" + lang + "]");
+      assert.equal(await p.locator("#arrange .maps > *").count(), 0);
+      await p.click("#arrange [data-act=apply]");
+      assert.deepEqual(await routeNames(), ["G/B", "G/B"]);
       await analysis.fill("5/7 4");
       await p.click("#arrange [data-act=apply]");
       await p.selectOption("[data-field=grip-0-1]", { index: 1 });
@@ -323,6 +342,17 @@ try {
       assert.equal(await p.locator("[data-field=grip-0-1]").evaluate((el) => el.selectedIndex), 1);
       await p.click("#primary [data-page=play]");
       await key.selectOption({ index: 0 });
+      await t.fill("G/B");
+      await key.selectOption({ index: 2 });
+      assert.deepEqual(await names(), ["A/C♯"]);
+      await grip(0, 1);
+      await replaceRange(t, 0, 3, "G/B G/B");
+      assert.deepEqual(await names(), ["G/B", "G/B"]);
+      assert.equal(await grip(0), "-1,2,0,0,0,3");
+      await key.selectOption({ index: 0 });
+      assert.deepEqual(await names(), ["F/A", "F/A"]);
+      await replaceRange(t, 0, 3, "G/B");
+      assert.deepEqual(await names(), ["G/B", "F/A"]);
       await t.fill("");
       const plays = () => p.evaluate(
         () => JSON.parse(localStorage.getItem("anychord-activity-v1")).play.total,

@@ -20,7 +20,6 @@ import { keyLabels } from "./music.js";
 export function chartTool({ t, play, diagram, select, btn }) {
   let key = 0,
     input, edits,
-    applied = progression,
     draftKey = 0,
     entries,
     chart = [],
@@ -71,7 +70,6 @@ export function chartTool({ t, play, diagram, select, btn }) {
         }),
       );
     });
-    applied = input.value;
     page = 0;
   }
   apply(parseInput(progression).flatMap((g) => g.items));
@@ -226,7 +224,7 @@ export function chartTool({ t, play, diagram, select, btn }) {
       const [, p, i] = act.split("-");
       play(model(+i, +p).notes);
     };
-    if (input.value === applied && draftKey === key) draw();
+    if (entries === chart && draftKey === key) draw();
   }
   return {
     render,
