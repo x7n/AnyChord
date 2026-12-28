@@ -291,12 +291,20 @@ try {
       assert.equal(await p.locator(".practicePart button").count(), 0);
       await check(en);
       await p.click("#bassPractice summary");
+      if (en) await p.clock.install();
       await p.click("#bassDrill button");
       await check(en);
+      if (en) await p.clock.fastForward(2700);
       assert.deepEqual(
         await sound("#bassDrill .hear", 11),
         [47, 50, 55, 59, 67],
       );
+      if (en) {
+        await p.clock.fastForward(1200);
+        assert.equal(await p.getAttribute("#bassDrill .hear", "aria-pressed"), "true");
+        await p.clock.fastForward(2500);
+        assert.match(await p.innerText("#bassDrill"), /2 \/ 6/);
+      }
       await p.click("#bassPractice summary");
       await p.goto(previewUrl("lab"));
       const side = p.locator("#lab .side").first();

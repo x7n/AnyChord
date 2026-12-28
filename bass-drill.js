@@ -72,7 +72,12 @@ export function bassDrill(host, diagram) {
             v.hint +
             "</p>";
           index++;
-          timer = setTimeout(render, hit ? 3600 : 5200);
+          const scheduleAdvance = () => {
+            clear();
+            timer = setTimeout(render, hit ? 3600 : 5200);
+          };
+          host.querySelector(".hear").onclick = scheduleAdvance;
+          scheduleAdvance();
         }),
     );
   }
