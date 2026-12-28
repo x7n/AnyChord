@@ -48,6 +48,15 @@ function pitch(text, source) {
     size: note[0].length,
   };
 }
+export function normalizeSlashes(text) {
+  return text
+    .replace(/[ \t]+\//g, "/")
+    .replace(/\/[ \t]+(?=([^\s|-]*))/g, (_, next) =>
+      pitch(next)?.size === next.length || /^9\)?(?:\/|$)/.test(next)
+        ? "/"
+        : "/ ",
+    );
+}
 export function parseChord(raw, source = 0, count = 1, quizAliases = {}) {
   const base = pitch(raw, source);
   if (!base) throw Error("请输入和弦音名或一至七级。");

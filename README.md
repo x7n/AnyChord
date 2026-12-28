@@ -111,7 +111,7 @@ Enter `5/7 G/B | G7/B 1/2` in C major, then select D major or G major. The first
 
 In **Analyze voices**, path A starts with your selected chart grips. Both paths keep the requested bass when you change grips. **Bass filter** is also available in the lab, change practice and arrangement comparisons. If the complete chord and requested bass cannot fit the supported guitar shapes, the app reports that limitation. Try E♭maj9/G♭. No backing track or timed performance is generated.
 
-In **Play**, try the six-question **Slash chord drill**. Feedback advances automatically after 3.6 seconds for a correct answer or 5.2 seconds for a miss. Listening restarts the countdown. Choose **Next** to move on sooner. The drill ends after six questions. Compare the selected bass with the root in lesson 17 of the original course and lessons 10–15 of the arrangement course. For slash answers in **Name the chord**, see [Test your memory](#test-your-memory).
+In **Play**, try the six-question **Slash chord drill**. Feedback advances automatically after 3.6 seconds for a correct answer or 5.2 seconds for a miss. Listening restarts the countdown. Choose **Next** to move on sooner. After six questions, the drill shows your final score. This countdown applies only to the slash drill. Free practice, Ear Training, memory exercises, quests and blind comparisons keep their existing timing and progression. Compare the selected bass with the root in lesson 17 of the original course and lessons 10–15 of the arrangement course. For slash answers in **Name the chord**, see [Test your memory](#test-your-memory).
 
 Run `PREVIEW_URL=http://127.0.0.1:5287 npm run test:slash` with the production preview running to check both languages, real oscillator pitches, chord changes, favorites and slash grading.
 
@@ -131,7 +131,7 @@ Pure digits are read one at a time. To override a quality, attach it to a single
 
 Select a small diagram to enlarge, hear or save the grip, or change it for just that occurrence. Repeated chords can use different positions. Closing the dialog returns you to the same place. The grid updates as you type, paste, undo or change key. A partial entry such as `5/` shows an inline hint while valid neighbors stay visible. Finish the entry to enable voice analysis. Choices stay with unchanged occurrences, separately for each key. **Reset shapes** clears those choices and starts with easier shapes, preferring lower positions at equal difficulty. Slash chords use the first suggested grip with the requested bass.
 
-Try `1maj7 6m7 5/7 3m 4 3m 2m7 1` in C major. Check the third diagram for G/B, then change only the second Em and edit the last chord. Run `PREVIEW_URL=http://127.0.0.1:5192 npm run test:live` to check live updates on desktop and mobile layouts in both languages.
+Try `1maj7 6m7 5/7 3m 4 3m 2m7 1` in C major. Check the third diagram for G/B, then change only the second Em and edit the last chord. Run `PREVIEW_URL=http://127.0.0.1:5287 npm run test:live` to check live updates on desktop and mobile layouts in both languages.
 
 ## Test your memory
 

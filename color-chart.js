@@ -9,18 +9,23 @@ import {
   progression,
   gripIndex,
 } from "./color-model.js";
-import { parseInput, convert } from "./practice.js";
+import {
+  parseInput,
+  readGroups,
+  editOffset,
+  reconcile,
+  convert,
+} from "./practice.js";
 import { gripOptions } from "./color-view.js";
-import { keyTonics, keyLabels } from "./music.js";
+import { keyLabels } from "./music.js";
 
 export function chartTool({ t, play, diagram, select, btn }) {
   let key = 0,
     draft = progression,
     applied = progression,
     draftKey = 0,
-    sourceKey = 0,
+    entries = [],
     chart = [],
-    paths = [[], []],
     page = 0;
   const size = 8;
   function available(chord) {
@@ -29,42 +34,37 @@ export function chartTool({ t, play, diagram, select, btn }) {
       : bassGrips(chord);
   }
   function model(i, p) {
-    const chord = convert(chart[i], key);
+    const chord = convert(chart[i].item, key);
     const list = available(chord);
-    const v = list[paths[p][i]];
+    const v = list[chart[i].picks.get(key)[p]];
     return v
       ? { ...voicing(chord.root, chord.type, chord.name, v), list }
       : null;
   }
-  function apply(parsed, entries, preserve = false) {
+  function apply(parsed, imported) {
+    entries = reconcile(entries, parsed);
+    chart = entries;
     const sample =
-      !entries &&
+      !imported &&
       draftKey === 0 &&
       parsed.map((x) => x.raw).join(" ") === progression;
-    paths = paths.map((path, p) =>
-      parsed.map((item, i) => {
-        const chord = convert(item, draftKey);
-        const { root, type, bassPc } = chord;
-        if (preserve && chart[i]) {
-          const prev = convert(chart[i], key, keyTonics[key]);
-          if (
-            prev.root === root &&
-            prev.type === type &&
-            prev.bassPc === bassPc
-          )
-            return path[i];
-        }
-        const f = sample ? routes[p][i].v.f : entries?.[i].f;
-        const list = available(chord);
-        if (!f) return list.length > 1 ? p : 0;
-        const index = gripIndex(list, f);
-        return p && !sample && list.length > 1
-          ? Number(index !== 1)
-          : Math.max(0, index);
-      }),
-    );
     key = draftKey;
-    chart = parsed;
+    chart.forEach((entry, i) => {
+      const picks = (entry.picks ??= new Map());
+      if (picks.has(key)) return;
+      const list = available(convert(entry.item, key));
+      picks.set(
+        key,
+        routes.map((route, p) => {
+          const f = sample ? route[i].v.f : imported?.[i].f;
+          if (!f) return list.length > 1 ? p : 0;
+          const index = gripIndex(list, f);
+          return p && !sample && list.length > 1
+            ? Number(index !== 1)
+            : Math.max(0, index);
+        }),
+      );
+    });
     applied = draft;
     page = 0;
   }
@@ -107,9 +107,9 @@ export function chartTool({ t, play, diagram, select, btn }) {
       maps.querySelector("[data-act=prev]").disabled = !page;
       maps.querySelector("[data-act=next]").disabled =
         start + size >= chart.length;
-      paths.forEach((path, p) => {
+      routes.forEach((_, p) => {
         const at = (i) => model(i, p);
-        const cells = slice.map((item, j) => {
+        const cells = slice.map(({ item, picks }, j) => {
           const i = start + j,
             g = at(i),
             prev = i ? at(i - 1) : null;
@@ -153,7 +153,7 @@ export function chartTool({ t, play, diagram, select, btn }) {
               "grip-" + p + "-" + i,
               t("指法", "Grip"),
               gripOptions(g),
-              path[i],
+              picks.get(key)[p],
             ) +
             diagram(g.v, g.root, g.name, g.type, "compact") +
             btn("play-" + p + "-" + i, "▶ " + g.chord) +
@@ -174,20 +174,15 @@ export function chartTool({ t, play, diagram, select, btn }) {
         );
       });
     }
-    function analyze(preserve = true) {
+    let before;
+    input.onbeforeinput = (event) => {
+      before = editOffset(input, event);
+    };
+    function analyze() {
       draft = input.value;
       draftKey = host.querySelector("select").selectedIndex;
       try {
-        // Imported note names can originate in different keys. Reuse
-        // unchanged items so reanalysis and key changes retain each origin.
-        const parsed = parseInput(draft, sourceKey).flatMap((g) => g.items);
-        apply(
-          parsed.map((item, i) =>
-            preserve && chart[i]?.raw === item.raw ? chart[i] : item,
-          ),
-          undefined,
-          preserve,
-        );
+        apply(parseInput(draft, draftKey).flatMap((g) => g.items));
         host.querySelector("[role=status]").textContent = "";
         draw();
       } catch {
@@ -200,8 +195,10 @@ export function chartTool({ t, play, diagram, select, btn }) {
     }
     host.oninput = (e) => {
       if (e.target === input) {
-        sourceKey = draftKey;
         draft = input.value;
+        const groups = readGroups(draft, draftKey, true);
+        entries = reconcile(entries, groups.flatMap((g) => g.items), before);
+        before = undefined;
         maps.replaceChildren();
       }
     };
@@ -209,17 +206,17 @@ export function chartTool({ t, play, diagram, select, btn }) {
       if (e.target === input) return;
       if (e.target.dataset.field === "key") return analyze();
       const [, p, i] = e.target.dataset.field.split("-");
-      paths[p][i] = e.target.selectedIndex;
+      chart[i].picks.get(key)[p] = e.target.selectedIndex;
       draw();
     };
     host.onclick = (e) => {
       const act = e.target.dataset.act;
       if (!act) return;
       if (act === "sample") {
-        sourceKey = 0;
+        entries = [];
         input.value = progression;
         host.querySelector("select").selectedIndex = 0;
-        analyze(false);
+        analyze();
         return;
       }
       if (act === "apply") return analyze();
@@ -238,7 +235,7 @@ export function chartTool({ t, play, diagram, select, btn }) {
     importChart(detail) {
       draftKey = detail.key;
       const parsed = detail.chart.map((x) => x.item);
-      sourceKey = detail.key;
+      entries = [];
       draft = parsed.map((x) => x.raw).join(" ");
       apply(parsed, detail.chart);
     },

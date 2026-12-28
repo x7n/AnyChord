@@ -136,6 +136,12 @@ for (const t of [(zh) => zh, (_, en) => en]) {
     assert.doesNotMatch(guidance(symbol, t), /缺少三音|absent third/);
 }
 assert.equal(read("C6/9").label, "C6/9");
+assert.deepEqual(
+  parseInput("G /B G/ B G / B C6 /9 C6/ 9/E 1(6 / 9)")[0].items.map(
+    (item) => convert(item, 0).label,
+  ),
+  ["G/B", "G/B", "G/B", "C6/9", "C6/9/E", "C6/9"],
+);
 assert.equal(read("G/B", 2, 2).label, "G/B");
 assert.equal(read("G/B", 4, 2).label, "A/C♯");
 assert.equal(resolve(2, "D", "5/7").chord, "A/C♯");
@@ -290,29 +296,52 @@ try {
       assert.equal(await p.locator(".practicePart button").count(), 0);
       await check(en);
       await p.click("#bassPractice summary");
-      if (en) await p.clock.install();
-      await p.click("#bassDrill button");
-      await check(en);
-      if (en) await p.clock.fastForward(2700);
+      if (!en) await p.clock.install();
+      const question = async (n) =>
+        assert((await p.innerText("#bassDrill")).startsWith(n + " / 6"));
+      const answer = async (index) => {
+        await p.locator("#bassDrill .palette button").nth(index).click();
+        assert.equal(await p.locator("#bassDrill .palette button:disabled").count(), 3);
+        await check(en);
+      };
+      await answer(0);
+      await p.clock.fastForward(2700);
       assert.deepEqual(
         await sound("#bassDrill .hear", 11),
         [47, 50, 55, 59, 67],
       );
-      if (en) {
-        await p.clock.fastForward(1200);
-        assert.equal(await p.getAttribute("#bassDrill .hear", "aria-pressed"), "true");
-        assert.match(await p.innerText("#bassDrill"), /Correct · G\/B/);
-        await p.clock.fastForward(2500);
-        assert.match(await p.innerText("#bassDrill"), /2 \/ 6/);
-        await p.click("#bassDrill .palette button");
-        await p.clock.fastForward(4000);
-        assert.match(await p.innerText("#bassDrill"), /2 \/ 6/);
-        await p.clock.fastForward(1400);
-        assert.match(await p.innerText("#bassDrill"), /3 \/ 6/);
-        await p.click("#bassDrill .palette button");
-        await p.click("#bassDrill .advance");
-        assert.match(await p.innerText("#bassDrill"), /4 \/ 6/);
-      }
+      await p.clock.fastForward(1200);
+      assert.equal(await p.getAttribute("#bassDrill .hear", "aria-pressed"), "true");
+      assert.match(await p.innerText("#bassDrill"), en ? /Correct · G\/B/ : /正确 · G\/B/);
+      await p.clock.fastForward(2100);
+      await question(1);
+      await p.clock.fastForward(400);
+      await question(2);
+      await answer(0);
+      await p.clock.fastForward(4300);
+      await sound("#bassDrill .hear", 1);
+      await p.clock.fastForward(4900);
+      await question(2);
+      await p.clock.fastForward(400);
+      await question(3);
+      await answer(0);
+      await p.click("#bassDrill .advance");
+      await question(4);
+      await answer(1);
+      await p.clock.fastForward(3700);
+      await question(5);
+      await answer(0);
+      await p.clock.fastForward(3700);
+      await question(6);
+      await answer(2);
+      await p.clock.fastForward(3700);
+      const finished = en ? /Finished 4 \/ 6/ : /已完成 4 \/ 6/;
+      assert.match(await p.innerText("#bassDrill"), finished);
+      await p.clock.fastForward(6000);
+      assert.match(await p.innerText("#bassDrill"), finished);
+      await check(en);
+      await p.click("#bassDrill button");
+      await question(1);
       await p.click("#bassPractice summary");
       await p.goto(previewUrl("lab"));
       const side = p.locator("#lab .side").first();

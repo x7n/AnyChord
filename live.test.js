@@ -100,6 +100,16 @@ try {
       await t.evaluate((el) => el.setSelectionRange(0, 3));
       await t.press("Backspace");
       assert.equal(await grip(1), other);
+      for (const separator of ["|", "-"]) {
+        await t.fill("");
+        await t.fill("3m" + separator + "3m");
+        await grip(1, 1);
+        await t.focus();
+        await t.evaluate((el) => el.setSelectionRange(3, 3));
+        await p.keyboard.insertText("3m ");
+        assert.equal(await grip(1), first);
+        assert.equal(await grip(2), other);
+      }
       await t.fill("G/B 1");
       await key.selectOption({ index: 2 });
       await p.click("#restore");
@@ -109,14 +119,35 @@ try {
       await t.fill("G/B C/E");
       assert.deepEqual(await names(), ["A/C♯", "C/E"]);
       await p.click("#practice [data-page=arrange]");
+      const analysis = p.locator("#arrange textarea");
+      await p.selectOption("[data-field=grip-0-0]", { index: 1 });
+      await p.selectOption("[data-field=grip-1-0]", { index: 0 });
+      await analysis.focus();
+      await analysis.evaluate((el) => el.setSelectionRange(0, 0));
+      await p.keyboard.insertText("1 ");
+      await p.click("#arrange [data-act=apply]");
+      assert.match(await p.innerText(".laneGrid article:nth-child(2) > b"), /A\/C♯$/);
+      for (const [route, pick] of [[0, 1], [1, 0]]) {
+        assert.equal(
+          await p.locator(`[data-field=grip-${route}-1]`).evaluate((el) => el.selectedIndex),
+          pick,
+        );
+      }
       await p.selectOption("[data-field=key]", { index: 0 });
       const route = await p
         .locator(".laneGrid article > b:first-child")
         .allTextContents();
-      assert.match(route[0], /G\/B$/);
-      assert.match(route[1], /B♭\/D$/);
+      assert.match(route[1], /G\/B$/);
+      assert.match(route[2], /B♭\/D$/);
       await p.click("#primary [data-page=play]");
       await key.selectOption({ index: 0 });
+      await t.fill("");
+      const plays = () => p.evaluate(
+        () => JSON.parse(localStorage.getItem("anychord-activity-v1")).play.total,
+      );
+      const total = await plays();
+      await t.pressSequentially("5/7");
+      assert.equal(await plays(), total + 1);
       await t.fill("1 xyz 5/ 3m");
       assert.deepEqual(await names(), ["C", "Em"]);
       assert.equal(await p.locator(".chartError").count(), 2);

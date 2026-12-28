@@ -2,18 +2,23 @@ import { bassDrill } from "./bass-drill.js";
 import { record } from "./activity.js";
 import { fretLabel, keyOptions, keyTonics } from "./music.js";
 import { selections, levels, diagramStart } from "./shapes.js";
-import { parseChord, convert, bassGrips, bassKind } from "./slash.js";
+import {
+  normalizeSlashes,
+  parseChord,
+  convert,
+  bassGrips,
+  bassKind,
+} from "./slash.js";
 import { listenButton } from "./listen-button.js";
 export { convert };
 export function parseInput(input, sourceKey = 0) {
   return readGroups(input, sourceKey, false);
 }
-function readGroups(input, sourceKey, live) {
-  const source = input
-    .normalize("NFKC")
-    .replace(/[—–−]/g, "-")
-    .replace(/[ \t]+\/[ \t]+/g, "/")
-    .trim();
+function normalize(input) {
+  return input.normalize("NFKC").replace(/[—–−]/g, "-");
+}
+export function readGroups(input, sourceKey, live) {
+  const source = normalizeSlashes(normalize(input)).trim();
   if (!source && live) return [];
   if (!source) throw Error("请先输入级数。");
   const groups = source
@@ -50,6 +55,38 @@ function readGroups(input, sourceKey, live) {
     };
   });
 }
+export function editOffset(input, event) {
+  const backspace =
+    event.inputType === "deleteContentBackward" &&
+    input.selectionStart === input.selectionEnd;
+  const end = Math.max(0, input.selectionStart - Number(backspace));
+  return normalize(input.value.slice(0, end)).replace(/[\s|-]/g, "").length;
+}
+export function reconcile(previous, items, before = Infinity) {
+  const entries = items.map((item) => ({ item }));
+  const n = Math.min(previous.length, items.length);
+  let prefix = 0;
+  while (prefix < n && previous[prefix].item.raw === items[prefix].raw) {
+    before -= items[prefix].raw.length;
+    if (before < 0) break;
+    prefix++;
+  }
+  const copy = (from, to) => {
+    const old = previous[from];
+    if (!old.item.error && !items[to].error) entries[to] = old;
+  };
+  let suffix = 0;
+  while (
+    suffix < n - prefix &&
+    previous.at(-1 - suffix).item.raw === items.at(-1 - suffix).raw
+  ) {
+    suffix++;
+    copy(previous.length - suffix, items.length - suffix);
+  }
+  for (let i = 0; i < n - suffix; i++)
+    if (previous[i].item.raw === items[i].raw) copy(i, i);
+  return entries;
+}
 export function practice(diagram, lookup, favorite) {
   bassDrill(document.querySelector("#bassDrill"), diagram);
   const form = document.querySelector("#practiceForm"),
@@ -62,37 +99,7 @@ export function practice(diagram, lookup, favorite) {
   let entries = [],
     composing = false,
     recorded = false;
-  // Reuse the unchanged prefix and suffix. Limit the prefix at the edit
-  // boundary to distinguish an inserted copy from an existing duplicate.
   let before;
-  function reconcile(items) {
-    const previous = entries;
-    entries = items.map((item) => ({ item }));
-    const n = Math.min(previous.length, entries.length);
-    let prefix = 0;
-    while (
-      prefix < n &&
-      previous[prefix].item.raw === items[prefix].raw &&
-      (before == null || prefix < before)
-    )
-      prefix++;
-    const copy = (from, to) => {
-      const old = previous[from];
-      if (old.item.error || items[to].error) return;
-      entries[to] = old;
-    };
-    let suffix = 0;
-    while (
-      suffix < n - prefix &&
-      previous.at(-1 - suffix).item.raw === items.at(-1 - suffix).raw
-    ) {
-      suffix++;
-      copy(previous.length - suffix, items.length - suffix);
-    }
-    for (let i = 0; i < n - suffix; i++)
-      if (previous[i].item.raw === items[i].raw) copy(i, i);
-    before = undefined;
-  }
   const analyze = document.createElement("button");
   analyze.textContent = "分析声部";
   analyze.dataset.page = "arrange";
@@ -101,7 +108,8 @@ export function practice(diagram, lookup, favorite) {
     const k = key.selectedIndex,
       tonic = keyTonics[k];
     const groups = readGroups(input.value, k, true);
-    reconcile(groups.flatMap((g) => g.items));
+    entries = reconcile(entries, groups.flatMap((g) => g.items), before);
+    before = undefined;
     let cursor = 0,
       lineIndex = 0,
       errors = 0,
@@ -259,7 +267,7 @@ export function practice(diagram, lookup, favorite) {
       (chart.length
         ? groups.length + " 组 · " + chart.length + " 个和弦。可逐个切换把位。"
         : "");
-    if (!chart.length) recorded = false;
+    if (!input.value) recorded = false;
     if (chart.length && !errors && !recorded) {
       record("play");
       recorded = true;
@@ -267,17 +275,7 @@ export function practice(diagram, lookup, favorite) {
   }
   form.onsubmit = (e) => e.preventDefault();
   input.addEventListener("beforeinput", (event) => {
-    const backspace =
-      event.inputType === "deleteContentBackward" &&
-      input.selectionStart === input.selectionEnd;
-    before = readGroups(
-      input.value.slice(
-        0,
-        Math.max(0, input.selectionStart - Number(backspace)),
-      ),
-      key.selectedIndex,
-      true,
-    ).reduce((n, g) => n + g.items.length, 0);
+    before = editOffset(input, event);
   });
   input.addEventListener("compositionstart", () => {
     composing = true;
