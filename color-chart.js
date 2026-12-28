@@ -20,12 +20,20 @@ import { keyLabels } from "./music.js";
 
 export function chartTool({ t, play, diagram, select, btn }) {
   let key = 0,
-    draft = progression,
+    input, edits,
     applied = progression,
     draftKey = 0,
-    entries = [],
+    entries,
     chart = [],
     page = 0;
+  function replaceDraft(value) {
+    input = document.createElement("textarea");
+    input.maxLength = 12000;
+    input.value = value;
+    edits = trackEdits(input);
+    entries = [];
+  }
+  replaceDraft(progression);
   const size = 8;
   function available(chord) {
     return chord.bassPc == null
@@ -64,7 +72,7 @@ export function chartTool({ t, play, diagram, select, btn }) {
         }),
       );
     });
-    applied = draft;
+    applied = input.value;
     page = 0;
   }
   apply(parseInput(progression).flatMap((g) => g.items));
@@ -83,14 +91,13 @@ export function chartTool({ t, play, diagram, select, btn }) {
       ) +
       "</p>" +
       select("key", t("调性", "Key"), keyLabels, draftKey) +
-      "<label>" +
+      '<label class="chartDraft">' +
       t("级数谱", "Degrees") +
-      '<textarea maxlength="12000"></textarea></label>' +
+      "</label>" +
       btn("apply", t("分析", "Analyze")) +
       btn("sample", progression) +
       '<button data-page="play">级数谱练习</button><p role="status"></p><div class="maps"></div>';
-    const input = host.querySelector("textarea");
-    input.value = draft;
+    host.querySelector(".chartDraft").append(input);
     const maps = host.querySelector(".maps");
     function draw() {
       const start = page * size;
@@ -173,9 +180,7 @@ export function chartTool({ t, play, diagram, select, btn }) {
         );
       });
     }
-    let edits = trackEdits(input);
     function analyze() {
-      draft = input.value;
       draftKey = host.querySelector("select").selectedIndex;
       try {
         apply(edits.parse(draftKey).flatMap((g) => g.items));
@@ -191,7 +196,6 @@ export function chartTool({ t, play, diagram, select, btn }) {
     }
     host.oninput = (e) => {
       if (e.target === input) {
-        draft = input.value;
         entries = edits.update(entries, draftKey).entries;
         maps.replaceChildren();
       }
@@ -208,9 +212,8 @@ export function chartTool({ t, play, diagram, select, btn }) {
       const act = e.target.dataset.act;
       if (!act) return;
       if (act === "sample") {
-        entries = [];
-        input.value = progression;
-        edits = trackEdits(input);
+        replaceDraft(progression);
+        host.querySelector("textarea").replaceWith(input);
         host.querySelector("select").selectedIndex = 0;
         analyze();
         return;
@@ -224,15 +227,14 @@ export function chartTool({ t, play, diagram, select, btn }) {
       const [, p, i] = act.split("-");
       play(model(+i, +p).notes);
     };
-    if (draft === applied && draftKey === key) draw();
+    if (input.value === applied && draftKey === key) draw();
   }
   return {
     render,
     importChart(detail) {
       draftKey = detail.key;
       const parsed = detail.chart.map((x) => x.item);
-      entries = [];
-      draft = parsed.map((x) => x.raw).join(" ");
+      replaceDraft(parsed.map((x) => x.raw).join(" "));
       apply(parsed, detail.chart);
     },
   };

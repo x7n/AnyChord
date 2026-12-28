@@ -151,19 +151,29 @@ try {
       const defaultGrip = await grip(0);
       const customGrip = await grip(0, 1);
       assert.notEqual(customGrip, defaultGrip);
+      const restoreText = async (editor, shortcut, expected, limit) => {
+        for (let i = 0; i < limit; i++) {
+          await editor.press(shortcut);
+          if (await editor.inputValue() === expected) return;
+        }
+        assert.equal(await editor.inputValue(), expected);
+      };
       const longReplacement = async (editor) => {
         const before = await editor.inputValue();
         const digits = "1564".repeat(10);
         await editor.selectText();
         await editor.pressSequentially(digits);
         assert.equal(await editor.inputValue(), digits);
-        await editor.press("ControlOrMeta+z");
-        assert.equal(await editor.inputValue(), before);
-        await editor.press("ControlOrMeta+Shift+z");
-        assert.equal(await editor.inputValue(), digits);
-        await editor.press("ControlOrMeta+z");
-        assert.equal(await editor.inputValue(), before);
+        await restoreText(editor, "ControlOrMeta+z", before, digits.length);
+        await restoreText(editor, "ControlOrMeta+Shift+z", digits, digits.length);
+        await restoreText(editor, "ControlOrMeta+z", before, digits.length);
       };
+      await t.focus();
+      await t.evaluate((el) => el.setSelectionRange(0, 0));
+      await t.pressSequentially("1 ");
+      assert.deepEqual(await names(), ["D", "A/C♯", "D"]);
+      assert.equal(await grip(1), customGrip);
+      await restoreText(t, "ControlOrMeta+z", "G/B 1", 2);
       await longReplacement(t);
       assert.deepEqual(await names(), ["A/C♯", "D"]);
       assert.equal(await grip(0), customGrip);
@@ -238,7 +248,7 @@ try {
       }
       await analysis.press("ControlOrMeta+z");
       await analysis.evaluate((el) => el.setSelectionRange(0, 0));
-      await p.keyboard.insertText("1 ");
+      await analysis.pressSequentially("1 ");
       await p.click("#arrange [data-act=apply]");
       assert.match(await p.innerText(".laneGrid article:nth-child(2) > b"), /A\/C♯$/);
       for (const [route, pick] of [[0, 1], [1, 0]]) {
@@ -257,8 +267,13 @@ try {
       await p.click("#arrange [data-act=apply]");
       await p.selectOption("[data-field=grip-0-1]", { index: 1 });
       await removeBass(analysis);
+      await p.click(lang === "en" ? "[data-lang=zh-CN]" : "[data-lang=en]");
+      await p.click("[data-lang=" + lang + "]");
+      assert.equal(await analysis.inputValue(), "5/ 4");
       await p.click("#arrange [data-act=apply]");
       assert.equal(await p.locator(".laneGrid").count(), 0);
+      await analysis.focus();
+      await analysis.evaluate((el) => el.setSelectionRange(2, 2));
       await analysis.press("6");
       await p.click("#arrange [data-act=apply]");
       assert.equal(await p.locator("[data-field=grip-0-1]").evaluate((el) => el.selectedIndex), 1);

@@ -82,7 +82,7 @@ function slashBreaks(value, previous, breaks, start, caret, delta) {
 export function trackEdits(input) {
   const undo = [];
   const redo = [];
-  let value = input.value, breaks = [], start, type, run;
+  let value = input.value, breaks = [], start, type, run, intermediate = false;
   const boundary = () => { run = undefined; };
   input.onblur = boundary;
   input.onbeforeinput = (event) => {
@@ -96,11 +96,12 @@ export function trackEdits(input) {
     const action = type;
     type = undefined;
     let offset = Infinity;
+    const continuing = run && action === "insertText" && value !== input.value;
     if (value !== input.value) {
       const restoring = action === "historyUndo" || action === "historyRedo";
       const [from, to] = action === "historyUndo" ? [undo, redo] : [redo, undo];
       if (!restoring) redo.length = 0;
-      if (!run || !action) {
+      if (restoring ? !intermediate : !run || !action) {
         to.push({
           value, breaks,
           entries: previous.map(({ item, picks }) => ({ item, picks })),
@@ -108,11 +109,10 @@ export function trackEdits(input) {
         if (to.length > 32) to.shift();
       }
       const caret = input.selectionStart;
-      run = ["insertText", "deleteContentBackward", "deleteContentForward"].includes(action)
-        ? { type: action, caret } : undefined;
       const delta = input.value.length - value.length;
       value = input.value;
       const index = restoring ? from.findLastIndex((state) => state.value === value) : -1;
+      intermediate = restoring && index < 0;
       if (index >= 0) {
         const state = from.splice(index)[0];
         previous = state.entries;
@@ -125,9 +125,26 @@ export function trackEdits(input) {
           ? slashBreaks(value, previous, breaks, start, caret, delta)
           : [];
       }
+      run = ["insertText", "deleteContentBackward", "deleteContentForward"].includes(action)
+        ? { type: action, caret, offset: run?.offset ?? offset } : undefined;
     }
     const groups = readGroups(value, key, true, breaks);
-    const entries = reconcile(previous, groups.flatMap((g) => g.items), offset);
+    const items = groups.flatMap((g) => g.items);
+    const entries = reconcile(previous, items, offset);
+    if (continuing) {
+      const original = reconcile(undo.at(-1).entries, items, run.offset);
+      const after = tokenLength(value.slice(0, run.caret));
+      let at = 0;
+      for (const [i, item] of items.entries()) {
+        const end = at + item.raw.length;
+        if (
+          (end <= run.offset || at >= after) &&
+          entries[i].item === item && original[i].item !== item
+        )
+          entries[i] = { ...original[i] };
+        at = end;
+      }
+    }
     return { groups, entries };
   }
   return {
