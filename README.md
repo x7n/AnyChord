@@ -42,7 +42,7 @@ Open **Ear Training** from Home or the navigation bar. Start on **Easy** and use
 - **Chord quality** plays a single root-position chord. Start with major and minor triads, then add diminished and augmented triads and finally dominant, major and minor sevenths.
 - **Diatonic chords** plays the tonic followed by a root-position triad. Choose the degree of its root. Both degree drills offer 12 major and 12 natural minor keys. **Play tonic** repeats just the reference.
 
-Tap an answer to score your first attempt. After a miss, try again immediately. A correct answer shows the pitch or chord and semitone distances. **Next** plays a new question. **Review mistakes** restores the exact sound and difficulty. A correct first attempt on that question removes it from the queue. Review also counts toward your totals. Home and Profile show each drill separately.
+These four drills are open-ended free practice. Tap an answer to score your first attempt. After a miss, try again immediately. A correct answer shows the pitch or chord and semitone distances. **Next** plays a new question. **Review mistakes** restores the exact sound and difficulty. A correct first attempt on that question removes it from the queue. Review also counts toward your totals. Home and Profile show each drill separately.
 
 ## Read and keep time
 
@@ -111,7 +111,7 @@ Enter `5/7 G/B | G7/B 1/2` in C major, then select D major or G major. The first
 
 In **Analyze voices**, path A starts with your selected chart grips. Both paths keep the requested bass when you change grips. **Bass filter** is also available in the lab, change practice and arrangement comparisons. If the complete chord and requested bass cannot fit the supported guitar shapes, the app reports that limitation. Try E♭maj9/G♭. No backing track or timed performance is generated.
 
-In **Play**, try the six-question **Slash chord drill**. Feedback advances automatically after 3.6 seconds for a correct answer or 5.2 seconds for a miss. Listening restarts the countdown. Choose **Next** to move on sooner. After six questions, the drill shows your final score. This countdown applies only to the slash drill. Free practice, Ear Training, memory exercises, quests and blind comparisons keep their existing timing and progression. Compare the selected bass with the root in lesson 17 of the original course and lessons 10–15 of the arrangement course. For slash answers in **Name the chord**, see [Test your memory](#test-your-memory).
+In **Play**, try the six-question **Slash chord drill**. Feedback advances automatically after 3.6 seconds for a correct answer or 5.2 seconds for a miss. Listening restarts the countdown. Choose **Next** to move on sooner. After six questions, the drill shows your final score. Ear quests and Blind comparison also advance automatically after hits and misses. Replaying audio during feedback restarts the wait for the next question or the quest results. Compare the selected bass with the root in lesson 17 of the original course and lessons 10–15 of the arrangement course. For slash answers in **Name the chord**, see [Test your memory](#test-your-memory).
 
 Run `PREVIEW_URL=http://127.0.0.1:5287 npm run test:slash` with the production preview running to check both languages, real oscillator pitches, chord changes, favorites and slash grading.
 
@@ -134,6 +134,8 @@ Select a small diagram to enlarge, hear or save the grip, or change it for just 
 Try `1maj7 6m7 5/7 3m 4 3m 2m7 1` in C major. Check the third diagram for G/B, then change only the second Em and edit the last chord. Run `PREVIEW_URL=http://127.0.0.1:5287 npm run test:live` to check live updates on desktop and mobile layouts in both languages.
 
 ## Test your memory
+
+These three exercises are open-ended free practice. Continue for as many questions as you like.
 
 | Quiz | How it works |
 | --- | --- |
@@ -210,7 +212,7 @@ Difficulty is an estimate based on position, reach, gaps and fingering. The mode
 
 Open **Ear quests** from Home or Ear Training. The original four free drills remain available without unlocking anything. Both sections share a saved listening volume (default 80%, zero mutes). Playback uses synthesized isolated tones and chords. Stop or replay fades the previous sound first.
 
-The map has eight stages with three levels each. Each round has **three targets**, except **Find every match** (two complete sets) and **Review** (one selected question). The meter tracks completed targets and how many remain. Each target plays automatically. Tap a position to hear it. Ask for a hint before answering or choose **Reveal & skip**. Correct answers get a brief highlight. Misses show the correct answer for longer. You can replay sounds during feedback without changing your answer. The next target plays automatically after feedback.
+The map has eight stages with three levels each. Each round has **three targets**, except **Find every match** (two complete sets) and **Review** (one selected question). The meter tracks completed targets and how many remain. Each target plays automatically. Tap a position to hear it. Ask for a hint before answering or choose **Reveal & skip**. Correct answers get a brief highlight. Misses show the correct answer for longer. Replaying any sound restarts the feedback delay without changing your answer, including on the final target. The next target plays automatically after feedback.
 
 In **Find every match**, tap each matching position once. A miss or skip ends the set, lists the remaining positions and scrolls to the first one. In **Build chords**, each answer places the correct note before you move to the next string. If you select a **Build chords** question in **Review**, you practice only that string.
 
@@ -251,7 +253,7 @@ Open **Learn → Chord Colors & Arrangement** at `#/arrange`, or follow the link
 | 36–38 | Check register conflicts, verse and chorus contrast, and solo versus band texture. |
 | 39–40 | In **Challenge**, keep one C as the reference. Try a different C inversion, then a suspended chord. Select an intent, describe your trade-off, check it and save both versions. |
 
-**Blind comparison** imports the lab pair or copies A to a different grip. Play X to start three trials. Answers advance automatically and the last answer ends the round. If both grips sound the same notes with the same doublings, choose another grip before starting. Audio uses simultaneous triangle waves with level compensation for voice count and coherent unisons. Perceived loudness varies with register and playback equipment. String material, open-string resonance, dynamics and touch require a real guitar.
+**Blind comparison** imports the lab pair or copies A to a different grip. Play X to start three trials. Answers advance automatically after 0.8 seconds for a hit or 1.6 seconds for a miss. Listening to A or B restarts that delay. The last answer ends the round immediately. If both grips sound the same notes with the same doublings, choose another grip before starting. Audio uses simultaneous triangle waves with level compensation for voice count and coherent unisons. Perceived loudness varies with register and playback equipment. String material, open-string resonance, dynamics and touch require a real guitar.
 
 For your own chart, use **Play**, enter your degrees, change individual grips, then choose **Analyze voices**. A starts with those grips. Edit either path independently using the [bass constraints](#slash-chords-and-bass-practice). The chart uses the same major and natural minor conventions as Play, in groups of eight for display. The root row tracks the lowest sounding instance of the root. Bass and top use actual pitches. Inner voices match by rank, leaving blanks where voices disappear. This is one possible correspondence. It cannot identify voice crossings. No chart playback, rhythm, song or backing track is generated.
 

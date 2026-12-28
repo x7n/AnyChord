@@ -51,6 +51,7 @@ try {
       },
       { stages, lang },
     );
+    await p.clock.install();
     await p.reload();
     const click = (s) => (width === 360 ? p.tap(s) : p.click(s));
     await p.evaluate(() => {
@@ -195,8 +196,23 @@ try {
                   .count(),
               );
           }
-          assert(await p.locator(".questMount[data-feedback]").count());
+          const pending = p.locator(".questMount[data-feedback]");
+          assert.equal(await pending.count(), 1);
+          const delay = correct ? 600 : 1350;
+          const replay = n === 0 ? action("play")
+            : board ? action(skip || n === 1 ? "ref" : "compare")
+            : mode === "color" ? action("compare-major")
+            : mode === "transform" ? action("before")
+            : '[data-qh^="note-"]';
+          await p.clock.fastForward(delay - 300);
           await p.evaluate(() => (tones.length = 0));
+          await p.locator(replay).first().evaluate((button) => button.click());
+          await p.waitForFunction(() => tones.length > 0);
+          await p.clock.fastForward(delay - 200);
+          assert.equal(await pending.count(), 1);
+          await p.evaluate(() => (tones.length = 0));
+          await p.clock.fastForward(250);
+          assert.equal(await pending.count(), 0);
         }
         await p.waitForSelector("#quest>h2[data-saved]");
         const state = await p.evaluate(() =>

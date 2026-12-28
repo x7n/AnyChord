@@ -92,6 +92,7 @@ try {
         return start.apply(this, args);
       };
     });
+    await p.clock.install();
     await p.goto(previewUrl("arrange"));
     const act = (name) =>
       p.locator('#arrange [data-act="' + name + '"]').click();
@@ -161,28 +162,38 @@ try {
       const answers = p.locator('#arrange [data-act^="answer"]');
       const disabled = () => answers.evaluateAll(nodes => nodes.map(b => b.disabled));
       const openC = [48, 52, 55, 60, 64];
-      let score = 0;
       await p.evaluate(() => (played.length = 0));
       await act("x");
       for (let trial = 1; trial <= 3; trial++) {
-        await p.waitForFunction(n => played.length >= n, trial * 5);
+        await p.waitForFunction(n => played.length === n, trial * 10 - 5);
         const pitches = await p.evaluate(() => played.slice(-5));
-        if (pitches.join() === openC.join()) score++;
-        else assert.deepEqual(pitches, doubledC.notes);
-        await act("answer0");
+        const target = pitches.join() === openC.join() ? 0 : 1;
+        if (target) assert.deepEqual(pitches, doubledC.notes);
+        const hit = trial !== 2;
+        await act("answer" + (hit ? target : 1 - target));
+        if (trial === 3) break;
+        const delay = hit ? 800 : 1600;
+        await p.clock.fastForward(delay - 300);
+        await act(hit ? "play0" : "play1");
+        await p.waitForFunction(n => played.length === n, trial * 10);
+        await p.clock.fastForward(delay - 200);
+        assert.deepEqual(await disabled(), [true, true]);
+        assert.deepEqual(await p.evaluate(() => played.slice(-5)), hit ? openC : doubledC.notes);
+        await p.clock.fastForward(250);
       }
-      const finished = (en ? "Finished " : "完成 ") + score + " / 3";
+      const finished = (en ? "Finished " : "完成 ") + "2 / 3";
       assert((await p.innerText(".result")).endsWith(finished));
       assert.deepEqual(await disabled(), [true, true]);
-      await p.waitForTimeout(1800);
-      assert.equal(await p.evaluate(() => played.length), 15);
+      await p.clock.fastForward(1800);
+      assert.equal(await p.evaluate(() => played.length), 25);
       assert.deepEqual(await disabled(), [true, true]);
+      await p.evaluate(() => (played.length = 0));
       await act("x");
-      await p.waitForFunction(() => played.length === 20);
+      await p.waitForFunction(() => played.length === 5);
       assert.equal(await p.innerText(".result"), en ? "Match X" : "判断 X");
       assert.deepEqual(await disabled(), [false, false]);
       await act("answer0");
-      await p.waitForFunction(() => played.length === 25);
+      await p.waitForFunction(() => played.length === 10);
       assert.match(await p.innerText(".result"), en ? /Next 2 \/ 3$/ : /下一题 2 \/ 3$/);
       await check(en);
       await act("tab3");

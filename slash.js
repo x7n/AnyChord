@@ -49,13 +49,28 @@ function pitch(text, source) {
   };
 }
 export function normalizeSlashes(text) {
-  return text
-    .replace(/[ \t]+\//g, "/")
-    .replace(/\/[ \t]+(?=([^\s|-]*))/g, (_, next) =>
-      pitch(next)?.size === next.length || /^9\)?(?:\/|$)/.test(next)
-        ? "/"
-        : "/ ",
-    );
+  return text.replace(/[^\s|-]+(?:[ \t]+[^\s|-]+)*/g, (group) => {
+    if (!group.includes("/")) return group;
+    const words = group.split(/[ \t]+/);
+    const tokens = [];
+    for (let i = 0; i < words.length; i++) {
+      let token = words[i], candidate = token;
+      for (let j = i + 1; j < words.length; j++) {
+        if (!candidate.endsWith("/") && !words[j].startsWith("/")) break;
+        candidate += words[j];
+        if (candidate.split("/").length > 3) break;
+        try {
+          parseChord(candidate);
+          token = candidate;
+          i = j;
+        } catch {
+          continue;
+        }
+      }
+      tokens.push(token);
+    }
+    return tokens.join(" ");
+  });
 }
 export function parseChord(raw, source = 0, count = 1, quizAliases = {}) {
   const base = pitch(raw, source);

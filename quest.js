@@ -250,14 +250,21 @@ export function setupQuest() {
       });
       progress();
     }
+    let restartFeedback;
     function feedback(ms, callback) {
       mount.dataset.feedback = "true";
-      feedbackTimer = setTimeout(() => {
+      const advance = () => {
+        restartFeedback = undefined;
         if (token !== version) return;
         delete mount.dataset.feedback;
         if (!settled) progress();
         callback();
-      }, ms);
+      };
+      restartFeedback = () => {
+        clearTimeout(feedbackTimer);
+        feedbackTimer = setTimeout(advance, ms);
+      };
+      restartFeedback();
     }
     function resolve(label, clean, skipped, correct, next) {
       if (settled || token !== version) return;
@@ -382,6 +389,7 @@ export function setupQuest() {
         stop: silence,
         play: (notes, onPlayed) => {
           if (token !== version) return;
+          restartFeedback?.();
           unlock(
             (ctx) => {
               if (token !== version) return;

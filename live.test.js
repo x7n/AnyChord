@@ -109,6 +109,13 @@ try {
         await p.keyboard.insertText("3m ");
         assert.equal(await grip(1), first);
         assert.equal(await grip(2), other);
+        await t.press("ControlOrMeta+z");
+        assert.equal(await tiles.count(), 2);
+        assert.equal(await grip(1), other);
+        await t.press("ControlOrMeta+Shift+z");
+        assert.equal(await tiles.count(), 3);
+        assert.equal(await grip(1), first);
+        assert.equal(await grip(2), other);
       }
       await t.fill("G/B 1");
       await key.selectOption({ index: 2 });
@@ -118,11 +125,34 @@ try {
       assert.deepEqual(await names(), ["A/C♯", "Em"]);
       await t.fill("G/B C/E");
       assert.deepEqual(await names(), ["A/C♯", "C/E"]);
+      await t.focus();
+      await t.evaluate((el) => el.setSelectionRange(0, 0));
+      await p.keyboard.insertText("G/B ");
+      assert.deepEqual(await names(), ["G/B", "A/C♯", "C/E"]);
+      await t.press("ControlOrMeta+z");
+      assert.deepEqual(await names(), ["A/C♯", "C/E"]);
+      await t.press("ControlOrMeta+Shift+z");
+      assert.deepEqual(await names(), ["G/B", "A/C♯", "C/E"]);
+      await t.press("ControlOrMeta+z");
       await p.click("#practice [data-page=arrange]");
       const analysis = p.locator("#arrange textarea");
       await p.selectOption("[data-field=grip-0-0]", { index: 1 });
       await p.selectOption("[data-field=grip-1-0]", { index: 0 });
       await analysis.focus();
+      await analysis.evaluate((el) => el.setSelectionRange(0, 0));
+      await p.keyboard.insertText("G/B ");
+      for (const [shortcut, index] of [["ControlOrMeta+z", 0], ["ControlOrMeta+Shift+z", 1]]) {
+        await analysis.press(shortcut);
+        await p.click("#arrange [data-act=apply]");
+        const labels = await p.locator(".laneGrid").first().locator("article > b").allTextContents();
+        assert.equal(labels.length, index + 2);
+        assert.match(labels[index], /A\/C♯$/);
+        assert.equal(
+          await p.locator(`[data-field=grip-0-${index}]`).evaluate((el) => el.selectedIndex),
+          1,
+        );
+      }
+      await analysis.press("ControlOrMeta+z");
       await analysis.evaluate((el) => el.setSelectionRange(0, 0));
       await p.keyboard.insertText("1 ");
       await p.click("#arrange [data-act=apply]");
@@ -148,6 +178,11 @@ try {
       const total = await plays();
       await t.pressSequentially("5/7");
       assert.equal(await plays(), total + 1);
+      for (const invalid of ["1 5// 4", "1 /oops 4", "1 G/B/ 4", "1 /3m 4"]) {
+        await t.fill(invalid);
+        assert.deepEqual(await names(), ["C", "F"]);
+        assert.equal(await p.locator(".chartError").count(), 1);
+      }
       await t.fill("1 xyz 5/ 3m");
       assert.deepEqual(await names(), ["C", "Em"]);
       assert.equal(await p.locator(".chartError").count(), 2);
@@ -183,6 +218,24 @@ try {
           () => document.documentElement.scrollWidth <= innerWidth + 1,
         ),
       );
+      await p.clock.install();
+      await p.goto(previewUrl("ear"));
+      await p.click("#earPlay");
+      await p.waitForSelector("#earAnswers button:enabled");
+      for (const button of await p.locator("#earAnswers button").all()) {
+        await button.click();
+        if (await p.isEnabled("#earNext")) break;
+      }
+      await p.clock.fastForward(6000);
+      assert(await p.isEnabled("#earNext"));
+      await p.click("#earNext");
+      assert(await p.isDisabled("#earNext"));
+      await p.goto(previewUrl("name"));
+      await p.click("#reveal");
+      await p.clock.fastForward(6000);
+      assert(await p.isDisabled("#guess"));
+      await p.click("#another");
+      assert(await p.isEnabled("#guess"));
       assert.deepEqual(errors, []);
       console.log(lang, width, gap, "live chart OK");
       await p.close();

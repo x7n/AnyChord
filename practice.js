@@ -55,12 +55,26 @@ export function readGroups(input, sourceKey, live) {
     };
   });
 }
-export function editOffset(input, event) {
-  const backspace =
-    event.inputType === "deleteContentBackward" &&
-    input.selectionStart === input.selectionEnd;
-  const end = Math.max(0, input.selectionStart - Number(backspace));
-  return normalize(input.value.slice(0, end)).replace(/[\s|-]/g, "").length;
+export function trackEdits(input) {
+  let start, length;
+  input.addEventListener("beforeinput", (event) => {
+    length = input.value.length;
+    const backspace =
+      event.inputType === "deleteContentBackward" &&
+      input.selectionStart === input.selectionEnd;
+    start = event.inputType === "historyUndo" || event.inputType === "historyRedo"
+      ? null
+      : input.selectionStart - Number(backspace);
+  });
+  return () => {
+    if (start === undefined) return Infinity;
+    const offset = start ?? Math.min(
+      input.selectionStart,
+      input.selectionEnd - Math.max(0, input.value.length - length),
+    );
+    start = undefined;
+    return normalize(input.value.slice(0, Math.max(0, offset))).replace(/[\s|-]/g, "").length;
+  };
 }
 export function reconcile(previous, items, before = Infinity) {
   const entries = items.map((item) => ({ item }));
@@ -99,7 +113,7 @@ export function practice(diagram, lookup, favorite) {
   let entries = [],
     composing = false,
     recorded = false;
-  let before;
+  const editOffset = trackEdits(input);
   const analyze = document.createElement("button");
   analyze.textContent = "分析声部";
   analyze.dataset.page = "arrange";
@@ -108,8 +122,7 @@ export function practice(diagram, lookup, favorite) {
     const k = key.selectedIndex,
       tonic = keyTonics[k];
     const groups = readGroups(input.value, k, true);
-    entries = reconcile(entries, groups.flatMap((g) => g.items), before);
-    before = undefined;
+    entries = reconcile(entries, groups.flatMap((g) => g.items), editOffset());
     let cursor = 0,
       lineIndex = 0,
       errors = 0,
@@ -274,9 +287,6 @@ export function practice(diagram, lookup, favorite) {
     }
   }
   form.onsubmit = (e) => e.preventDefault();
-  input.addEventListener("beforeinput", (event) => {
-    before = editOffset(input, event);
-  });
   input.addEventListener("compositionstart", () => {
     composing = true;
   });

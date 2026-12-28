@@ -99,6 +99,7 @@ export function arrange(diagram, stop, lab) {
     revealed = false,
     evaluated = false;
   const play = (notes, ready) => {
+    quiz?.restart?.();
     stop();
     unlock(
       () => {
@@ -474,7 +475,7 @@ export function arrange(diagram, stop, lab) {
       if (act.startsWith("route"))
         return play(routes[+act.at(-2)][+act.at(-1)].notes);
       if (act === "x") {
-        if (quiz?.locked) return;
+        if (quiz?.restart) return;
         if (!quiz) result.textContent = t("判断 X", "Match X");
         if (notes(0).join() === notes(1).join()) {
           result.textContent = t(
@@ -491,8 +492,7 @@ export function arrange(diagram, stop, lab) {
         return;
       }
       if (act.startsWith("answer")) {
-        if (!quiz?.ready || quiz.locked) return;
-        quiz.locked = true;
+        if (!quiz?.ready || quiz.restart) return;
         lock(true);
         const hit = i === quiz.target;
         quiz.score += Number(hit);
@@ -520,25 +520,27 @@ export function arrange(diagram, stop, lab) {
           quiz = null;
           return;
         }
-        timer = setTimeout(
-          () => {
-            quiz.target = Math.floor(Math.random() * 2);
-            quiz.ready = false;
-            quiz.locked = false;
-            result.textContent =
-              feedback +
-              " · " +
-              t("下一题", "Next") +
-              " " +
-              (quiz.count + 1) +
-              " / 3";
-            play(notes(quiz.target), () => {
-              quiz.ready = true;
-              lock(false);
-            });
-          },
-          hit ? 800 : 1600,
-        );
+        const advance = () => {
+          quiz.target = Math.floor(Math.random() * 2);
+          quiz.ready = false;
+          quiz.restart = undefined;
+          result.textContent =
+            feedback +
+            " · " +
+            t("下一题", "Next") +
+            " " +
+            (quiz.count + 1) +
+            " / 3";
+          play(notes(quiz.target), () => {
+            quiz.ready = true;
+            lock(false);
+          });
+        };
+        quiz.restart = () => {
+          clearTimeout(timer);
+          timer = setTimeout(advance, hit ? 800 : 1600);
+        };
+        quiz.restart();
         return;
       }
       if (act === "complete") return next();

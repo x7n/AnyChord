@@ -12,7 +12,7 @@ import {
 import {
   parseInput,
   readGroups,
-  editOffset,
+  trackEdits,
   reconcile,
   convert,
 } from "./practice.js";
@@ -174,10 +174,7 @@ export function chartTool({ t, play, diagram, select, btn }) {
         );
       });
     }
-    let before;
-    input.onbeforeinput = (event) => {
-      before = editOffset(input, event);
-    };
+    const editOffset = trackEdits(input);
     function analyze() {
       draft = input.value;
       draftKey = host.querySelector("select").selectedIndex;
@@ -197,8 +194,7 @@ export function chartTool({ t, play, diagram, select, btn }) {
       if (e.target === input) {
         draft = input.value;
         const groups = readGroups(draft, draftKey, true);
-        entries = reconcile(entries, groups.flatMap((g) => g.items), before);
-        before = undefined;
+        entries = reconcile(entries, groups.flatMap((g) => g.items), editOffset());
         maps.replaceChildren();
       }
     };
