@@ -1,0 +1,161 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { previewUrl } from "./preview-url.js";
+
+const sample = "1maj7 6m7 5/7 3m 4 3m 2m7 1";
+const browser = await chromium.launch({ channel: "chrome" });
+try {
+  for (const width of [320, 1360])
+    for (const lang of ["zh-CN", "en"]) {
+      const p = await browser.newPage({
+        viewport: { width, height: 820 },
+        isMobile: width === 320,
+        hasTouch: width === 320,
+      });
+      const errors = [];
+      p.on("pageerror", (e) => errors.push(e.message));
+      p.setDefaultTimeout(5000);
+      await p.addInitScript(
+        (value) =>
+          document.addEventListener("DOMContentLoaded", () => {
+            document.querySelector("#practiceForm textarea").value = value;
+          }),
+        sample,
+      );
+      await p.goto(previewUrl("play"));
+      await p.click("[data-lang=" + lang + "]");
+      const t = p.locator("#practiceForm textarea"),
+        tiles = p.locator("#practiceGrid button"),
+        key = p.locator("[name=tonality]");
+      const names = async () =>
+        (await tiles.locator("b").allTextContents()).map(
+          (s) => s.split(" · ")[1],
+        );
+      const expected = ["Cmaj7", "Am7", "G/B", "Em", "F", "Em", "Dm7", "C"];
+      assert.deepEqual(await names(), expected);
+      assert.equal(await p.locator("#practiceForm [type=submit]").count(), 0);
+      const gap = await p.evaluate(
+        () =>
+          document.querySelector("#practiceGrid button").getBoundingClientRect()
+            .top -
+          document
+            .querySelector("#practiceForm textarea")
+            .getBoundingClientRect().bottom,
+      );
+      assert(gap >= 0 && gap < 60, gap);
+      const grip = async (i, index) => {
+        await tiles.nth(i).click();
+        const select = p.locator("#gripDialog select");
+        if (index != null) await select.selectOption({ index });
+        const f = await p.getAttribute("#largeShape .hear", "data-sound");
+        await p.click("#dismiss");
+        return f;
+      };
+      assert.equal(await grip(2), "-1,2,0,0,0,3");
+      const first = await grip(3),
+        other = await grip(5, 1);
+      assert.notEqual(first, other);
+      for (const [index, value] of [
+        [2, "A/C♯"],
+        [7, "D/F♯"],
+        [0, "G/B"],
+      ]) {
+        await key.selectOption({ index });
+        assert.equal((await names())[2], value);
+      }
+      await t.focus();
+      await t.evaluate((el) => el.setSelectionRange(10, 13));
+      await p.keyboard.insertText("5/");
+      assert.equal(await tiles.count(), 7);
+      assert.equal(await p.locator(".chartError").count(), 1);
+      if (lang === "en")
+        assert.match(await p.getAttribute(".chartError", "title"), /slash/);
+      assert.deepEqual(
+        await t.evaluate((el) => [
+          document.activeElement === el,
+          el.selectionStart,
+        ]),
+        [true, 12],
+      );
+      await p.keyboard.press("7");
+      assert.deepEqual(await names(), expected);
+      await t.press("ControlOrMeta+z");
+      assert.equal(await tiles.count(), 7);
+      await p.keyboard.insertText("7");
+      assert.equal(await grip(3), first);
+      assert.equal(await grip(5), other);
+      await t.focus();
+      await t.evaluate((el) => el.setSelectionRange(0, 0));
+      await p.keyboard.insertText("4 | 3m\n");
+      assert.equal(await p.locator(".practicePart").count(), 2);
+      assert.equal(await p.locator(".barline").count(), 1);
+      assert.equal(await grip(7), other);
+      await t.fill("3m 3m");
+      await grip(1, 1);
+      await t.focus();
+      await t.evaluate((el) => el.setSelectionRange(0, 0));
+      await p.keyboard.insertText("3m ");
+      assert.equal(await grip(2), other);
+      await t.focus();
+      await t.evaluate((el) => el.setSelectionRange(0, 3));
+      await t.press("Backspace");
+      assert.equal(await grip(1), other);
+      await t.fill("G/B 1");
+      await key.selectOption({ index: 2 });
+      await p.click("#restore");
+      assert.deepEqual(await names(), ["A/C♯", "D"]);
+      await t.fill("G/B 2");
+      assert.deepEqual(await names(), ["A/C♯", "Em"]);
+      await t.fill("G/B C/E");
+      assert.deepEqual(await names(), ["A/C♯", "C/E"]);
+      await p.click("#practice [data-page=arrange]");
+      await p.selectOption("[data-field=key]", { index: 0 });
+      const route = await p
+        .locator(".laneGrid article > b:first-child")
+        .allTextContents();
+      assert.match(route[0], /G\/B$/);
+      assert.match(route[1], /B♭\/D$/);
+      await p.click("#primary [data-page=play]");
+      await key.selectOption({ index: 0 });
+      await t.fill("1 xyz 5/ 3m");
+      assert.deepEqual(await names(), ["C", "Em"]);
+      assert.equal(await p.locator(".chartError").count(), 2);
+      if (lang === "en")
+        assert.doesNotMatch(await p.innerText("#practice"), /[一-龥]/);
+      await t.evaluate((el) => {
+        el.dispatchEvent(new CompositionEvent("compositionstart"));
+        el.value = "1大";
+        el.dispatchEvent(new InputEvent("input", { isComposing: true }));
+      });
+      assert.equal(await tiles.count(), 2);
+      await t.dispatchEvent("compositionend");
+      assert.deepEqual(await names(), ["C"]);
+      await t.fill("");
+      assert.equal(await p.locator("#practiceGrid > *").count(), 0);
+      await p.keyboard.insertText(sample);
+      assert.deepEqual(await names(), expected);
+      await t.fill("1564\n".repeat(80));
+      assert.equal(await tiles.count(), 320);
+      await t.evaluate((el) => {
+        el.scrollTop = el.scrollHeight;
+        el.setSelectionRange(el.value.length, el.value.length);
+      });
+      const scroll = await t.evaluate((el) => [el.scrollTop, window.scrollY]);
+      await t.press("1");
+      assert.deepEqual(
+        await t.evaluate((el) => [el.scrollTop, window.scrollY]),
+        scroll,
+      );
+      assert.equal(await tiles.count(), 321);
+      assert(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth + 1,
+        ),
+      );
+      assert.deepEqual(errors, []);
+      console.log(lang, width, gap, "live chart OK");
+      await p.close();
+    }
+} finally {
+  await browser.close();
+}

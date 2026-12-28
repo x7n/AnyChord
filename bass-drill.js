@@ -13,8 +13,11 @@ const prompts = [
 ];
 export function bassDrill(host, diagram) {
   let index = 0,
-    score = 0;
+    score = 0,
+    timer;
+  const clear = () => clearTimeout(timer);
   function render() {
+    clear();
     if (index === prompts.length) {
       host.innerHTML =
         "<p><b>已完成</b> " +
@@ -67,17 +70,28 @@ export function bassDrill(host, diagram) {
             "</div><p>" +
             v.hint +
             '</p><button class="advance">下一题</button>';
-          host.querySelector(".advance").onclick = () => {
+          const advance = () => {
             score += Number(hit);
             index++;
             render();
           };
+          const schedule = () => {
+            clear();
+            timer = setTimeout(advance, hit ? 3600 : 5200);
+          };
+          host.querySelector(".advance").onclick = advance;
+          host.querySelector(".hear").onclick = schedule;
+          schedule();
         }),
     );
   }
+  document.addEventListener("toolExit", clear);
   document.querySelector("#practice").addEventListener("toolEnter", render);
   host.closest("details").ontoggle = (e) => {
     if (e.target.open) render();
-    else host.replaceChildren();
+    else {
+      clear();
+      host.replaceChildren();
+    }
   };
 }

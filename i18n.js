@@ -9,6 +9,7 @@ import { fretLabel, types, chineseQualities } from "./music.js";
 
 import { studioEn } from "./studio.en.js";
 const resources = {
+  "输入即出图。点图试听或换指法，同一和弦可分别调整。每调分别保留所选指法，最多 2048 项。":"Diagrams appear as you type. Tap to listen or change individual shapes, even for repeated chords. Choices are kept separately by key. Limit 2,048 entries.",
   "低音辨析练习":"Slash chord drill",
   "哪一个和弦同时符合根音、性质与低音？":"Which chord has the right root, quality and bass?",
   "再听一遍":"Listen again",
@@ -23,7 +24,7 @@ const resources = {
   "此低音暂无可用指法":"No playable shape found for this bass.",
   "六弦静音，五弦二品 B 最低，根音仍为 G。":"Mute string 6. B at fret 2 on string 5 is the lowest note. G remains the root.",
   "六音与九音并存，没有七音。":"The sixth and ninth sound together without a seventh.",
-  "左侧写和弦，右侧写最低音。试 5/7、G/B、G7/B、1/2 或 C6/9/E。首次预览以当前调读取音名，换调时根音与低音一起移动。修改输入后按当前调重读。":"Write the chord on the left and its lowest note on the right. Try 5/7, G/B, G7/B, 1/2 or C6/9/E. The first preview reads note names in the current key. Changing key moves root and bass together. Editing the text anchors names to the current key again.",
+  "左侧写和弦，右侧写最低音。试 5/7、G/B、G7/B、1/2 或 C6/9/E。按输入时的调读取音名，换调时根音与低音一起移动。":"Write the chord on the left and its lowest note on the right. Try 5/7, G/B, G7/B, 1/2 or C6/9/E. Names use the key in effect when entered. Changing key moves root and bass together.",
   "请输入和弦音名或一至七级。":"Enter a chord name or a degree from 1 to 7.",
   "斜线后只写一个音名或一至七级，如 G/B、5/7。六九和弦写 C6/9 或 1(6/9)。":"Use one note name or degree from 1 to 7 after the slash, as in G/B or 5/7. Write a six-nine chord as C6/9 or 1(6/9).",
   和弦色彩与编配: "Chord Colors & Arrangement",
@@ -152,14 +153,12 @@ const resources = {
   我的级数: "My degrees",
   "输入自己的级数，用 | 分组": "Enter degrees and group them with |",
   指定和弦性质: "Specify a chord quality",
-  预览: "Preview",
+  "请补低音": "Add a bass",
+  "检查此项": "Check entry",
+  "缺少级数": "Missing entry",
+  "请分段": "Split chart",
   还原指型: "Reset shapes",
-  "输入已修改，请点「预览」核对。":
-    "Input changed. Select Preview to check it.",
   "请先输入级数。": "Enter some degrees first.",
-  "已保留级数和分组，各处按新调重新选取推荐指型。":
-    "Degrees and groups kept. Shapes reset for the new key.",
-  "已还原所有推荐指型。": "Recommended shapes restored.",
   "一次最多查看 2048 个和弦，请分段输入。":
     "Split the chart into sections of up to 2,048 entries.",
   指板认音: "Fretboard notes",
@@ -376,7 +375,7 @@ export function setupLanguage() {
   const key = "anychord-language";
   const buttons = document.querySelectorAll("[data-lang]");
   const originals = new WeakMap();
-  const attrs = ["aria-label", "placeholder"];
+  const attrs = ["aria-label", "placeholder", "title"];
   const han = /[\u3400-\u9fff]/;
   let en = false;
   function update(node, attr) {

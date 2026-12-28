@@ -13,7 +13,7 @@ npm run dev
 
 Open [AnyChord on the local development server](http://127.0.0.1:5186). Select **EN** in the header for English or **中文** for Simplified Chinese. Chinese is the initial default. Switching languages keeps the active page, lesson, chart, selected shapes and free-practice quiz question in place. For the exception during a challenge, see [Ear quests](#ear-quests).
 
-For a quick tour, open **Chords** and compare the four C major diagrams. Then open **Play** and its **Degree chart**, select C major, enter `1564` and choose **Preview**. Change to D major and watch the chord names and shapes update.
+For a quick tour, open **Chords** and compare the four C major diagrams. Then open **Play** and its **Degree chart**, select C major, enter `1564` to see diagrams immediately. Change to D major and watch the chord names and shapes update.
 
 Vite listens on the loopback interface and uses a strict port. If 5186 is busy, choose another port with `npm run dev -- --port 5187` and open [the alternate local address](http://127.0.0.1:5187).
 
@@ -31,7 +31,7 @@ Desktop navigation runs across the top, with tools for the current section on th
 | Play | Build a compact chart from degrees or chord names and try the [slash chord drill](#slash-chords-and-bass-practice). |
 | Profile | Review progress, language, practice history and saved diagrams in one place. |
 
-The recent activity list shows the last local date for each mode, ordered by recency. Quiz rows show correct first attempts over total scored attempts. The chart row counts successful previews. Selecting a row opens the corresponding tool. Chord changes show cumulative practice seconds.
+The recent activity list shows the last local date for each mode, ordered by recency. Quiz rows show correct first attempts over total scored attempts. The chart row counts the first valid chart after opening or clearing the editor. Selecting a row opens the corresponding tool. Chord changes show cumulative practice seconds.
 
 ## Train your ear
 
@@ -107,11 +107,11 @@ Try **Chords → Chord or degree**, **Play → Degree chart** or **Voice leading
 | `5(7sus4)/7` | G7sus4/B | Parenthesize numeric qualities after a degree to keep grouped digits distinct. |
 | `C6/9`, `1(6/9)/3` | C6/9, C6/9/E | The slash within 6/9 belongs to the quality. A following slash introduces the bass. |
 
-Enter `5/7 G/B | G7/B 1/2` in C major, preview, then select D major or G major. The first two entries become A/C♯ or D/F♯. Note names transpose chromatically from the key of the first preview. Editing the input anchors them again. Degree spellings follow the selected scale, including mode changes. For example, in A natural minor `5/7` is Em/G and `5(7)/#7` is E7/G♯. Use #, ♯, b or ♭ for accidentals. Lowercase b before a digit lowers a degree. Use uppercase B for B7. Separate entries such as `1 5/7`. A bare `57` still means two degrees. A bass cannot be a chord, a string of digits or degree 9.
+Enter `5/7 G/B | G7/B 1/2` in C major, then select D major or G major. The first two entries become A/C♯ or D/F♯. Note names transpose chromatically from the key in which each token was entered. Editing a different token preserves the original spelling and source key. Degree spellings follow the selected scale, including mode changes. For example, in A natural minor `5/7` is Em/G and `5(7)/#7` is E7/G♯. Use #, ♯, b or ♭ for accidentals. Lowercase b before a digit lowers a degree. Use uppercase B for B7. Separate entries such as `1 5/7`. A bare `57` still means two degrees. A bass cannot be a chord, a string of digits or degree 9.
 
 In **Analyze voices**, path A starts with your selected chart grips. Both paths keep the requested bass when you change grips. **Bass filter** is also available in the lab, change practice and arrangement comparisons. If the complete chord and requested bass cannot fit the supported guitar shapes, the app reports that limitation. Try E♭maj9/G♭. No backing track or timed performance is generated.
 
-In **Play**, try the six-question **Slash chord drill**. After each answer, review the diagram and listen to the grip, then choose **Next**. Compare the selected bass with the root in lesson 17 of the original course and lessons 10–15 of the arrangement course. For slash answers in **Name the chord**, see [Test your memory](#test-your-memory).
+In **Play**, try the six-question **Slash chord drill**. Feedback advances automatically after 3.6 seconds for a correct answer or 5.2 seconds for a miss. Listening restarts the countdown. Choose **Next** to move on sooner. The drill ends after six questions. Compare the selected bass with the root in lesson 17 of the original course and lessons 10–15 of the arrangement course. For slash answers in **Name the chord**, see [Test your memory](#test-your-memory).
 
 Run `PREVIEW_URL=http://127.0.0.1:5287 npm run test:slash` with the production preview running to check both languages, real oscillator pitches, chord changes, favorites and slash grading.
 
@@ -129,7 +129,9 @@ Enter degrees, chord names or a mix of both. Spaces and hyphens separate entries
 
 Pure digits are read one at a time. To override a quality, attach it to a single degree and separate that entry from its neighbors. Examples include `6m`, `5(7)`, `1maj7`, `2m7`, `2m7b5`, `4sus4`, `1add9`, `6M` for a major triad on 6 and `2dim` for a diminished triad on 2. The input accepts up to 12,000 characters and 2,048 entries.
 
-Select a small diagram to enlarge, hear or save the grip, or change it for just that occurrence. Repeated chords can use different positions. Closing the dialog returns you to the same place. Choosing **Reset shapes**, previewing again or changing key restores the initial grip for each entry. Ordinary entries favor easier shapes, then lower positions. [Slash chords](#slash-chords-and-bass-practice) use the first suggested grip with the requested bass. Transposition keeps the degrees and grouping. Editing the input clears the previous preview.
+Select a small diagram to enlarge, hear or save the grip, or change it for just that occurrence. Repeated chords can use different positions. Closing the dialog returns you to the same place. The grid updates as you type, paste, undo or change key. A partial entry such as `5/` shows an inline hint while valid neighbors stay visible. Finish the entry to enable voice analysis. Choices stay with unchanged occurrences, separately for each key. **Reset shapes** clears those choices and starts with easier shapes, preferring lower positions at equal difficulty. Slash chords use the first suggested grip with the requested bass.
+
+Try `1maj7 6m7 5/7 3m 4 3m 2m7 1` in C major. Check the third diagram for G/B, then change only the second Em and edit the last chord. Run `PREVIEW_URL=http://127.0.0.1:5192 npm run test:live` to check live updates on desktop and mobile layouts in both languages.
 
 ## Test your memory
 
@@ -251,7 +253,7 @@ Open **Learn → Chord Colors & Arrangement** at `#/arrange`, or follow the link
 
 **Blind comparison** imports the lab pair or copies A to a different grip. Play X to start three trials. Answers advance automatically and the last answer ends the round. If both grips sound the same notes with the same doublings, choose another grip before starting. Audio uses simultaneous triangle waves with level compensation for voice count and coherent unisons. Perceived loudness varies with register and playback equipment. String material, open-string resonance, dynamics and touch require a real guitar.
 
-For your own chart, use **Play**, preview your degrees, change individual grips, then choose **Analyze voices**. Edit either path independently using the [bass constraints](#slash-chords-and-bass-practice). The chart uses the same major and natural minor conventions as Play, in groups of eight for display. The root row tracks the lowest sounding instance of the root. Bass and top use actual pitches. Inner voices match by rank, leaving blanks where voices disappear. This is one possible correspondence. It cannot identify voice crossings. No chart playback, rhythm, song or backing track is generated.
+For your own chart, use **Play**, enter your degrees, change individual grips, then choose **Analyze voices**. A starts with those grips. Edit either path independently using the [bass constraints](#slash-chords-and-bass-practice). The chart uses the same major and natural minor conventions as Play, in groups of eight for display. The root row tracks the lowest sounding instance of the root. Bass and top use actual pitches. Inner voices match by rank, leaving blanks where voices disappear. This is one possible correspondence. It cannot identify voice crossings. No chart playback, rhythm, song or backing track is generated.
 
 **Arrangement choices** combines intent, style, voice, section, ensemble and right hand. Vocal examples use reference pitches, not a microphone. **My arrangements** stores pairs, context and notes on this browser under `anychord-arrangements-v1`. Course state uses `anychord-colors-course-v1`. Reopen to edit a copy. Clearing browser data removes these records.
 

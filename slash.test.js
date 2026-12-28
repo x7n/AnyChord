@@ -207,7 +207,6 @@ try {
       await p.selectOption("[name=tonality]", { index: 0 });
       const submit = async (s) => {
         await p.fill(form + " textarea", s);
-        await p.click(form + " [type=submit]");
       };
       await submit("5/7 G/B G7/B | 1/3 4/6 6m/5 1/2 C6/9/E");
       await check(en);
@@ -302,10 +301,17 @@ try {
       if (en) {
         await p.clock.fastForward(1200);
         assert.equal(await p.getAttribute("#bassDrill .hear", "aria-pressed"), "true");
-        await p.clock.fastForward(6000);
         assert.match(await p.innerText("#bassDrill"), /Correct · G\/B/);
-        await p.click("#bassDrill .advance");
+        await p.clock.fastForward(2500);
         assert.match(await p.innerText("#bassDrill"), /2 \/ 6/);
+        await p.click("#bassDrill .palette button");
+        await p.clock.fastForward(4000);
+        assert.match(await p.innerText("#bassDrill"), /2 \/ 6/);
+        await p.clock.fastForward(1400);
+        assert.match(await p.innerText("#bassDrill"), /3 \/ 6/);
+        await p.click("#bassDrill .palette button");
+        await p.click("#bassDrill .advance");
+        assert.match(await p.innerText("#bassDrill"), /4 \/ 6/);
       }
       await p.click("#bassPractice summary");
       await p.goto(previewUrl("lab"));

@@ -178,8 +178,13 @@ export function chartTool({ t, play, diagram, select, btn }) {
       draft = input.value;
       draftKey = host.querySelector("select").selectedIndex;
       try {
+        // Imported note names can originate in different keys. Reuse
+        // unchanged items so reanalysis and key changes retain each origin.
+        const parsed = parseInput(draft, sourceKey).flatMap((g) => g.items);
         apply(
-          parseInput(draft, sourceKey).flatMap((g) => g.items),
+          parsed.map((item, i) =>
+            preserve && chart[i]?.raw === item.raw ? chart[i] : item,
+          ),
           undefined,
           preserve,
         );
@@ -233,10 +238,7 @@ export function chartTool({ t, play, diagram, select, btn }) {
     importChart(detail) {
       draftKey = detail.key;
       const parsed = detail.chart.map((x) => x.item);
-      sourceKey =
-        parsed.find((x) => x.base.name)?.base.source ??
-        parsed.find((x) => x.bass?.name)?.bass.source ??
-        detail.key;
+      sourceKey = detail.key;
       draft = parsed.map((x) => x.raw).join(" ");
       apply(parsed, detail.chart);
     },

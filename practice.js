@@ -6,11 +6,15 @@ import { parseChord, convert, bassGrips, bassKind } from "./slash.js";
 import { listenButton } from "./listen-button.js";
 export { convert };
 export function parseInput(input, sourceKey = 0) {
+  return readGroups(input, sourceKey, false);
+}
+function readGroups(input, sourceKey, live) {
   const source = input
     .normalize("NFKC")
     .replace(/[—–−]/g, "-")
-    .replace(/[ \t]*\/[ \t]*/g, "/")
+    .replace(/[ \t]+\/[ \t]+/g, "/")
     .trim();
+  if (!source && live) return [];
   if (!source) throw Error("请先输入级数。");
   const groups = source
     .split(/\r?\n/)
@@ -22,17 +26,25 @@ export function parseInput(input, sourceKey = 0) {
   let count = 0;
   return groups.map((g, i) => {
     const parts = g.value.trim().split(/\s*-\s*|\s+/);
-    if (parts.includes(""))
+    if (!live && parts.includes(""))
       throw Error("第 " + (i + 1) + " 组缺少级数，请检查分隔符。");
     return {
       line: g.line,
       bar: g.bar,
       items: parts.flatMap((token) => {
         const items = /^[1-7]+$/.test(token) ? [...token] : [token];
-        return items.map((raw) => {
-          if (++count > 2048)
-            throw Error("一次最多查看 2048 个和弦，请分段输入。");
-          return parseChord(raw, sourceKey, count);
+        return items.flatMap((raw) => {
+          if (live && count > 2048) return [];
+          try {
+            if (++count > 2048)
+              throw Error("一次最多查看 2048 个和弦，请分段输入。");
+            if (!raw)
+              throw Error("第 " + (i + 1) + " 组缺少级数，请检查分隔符。");
+            return parseChord(raw, sourceKey, count);
+          } catch (error) {
+            if (!live) throw error;
+            return { raw, error: error.message };
+          }
         });
       }),
     };
@@ -46,8 +58,41 @@ export function practice(diagram, lookup, favorite) {
     status = document.querySelector("#practiceStatus");
   const reset = document.querySelector("#restore");
   key.innerHTML = keyOptions;
-  let groups = [],
-    sourceKey = 0;
+  const input = form.elements.numbers;
+  let entries = [],
+    composing = false,
+    recorded = false;
+  // Reuse the unchanged prefix and suffix. Limit the prefix at the edit
+  // boundary to distinguish an inserted copy from an existing duplicate.
+  let before;
+  function reconcile(items) {
+    const previous = entries;
+    entries = items.map((item) => ({ item }));
+    const n = Math.min(previous.length, entries.length);
+    let prefix = 0;
+    while (
+      prefix < n &&
+      previous[prefix].item.raw === items[prefix].raw &&
+      (before == null || prefix < before)
+    )
+      prefix++;
+    const copy = (from, to) => {
+      const old = previous[from];
+      if (old.item.error || items[to].error) return;
+      entries[to] = old;
+    };
+    let suffix = 0;
+    while (
+      suffix < n - prefix &&
+      previous.at(-1 - suffix).item.raw === items.at(-1 - suffix).raw
+    ) {
+      suffix++;
+      copy(previous.length - suffix, items.length - suffix);
+    }
+    for (let i = 0; i < n - suffix; i++)
+      if (previous[i].item.raw === items[i].raw) copy(i, i);
+    before = undefined;
+  }
   const analyze = document.createElement("button");
   analyze.textContent = "分析声部";
   analyze.dataset.page = "arrange";
@@ -55,26 +100,72 @@ export function practice(diagram, lookup, favorite) {
   function render() {
     const k = key.selectedIndex,
       tonic = keyTonics[k];
-    grid.replaceChildren();
+    const groups = readGroups(input.value, k, true);
+    reconcile(groups.flatMap((g) => g.items));
+    let cursor = 0,
+      lineIndex = 0,
+      errors = 0,
+      firstError = "";
+    const insert = (parent, node, i) => {
+      if (parent.children[i] !== node)
+        parent.insertBefore(node, parent.children[i] ?? null);
+    };
+    const trim = (parent, n) => {
+      while (parent.childElementCount > n) parent.lastElementChild.remove();
+    };
     const modal = document.querySelector("#gripDialog");
     const select = modal.querySelector("select");
     const large = modal.querySelector("#largeShape");
     document.querySelector("#dismiss").onclick = () => modal.close();
     const chart = [];
-    analyze.hidden = !groups.length;
+
     analyze.onclick = () =>
       document.dispatchEvent(
         new CustomEvent("analyzeChart", { detail: { chart, key: k } }),
       );
-    let part, lastLine;
+    let part,
+      lastLine,
+      column = 0;
     for (const { line, bar, items } of groups) {
+      if (!items.length) break;
       if (lastLine !== line) {
-        part = document.createElement("div");
+        if (part) trim(part, column);
+        part = grid.children[lineIndex] ?? document.createElement("div");
         part.className = "practicePart";
-        grid.append(part);
+        insert(grid, part, lineIndex++);
+        column = 0;
         lastLine = line;
       }
-      for (const [j, item] of items.entries()) {
+      for (const j of items.keys()) {
+        const entry = entries[cursor++];
+        const { item } = entry;
+        const btn =
+          entry.node ?? document.createElement(item.error ? "span" : "button");
+        insert(part, btn, column++);
+        btn.classList.toggle("barline", bar && j === 0);
+        if (item.error) {
+          errors++;
+          firstError ||= item.error;
+          btn.classList.add("chartError");
+          btn.textContent = item.raw || "…";
+          const message = document.createElement("span");
+          message.textContent =
+            cursor > 2048
+              ? "请分段"
+              : !item.raw
+                ? "缺少级数"
+                : item.raw.endsWith("/")
+                  ? "请补低音"
+                  : "检查此项";
+          btn.title = item.error;
+          btn.append(message);
+          continue;
+        }
+        chart.push(entry);
+        if (entry.key === k) continue;
+        entry.key = k;
+        entry.node = btn;
+        btn.type = "button";
         const chord = convert(item, k, tonic);
         const { root, type, name, label, bassPc } = chord;
         const choices =
@@ -83,12 +174,11 @@ export function practice(diagram, lookup, favorite) {
             : selections(root, type).sort(
                 (a, b) => a.level - b.level || a.pos - b.pos,
               );
-        const btn = document.createElement("button");
-        if (bar && j === 0) btn.className = "barline";
-        part.append(btn);
-        let index = 0;
-        const entry = { item };
-        chart.push(entry);
+        const selected = (entry.picks ??= new Map());
+        let index = selected.get(k) ?? 0;
+        btn.disabled = false;
+        btn.onclick = null;
+        entry.f = undefined;
         if (!choices.length) {
           btn.disabled = true;
           btn.innerHTML =
@@ -136,6 +226,7 @@ export function practice(diagram, lookup, favorite) {
           select.selectedIndex = index;
           select.onchange = () => {
             index = select.selectedIndex;
+            selected.set(k, index);
             const v = choices[index];
             large.innerHTML =
               diagram(v, root, name, type, "normal", "practice-grip") +
@@ -159,40 +250,54 @@ export function practice(diagram, lookup, favorite) {
         show();
       }
     }
-    reset.disabled = !groups.length;
-  }
-  render();
-  function invalidate() {
-    groups = [];
-    render();
-    status.textContent = "输入已修改，请点「预览」核对。";
-  }
-  form.elements.numbers.oninput = invalidate;
-  form.onsubmit = (e) => {
-    e.preventDefault();
-    try {
-      if (!groups.length) sourceKey = key.selectedIndex;
-      groups = parseInput(form.elements.numbers.value, sourceKey);
+    if (part) trim(part, column);
+    trim(grid, lineIndex);
+    reset.disabled = !chart.length;
+    analyze.hidden = !chart.length || !!errors;
+    status.textContent =
+      firstError ||
+      (chart.length
+        ? groups.length + " 组 · " + chart.length + " 个和弦。可逐个切换把位。"
+        : "");
+    if (!chart.length) recorded = false;
+    if (chart.length && !errors && !recorded) {
       record("play");
-      status.textContent =
-        groups.length +
-        " 组 · " +
-        groups.flatMap((g) => g.items).length +
-        " 个和弦。可逐个切换把位。";
-    } catch (error) {
-      groups = [];
-      status.textContent = error.message;
+      recorded = true;
     }
+  }
+  form.onsubmit = (e) => e.preventDefault();
+  input.addEventListener("beforeinput", (event) => {
+    const backspace =
+      event.inputType === "deleteContentBackward" &&
+      input.selectionStart === input.selectionEnd;
+    before = readGroups(
+      input.value.slice(
+        0,
+        Math.max(0, input.selectionStart - Number(backspace)),
+      ),
+      key.selectedIndex,
+      true,
+    ).reduce((n, g) => n + g.items.length, 0);
+  });
+  input.addEventListener("compositionstart", () => {
+    composing = true;
+  });
+  input.addEventListener("compositionend", () => {
+    composing = false;
     render();
-  };
-  key.onchange = () => {
-    if (groups.length) {
-      render();
-      status.textContent = "已保留级数和分组，各处按新调重新选取推荐指型。";
-    }
-  };
+  });
+  input.addEventListener("input", (e) => {
+    if (!composing && !e.isComposing) render();
+  });
+  key.onchange = render;
   reset.onclick = () => {
+    // Reset the grips without reinterpreting transposed note names.
+    for (const entry of entries) {
+      entry.picks?.clear();
+      entry.key = undefined;
+    }
     render();
-    status.textContent = "已还原所有推荐指型。";
   };
+  window.addEventListener("pageshow", render);
+  render();
 }

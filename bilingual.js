@@ -154,7 +154,6 @@ try {
     await tab(3);
     for (const input of ["1--3", "0", "5bad", "1564 | 5属七 6m"]) {
       await p.fill("#practiceForm textarea", input);
-      await click("#practiceForm [type=submit]");
       await check("chart");
     }
     const shapes = p.locator(".practicePart button");

@@ -806,7 +806,6 @@ figcaption p {
   font-weight: bold;
   line-height: 1.7;
 }
-#practiceForm button[type="submit"],
 #complete {
   background: #195445;
   color: white;
@@ -2185,3 +2184,10 @@ aside #saved:hover {
 #bassPractice {margin:14px 0}
 #bassPractice summary {cursor:pointer;font-weight:600}
 #bassDrill button {background:#195445;color:white;padding:10px;border-radius:10px}
+
+#practiceGrid:empty{display:none}
+#practiceGrid{margin:0 0 8px;padding-top:0}
+#practice>section:has(#practiceForm){margin-bottom:0;padding-bottom:0}
+#practiceForm label:last-child{margin-bottom:0}
+.practicePart .chartError{color:#923b1d;padding:6px;overflow-wrap:anywhere;min-width:0;font-weight:bold}
+.chartError span{display:block;font-weight:normal}

@@ -271,7 +271,6 @@ try {
       const analyze = p.locator("#practice [data-page=arrange]");
       assert(await analyze.isHidden());
       await p.fill("#practiceForm textarea", "1564");
-      await p.click("#practiceForm [type=submit]");
       assert(await analyze.isVisible());
       await p.click("#practiceGrid button");
       await p.selectOption("#gripDialog select", { index: 1 });
