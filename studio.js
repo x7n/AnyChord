@@ -368,6 +368,7 @@ export function studio(diagram) {
       const f=b.dataset.sound.split(",").map(Number);
       if(b.closest("#lab")) colorChord(sounding(f));
       else chord(f);
+      b.dispatchEvent(new Event("play"));
       timeout = setTimeout(stop, 2450);
     }, failed);
   });

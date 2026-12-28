@@ -56,24 +56,48 @@ export function readGroups(input, sourceKey, live) {
   });
 }
 export function trackEdits(input) {
-  let start, length;
-  input.addEventListener("beforeinput", (event) => {
-    length = input.value.length;
+  const undo = [];
+  const redo = [];
+  let value = input.value, start, type;
+  input.onbeforeinput = (event) => {
+    type = event.inputType;
     const backspace =
-      event.inputType === "deleteContentBackward" &&
+      type === "deleteContentBackward" &&
       input.selectionStart === input.selectionEnd;
-    start = event.inputType === "historyUndo" || event.inputType === "historyRedo"
-      ? null
-      : input.selectionStart - Number(backspace);
-  });
-  return () => {
-    if (start === undefined) return Infinity;
-    const offset = start ?? Math.min(
-      input.selectionStart,
-      input.selectionEnd - Math.max(0, input.value.length - length),
-    );
-    start = undefined;
-    return normalize(input.value.slice(0, Math.max(0, offset))).replace(/[\s|-]/g, "").length;
+    start = input.selectionStart - Number(backspace);
+  };
+  return {
+    update(previous, items) {
+      const action = type;
+      type = undefined;
+      if (value === input.value) return reconcile(previous, items);
+      const restoring = action === "historyUndo" || action === "historyRedo";
+      const [from, to] = action === "historyUndo" ? [undo, redo] : [redo, undo];
+      if (!restoring) redo.length = 0;
+      to.push({
+        value,
+        entries: previous.map(({ item, picks }) => ({ item, picks })),
+      });
+      if (to.length > 32) to.shift();
+      const delta = input.value.length - value.length;
+      value = input.value;
+      if (restoring) {
+        const index = from.findLastIndex((state) => state.value === value);
+        if (index >= 0) return reconcile(from.splice(index)[0].entries, items);
+        start = Math.min(
+          input.selectionStart,
+          input.selectionEnd - Math.max(0, delta),
+        );
+      }
+      const offset = action
+        ? normalize(value.slice(0, Math.max(0, start))).replace(/[\s|-]/g, "").length
+        : Infinity;
+      return reconcile(previous, items, offset);
+    },
+    clearPicks() {
+      for (const state of [...undo, ...redo])
+        for (const entry of state.entries) entry.picks?.clear();
+    },
   };
 }
 export function reconcile(previous, items, before = Infinity) {
@@ -113,7 +137,7 @@ export function practice(diagram, lookup, favorite) {
   let entries = [],
     composing = false,
     recorded = false;
-  const editOffset = trackEdits(input);
+  const edits = trackEdits(input);
   const analyze = document.createElement("button");
   analyze.textContent = "分析声部";
   analyze.dataset.page = "arrange";
@@ -122,7 +146,7 @@ export function practice(diagram, lookup, favorite) {
     const k = key.selectedIndex,
       tonic = keyTonics[k];
     const groups = readGroups(input.value, k, true);
-    entries = reconcile(entries, groups.flatMap((g) => g.items), editOffset());
+    entries = edits.update(entries, groups.flatMap((g) => g.items));
     let cursor = 0,
       lineIndex = 0,
       errors = 0,
@@ -168,7 +192,9 @@ export function practice(diagram, lookup, favorite) {
           errors++;
           firstError ||= item.error;
           btn.classList.add("chartError");
-          btn.textContent = item.raw || "…";
+          const token = document.createElement("bdi");
+          token.translate = false;
+          token.textContent = item.raw || "…";
           const message = document.createElement("span");
           message.textContent =
             cursor > 2048
@@ -179,7 +205,7 @@ export function practice(diagram, lookup, favorite) {
                   ? "请补低音"
                   : "检查此项";
           btn.title = item.error;
-          btn.append(message);
+          btn.append(token, message);
           continue;
         }
         chart.push(entry);
@@ -300,6 +326,7 @@ export function practice(diagram, lookup, favorite) {
   key.onchange = render;
   reset.onclick = () => {
     // Reset the grips without reinterpreting transposed note names.
+    edits.clearPicks();
     for (const entry of entries) {
       entry.picks?.clear();
       entry.key = undefined;

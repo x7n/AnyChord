@@ -313,9 +313,11 @@ try {
       await p.clock.fastForward(1200);
       assert.equal(await p.getAttribute("#bassDrill .hear", "aria-pressed"), "true");
       assert.match(await p.innerText("#bassDrill"), en ? /Correct · G\/B/ : /正确 · G\/B/);
-      await p.clock.fastForward(2100);
+      await p.click("#bassDrill .hear");
+      assert.equal(await p.getAttribute("#bassDrill .hear", "aria-pressed"), "false");
+      await p.clock.fastForward(2000);
       await question(1);
-      await p.clock.fastForward(400);
+      await p.clock.fastForward(600);
       await question(2);
       await answer(0);
       await p.clock.fastForward(4300);

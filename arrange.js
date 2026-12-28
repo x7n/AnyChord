@@ -99,11 +99,11 @@ export function arrange(diagram, stop, lab) {
     revealed = false,
     evaluated = false;
   const play = (notes, ready) => {
-    quiz?.restart?.();
     stop();
     unlock(
       () => {
         colorChord(notes);
+        quiz?.restart?.();
         ready?.();
       },
       () => {

@@ -121,6 +121,25 @@ try {
       await key.selectOption({ index: 2 });
       await p.click("#restore");
       assert.deepEqual(await names(), ["A/C♯", "D"]);
+      const deleteFirst = async (editor) => {
+        await editor.focus();
+        await editor.evaluate((el) => el.setSelectionRange(0, 4));
+        await editor.press("Backspace");
+      };
+      const defaultGrip = await grip(0);
+      const customGrip = await grip(0, 1);
+      assert.notEqual(customGrip, defaultGrip);
+      await deleteFirst(t);
+      assert.deepEqual(await names(), ["D"]);
+      await t.press("ControlOrMeta+z");
+      assert.deepEqual(await names(), ["A/C♯", "D"]);
+      assert.equal(await grip(0), customGrip);
+      await t.press("ControlOrMeta+Shift+z");
+      assert.deepEqual(await names(), ["D"]);
+      await p.click("#restore");
+      await t.press("ControlOrMeta+z");
+      assert.deepEqual(await names(), ["A/C♯", "D"]);
+      assert.equal(await grip(0), defaultGrip);
       await t.fill("G/B 2");
       assert.deepEqual(await names(), ["A/C♯", "Em"]);
       await t.fill("G/B C/E");
@@ -129,15 +148,38 @@ try {
       await t.evaluate((el) => el.setSelectionRange(0, 0));
       await p.keyboard.insertText("G/B ");
       assert.deepEqual(await names(), ["G/B", "A/C♯", "C/E"]);
+      const insertedGrip = await grip(0, 1);
       await t.press("ControlOrMeta+z");
       assert.deepEqual(await names(), ["A/C♯", "C/E"]);
       await t.press("ControlOrMeta+Shift+z");
       assert.deepEqual(await names(), ["G/B", "A/C♯", "C/E"]);
+      assert.equal(await grip(0), insertedGrip);
       await t.press("ControlOrMeta+z");
       await p.click("#practice [data-page=arrange]");
       const analysis = p.locator("#arrange textarea");
       await p.selectOption("[data-field=grip-0-0]", { index: 1 });
       await p.selectOption("[data-field=grip-1-0]", { index: 0 });
+      await deleteFirst(analysis);
+      for (const [shortcut, count] of [
+        [null, 1],
+        ["ControlOrMeta+z", 2],
+        ["ControlOrMeta+Shift+z", 1],
+        ["ControlOrMeta+z", 2],
+      ]) {
+        if (shortcut) await analysis.press(shortcut);
+        await p.click("#arrange [data-act=apply]");
+        const cards = p.locator(".laneGrid").first().locator("article");
+        assert.equal(await cards.count(), count);
+        assert.match(await cards.last().locator("b").first().innerText(), /C\/E$/);
+        if (count === 2) {
+          assert.match(await cards.first().locator("b").first().innerText(), /A\/C♯$/);
+          for (const [route, pick] of [[0, 1], [1, 0]])
+            assert.equal(
+              await p.locator(`[data-field=grip-${route}-0]`).evaluate((el) => el.selectedIndex),
+              pick,
+            );
+        }
+      }
       await analysis.focus();
       await analysis.evaluate((el) => el.setSelectionRange(0, 0));
       await p.keyboard.insertText("G/B ");
@@ -182,6 +224,16 @@ try {
         await t.fill(invalid);
         assert.deepEqual(await names(), ["C", "F"]);
         assert.equal(await p.locator(".chartError").count(), 1);
+      }
+      for (const token of ["性质不清", "组缺少级数", "开头。", "正确"]) {
+        await t.fill("1 " + token + " 4");
+        assert.deepEqual(await names(), ["C", "F"]);
+        const error = p.locator(".chartError");
+        assert.equal(await error.locator('[translate="no"]').textContent(), token);
+        assert.equal(await error.locator("span").innerText(), lang === "en" ? "Check entry" : "检查此项");
+        assert.equal(await error.getAttribute("title"), lang === "en"
+          ? "Enter a chord name or a degree from 1 to 7."
+          : "请输入和弦音名或一至七级。");
       }
       await t.fill("1 xyz 5/ 3m");
       assert.deepEqual(await names(), ["C", "Em"]);

@@ -174,7 +174,7 @@ export function chartTool({ t, play, diagram, select, btn }) {
         );
       });
     }
-    const editOffset = trackEdits(input);
+    let edits = trackEdits(input);
     function analyze() {
       draft = input.value;
       draftKey = host.querySelector("select").selectedIndex;
@@ -194,7 +194,7 @@ export function chartTool({ t, play, diagram, select, btn }) {
       if (e.target === input) {
         draft = input.value;
         const groups = readGroups(draft, draftKey, true);
-        entries = reconcile(entries, groups.flatMap((g) => g.items), editOffset());
+        entries = edits.update(entries, groups.flatMap((g) => g.items));
         maps.replaceChildren();
       }
     };
@@ -211,6 +211,7 @@ export function chartTool({ t, play, diagram, select, btn }) {
       if (act === "sample") {
         entries = [];
         input.value = progression;
+        edits = trackEdits(input);
         host.querySelector("select").selectedIndex = 0;
         analyze();
         return;
