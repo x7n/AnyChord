@@ -197,6 +197,32 @@ try {
         }
         assert.equal(await editor.inputValue(), expected);
       };
+      const repeatedPrefix = async (editor, checkChord) => {
+        const original = await editor.inputValue();
+        const replacement = original + " 2";
+        await editor.selectText();
+        await editor.pressSequentially(replacement);
+        assert.equal(await editor.inputValue(), replacement);
+        for (let pass = 0; pass < 2; pass++) {
+          for (let i = 0; i < replacement.length; i++) {
+            await editor.press("ControlOrMeta+z");
+            if (await editor.inputValue() !== original) continue;
+            const selected = await editor.evaluate((el) =>
+              el.selectionStart === 0 && el.selectionEnd === el.value.length,
+            );
+            await checkChord(selected);
+            if (selected) break;
+          }
+          assert.deepEqual(
+            await editor.evaluate((el) => [el.value, el.selectionStart, el.selectionEnd]),
+            [original, 0, original.length],
+          );
+          if (!pass) {
+            await restoreText(editor, "ControlOrMeta+Shift+z", replacement, replacement.length);
+            await checkChord(false);
+          }
+        }
+      };
       const longReplacement = async (editor) => {
         const before = await editor.inputValue();
         const digits = "1564".repeat(10);
@@ -239,6 +265,9 @@ try {
         assert.equal(await grip(i), customGrip);
       });
       await longReplacement(t);
+      await repeatedPrefix(t, async (selected) => {
+        assert.equal((await names())[0], selected ? "A/C♯" : "G/B");
+      });
       assert.deepEqual(await names(), ["A/C♯", "D"]);
       assert.equal(await grip(0), customGrip);
       await deleteFirst(t);
@@ -346,6 +375,11 @@ try {
       await p.selectOption("[data-field=key]", { index: 2 });
       await p.selectOption("[data-field=grip-0-0]", { index: 1 });
       await longReplacement(analysis);
+      await repeatedPrefix(analysis, async (selected) => {
+        await p.click("#arrange [data-act=apply]");
+        const label = await p.innerText(".laneGrid article:first-child > b");
+        assert.match(label, selected ? /A\/C♯$/ : /G\/B$/);
+      });
       await p.click("#arrange [data-act=apply]");
       assert.match(await p.innerText(".laneGrid article:first-child > b"), /A\/C♯$/);
       assert.equal(await p.locator("[data-field=grip-0-0]").evaluate((el) => el.selectedIndex), 1);

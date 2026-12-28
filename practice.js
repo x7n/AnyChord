@@ -144,22 +144,33 @@ export function trackEdits(input, onEdit) {
     if (value !== input.value || restoring || replacing) {
       const [from, to] = action === "historyUndo" ? [undo, redo] : [redo, undo];
       if (!restoring) redo.length = 0;
+      const target = restoring ? from.at(-1) : undefined;
+      const selection = replacing && action === "insertText"
+        ? { start, end } : target?.selection;
+      const replay = action === "historyRedo" && !intermediate && selection;
       if (restoring ? !intermediate : !run || !action) {
-        to.push({ value, breaks, spans: spans.map(metadata) });
+        to.push({ value, breaks, spans: spans.map(metadata), selection });
         if (to.length > 32) to.shift();
+      } else if (!restoring && to.at(-1)?.selection && to.at(-1).value === value) {
+        to.at(-1).selection.repeated = true;
       }
       const caret = input.selectionStart;
       const delta = input.value.length - value.length;
-      const state = restoring && from.at(-1)?.value === input.value ? from.pop() : null;
+      const typedPrefix = action === "historyUndo" && selection?.repeated &&
+        caret === input.selectionEnd && caret === selection.end;
+      const state = !typedPrefix && target?.value === input.value ? from.pop() : null;
       intermediate = restoring && !state;
       if (state) {
         spans = state.spans;
         breaks = state.breaks;
       } else {
-        if (restoring)
+        if (replay) {
+          start = selection.start;
+          end = selection.end;
+        } else if (restoring)
           start = Math.min(caret, input.selectionEnd - Math.max(0, delta));
-        const limit = action && !restoring ? Math.min(start, caret) : caret;
-        if (replacing) {
+        const limit = action && (!restoring || replay) ? Math.min(start, caret) : caret;
+        if (replacing || replay) {
           const first = compact(value.slice(0, start)).length;
           const last = compact(value.slice(0, end)).length;
           if (first < last)
