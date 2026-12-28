@@ -168,7 +168,7 @@ export function mountBoard(root, ctx) {
       return;
     }
     const selected = place(last) + " · " + describe(last.midi);
-    const twins = neck.filter(p=>p.midi===last.midi+12 || p.midi===last.midi-12);
+    const twins = neck.filter(p=>p.fret>=lo && p.fret<=hi && Math.abs(p.midi-last.midi)===12);
     const twin=twins.find(p=>p.string===last.string)||twins[0];
     const memory = (free || complete || hinted) && twin ? " · "+t("相邻八度 ","Octave ")+pitchName(twin.midi)+" · "+place(twin) : "";
     if (free) { status.textContent = selected+memory; return; }

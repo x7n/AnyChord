@@ -144,6 +144,14 @@ try {
         }
         const octave = lang === "zh" ? "相邻八度" : "Octave";
         const openE = () => document.querySelector('[data-string="6"][data-fret="0"]').click();
+        localStorage.removeItem("anychord-fret-limit");
+        mount("explore", 2, lang);
+        openE();
+        check(readout().endsWith(lang === "zh" ? "4 弦 2 品" : "String 4, fret 2"), "open E2 teaches visible E3");
+        localStorage.setItem("anychord-fret-limit", "20");
+        mount("zone",3,lang,{target:"board1|exact|5|9|45|0|0"});
+        document.querySelector('[data-string="6"][data-fret="5"]').click();
+        check(readout().endsWith(lang === "zh" ? "4 弦 7 品" : "String 4, fret 7"), "A3 stays inside the review zone");
         mount("explore", 2, lang);
         openE();
         check(readout().includes(octave + " E3"), "explore teaches E2 to E3");

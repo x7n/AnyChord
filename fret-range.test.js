@@ -85,6 +85,15 @@ try {
       "true",
     );
     await page.goto(previewUrl("ear"));
+    await page.route("**/quest-board*.js*", route => route.abort(), { times: 1 });
+    await click("#earNeck summary");
+    await page.locator("#earNeck > div").filter({
+      hasText: lang === "en" ? "Could not load" : "无法加载",
+    }).waitFor();
+    await click("#earPlay");
+    await page.waitForSelector("#earAnswers button:enabled");
+    await click("#earNeck summary");
+    await page.waitForSelector("#earNeck > div", { state: "hidden" });
     await click("#earNeck summary");
     assert.equal(await range.inputValue(), "9");
     await click("#earNeck .fretRange button:first-of-type");
@@ -116,7 +125,17 @@ try {
     await click(".questTools button:nth-child(2)");
     await page.waitForSelector(".qh-grid");
     assert.equal(await page.locator(".qh-grid button").count(), 36);
+    const overall = page.locator(".quest-harmony h3 + p");
+    const accuracy = lang === "en" ? "4 attempts · 25% correct" : "4 次 · 正确 25%";
+    assert((await overall.innerText()).startsWith(accuracy));
+    for (const key of ["1-0", "2-1"]) {
+      await click(`.qh-grid [data-qh="${key}"]`);
+      assert.equal(await page.innerText('.fretRange:visible [aria-pressed="true"]'), "5");
+      assert.equal(await page.locator('.qh-grid [aria-pressed="true"]').getAttribute("data-qh"), key);
+    }
+    assert.equal(await page.innerText('.qh-grid [data-qh="1-0"]'), "100%");
     await range.selectOption("15");
+    assert((await overall.innerText()).startsWith(accuracy));
     assert.equal(await page.locator(".qh-grid button").count(), 96);
     assert(
       await page.evaluate(

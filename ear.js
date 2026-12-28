@@ -135,19 +135,28 @@ export function earTraining() {
     closeBoard();
     if (!reference.open || panel.hidden) return;
     const token = generation;
-    const { mountBoard } = await import("./quest-board.js");
-    if (token !== generation) return;
-    dispose = mountBoard(reference.querySelector("div"), {
-      lang: document.documentElement.lang === "en" ? "en" : "zh",
-      mode: "explore",
-      level: 1,
-      locked: () => token !== generation,
-      play: notes => unlock(ctx => exercise(ctx, [notes]), () => {
-        $("#earError").textContent = "无法播放，请重试";
-      }),
-      stop: silence,
-      finish: () => { reference.open = false; },
-    });
+    const root = reference.querySelector("div");
+    const en = document.documentElement.lang === "en";
+    try {
+      const { mountBoard } = await import("./quest-board.js");
+      if (token !== generation) return;
+      dispose = mountBoard(root, {
+        lang: en ? "en" : "zh",
+        mode: "explore",
+        level: 1,
+        locked: () => token !== generation,
+        play: notes => unlock(ctx => exercise(ctx, [notes]), () => {
+          $("#earError").textContent = "无法播放，请重试";
+        }),
+        stop: silence,
+        finish: () => { reference.open = false; },
+      });
+    } catch {
+      if (token === generation)
+        root.textContent = en
+          ? "Could not load the fretboard. Close and reopen to retry."
+          : "无法加载指板，请收起后重新打开。";
+    }
   }
   reference.ontoggle = showBoard;
   document.addEventListener("languageChange", showBoard);

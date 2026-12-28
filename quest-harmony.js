@@ -292,10 +292,9 @@ function drill(el, ctx, t) {
 }
 
 function heatmap(el, ctx, t, flipped = false, limit = fretLimit()) {
-  const history = ctx.history.filter(e => e.fret == null || e.fret <= limit);
   const cells = new Map();
-  for (const e of history) {
-    if (e.string == null || e.fret == null) continue;
+  for (const e of ctx.history) {
+    if (e.string == null || e.fret == null || e.fret > limit) continue;
     const key = e.string + "-" + e.fret;
     if (!cells.has(key)) cells.set(key, []);
     cells.get(key).push(e);
@@ -331,7 +330,7 @@ function heatmap(el, ctx, t, flipped = false, limit = fretLimit()) {
     },
     flipped,
   );
-  el.innerHTML = `<h3>${t("当前范围及无弦品练习", "In range and unpositioned attempts")}</h3><p>${metrics(stats(history))}</p>
+  el.innerHTML = `<h3>${t("全部练习", "All practice")}</h3><p>${metrics(stats(ctx.history))}</p>
  <p>${t("每格显示选择该弦和品位时的正确率。点格试听并查看记录。", "Each cell shows accuracy for taps on that string and fret. Tap to hear a note and inspect its history.")}</p>
  ${row(["empty", "new", "low", "mid", "high"].map((band, i) => `<span class="qh-${band}">${t(["未练", "不足 5 次", "需巩固", "进步中", "熟练"][i], ["Unseen", "Under 5", "Practice", "Improving", "Fluent"][i])}</span>`).join(""))}
  <p class="qh-feedback" role="status">${t("熟练度综合正确率、用时、提示率和次数。", "Fluency weighs accuracy, time, hints and sample size.")}</p>${row(button("flip", t("翻转弦序", "Flip strings")))}${board}`;
@@ -340,7 +339,7 @@ function heatmap(el, ctx, t, flipped = false, limit = fretLimit()) {
     const cell = e.target.closest("[data-qh]");
     if (!cell) return;
     if (cell.dataset.qh === "flip") return heatmap(el, ctx, t, !flipped, limit);
-    el.querySelector('[aria-pressed="true"]')?.setAttribute(
+    el.querySelector('.qh-grid [aria-pressed="true"]')?.setAttribute(
       "aria-pressed",
       "false",
     );
