@@ -298,6 +298,8 @@ try {
       await check(en);
       await p.click("#bassPractice summary");
       if (!en) await p.clock.install();
+      // Keep browser and audio startup latency out of the feedback deadlines.
+      await p.clock.pauseAt(new Date(await p.evaluate(() => Date.now() + 10000)));
       const question = async (n) =>
         assert((await p.innerText("#bassDrill")).startsWith(n + " / 6"));
       const answer = async (index) => {
@@ -347,6 +349,7 @@ try {
       await check(en);
       await p.click("#bassDrill button");
       await question(1);
+      await p.clock.resume();
       await p.click("#bassPractice summary");
       await p.goto(previewUrl("lab"));
       const side = p.locator("#lab .side").first();

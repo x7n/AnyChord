@@ -124,6 +124,8 @@ try {
       await start();
       await click(action("skip"));
       await map();
+      // Advance feedback timers explicitly, independent of tap and audio latency.
+      await p.clock.pauseAt(new Date(await p.evaluate(() => Date.now() + 10000)));
       for (const outcome of ["wrong", "skip", "correct"]) {
         const skip = outcome === "skip",
           correct = outcome === "correct";
@@ -268,6 +270,7 @@ try {
             ),
           );
       }
+      await p.clock.resume();
       console.log(width, mode, "automatic hits, misses, skip and exit passed");
     }
     const rapidCollection = async (miss) => {
