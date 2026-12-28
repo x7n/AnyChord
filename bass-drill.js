@@ -80,7 +80,7 @@ export function bassDrill(host, diagram) {
             timer = setTimeout(advance, hit ? 3600 : 5200);
           };
           host.querySelector(".advance").onclick = advance;
-          host.querySelector(".hear").addEventListener("play", schedule);
+          host.querySelector(".hear").addEventListener("listen", schedule);
           schedule();
         }),
     );

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
+import { replayDuringFeedback } from "./replay-test.js";
 import { previewUrl } from "./preview-url.js";
 import { parseInput, convert } from "./practice.js";
 import { bassGrips, bassKind } from "./slash.js";
@@ -329,12 +330,14 @@ try {
       await answer(0);
       await p.click("#bassDrill .advance");
       await question(4);
-      await answer(1);
-      await p.clock.fastForward(3700);
-      await question(5);
-      await answer(0);
-      await p.clock.fastForward(3700);
-      await question(6);
+      for (const n of [4, 5]) {
+        await answer(n === 4 ? 1 : 0);
+        await p.clock.fastForward(3300);
+        await replayDuringFeedback(p, p.locator("#bassDrill .hear"), 3600, n === 5);
+        await question(n);
+        await p.clock.fastForward(300);
+        await question(n + 1);
+      }
       await answer(2);
       await p.clock.fastForward(3700);
       const finished = en ? /Finished 4 \/ 6/ : /已完成 4 \/ 6/;

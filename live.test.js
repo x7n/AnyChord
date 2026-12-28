@@ -608,6 +608,18 @@ try {
         ),
       );
       await p.clock.install();
+      for (const mode of ["ear", "interval", "quality", "triad", "notes", "name", "shape"]) {
+        await p.goto(previewUrl(mode));
+        const panel = ["notes", "name", "shape"].includes(mode) ? "#memory" : "#listening";
+        const label = p.locator(panel + " .actions strong").first();
+        await label.waitFor();
+        assert.equal(await label.innerText(), lang === "en"
+          ? "Free practice · Unlimited questions" : "自由练习 · 不限题数");
+        if (mode === "triad" || mode === "shape") {
+          await p.click(panel + " [data-page=quest]");
+          await p.waitForSelector("#quest:visible");
+        }
+      }
       await p.goto(previewUrl("ear"));
       await p.click("#earPlay");
       await p.waitForSelector("#earAnswers button:enabled");

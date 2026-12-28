@@ -37,6 +37,8 @@ const resources = {
   ...readingEn,
   ...guides,
   听力闯关: "Ear quests",
+  "自由练习 · 不限题数": "Free practice · Unlimited questions",
+  限题闯关: "Play an Ear quest",
   听辨音量: "Listening volume",
   听力: "Ear Training",
   听音猜级数: "Scale degrees",

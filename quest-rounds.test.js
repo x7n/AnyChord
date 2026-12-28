@@ -1,5 +1,6 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
+import { replayDuringFeedback } from "./replay-test.js";
 import { previewUrl } from "./preview-url.js";
 import { lessons, stages } from "./quest-lessons.js";
 
@@ -210,6 +211,10 @@ try {
           await p.waitForFunction(() => tones.length > 0);
           await p.clock.fastForward(delay - 200);
           assert.equal(await pending.count(), 1);
+          if (n === 0) {
+            await replayDuringFeedback(p, p.locator(replay).first(), delay, !correct);
+            assert.equal(await pending.count(), 1);
+          }
           await p.evaluate(() => (tones.length = 0));
           await p.clock.fastForward(250);
           assert.equal(await pending.count(), 0);

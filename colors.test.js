@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
+import { replayDuringFeedback } from "./replay-test.js";
 import { previewUrl } from "./preview-url.js";
 import { choices, grip, lanes, fixed, written } from "./color-model.js";
 import { recommend } from "./color-context.js";
@@ -165,7 +166,8 @@ try {
       await p.evaluate(() => (played.length = 0));
       await act("x");
       for (let trial = 1; trial <= 3; trial++) {
-        await p.waitForFunction(n => played.length === n, trial * 10 - 5);
+        const count = [5, 20, 30][trial - 1];
+        await p.waitForFunction(n => played.length === n, count);
         const pitches = await p.evaluate(() => played.slice(-5));
         const target = pitches.join() === openC.join() ? 0 : 1;
         if (target) assert.deepEqual(pitches, doubledC.notes);
@@ -175,17 +177,20 @@ try {
         const delay = hit ? 800 : 1600;
         await p.clock.fastForward(delay - 300);
         await act(hit ? "play0" : "play1");
-        await p.waitForFunction(n => played.length === n, trial * 10);
+        await p.waitForFunction(n => played.length === n, count + 5);
         await p.clock.fastForward(delay - 200);
         assert.deepEqual(await disabled(), [true, true]);
         assert.deepEqual(await p.evaluate(() => played.slice(-5)), hit ? openC : doubledC.notes);
+        await replayDuringFeedback(p, p.locator('#arrange [data-act="x"]'), delay, !hit);
+        if (hit) assert.deepEqual(await p.evaluate(() => played.slice(-5)), pitches);
+        assert.deepEqual(await disabled(), [true, true]);
         await p.clock.fastForward(250);
       }
       const finished = (en ? "Finished " : "完成 ") + "2 / 3";
       assert((await p.innerText(".result")).endsWith(finished));
       assert.deepEqual(await disabled(), [true, true]);
       await p.clock.fastForward(1800);
-      assert.equal(await p.evaluate(() => played.length), 25);
+      assert.equal(await p.evaluate(() => played.length), 30);
       assert.deepEqual(await disabled(), [true, true]);
       await p.evaluate(() => (played.length = 0));
       await act("x");

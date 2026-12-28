@@ -42,7 +42,7 @@ Open **Ear Training** from Home or the navigation bar. Start on **Easy** and use
 - **Chord quality** plays a single root-position chord. Start with major and minor triads, then add diminished and augmented triads and finally dominant, major and minor sevenths.
 - **Diatonic chords** plays the tonic followed by a root-position triad. Choose the degree of its root. Both degree drills offer 12 major and 12 natural minor keys. **Play tonic** repeats just the reference.
 
-These four drills are open-ended free practice. Tap an answer to score your first attempt. After a miss, try again immediately. A correct answer shows the pitch or chord and semitone distances. **Next** plays a new question. **Review mistakes** restores the exact sound and difficulty. A correct first attempt on that question removes it from the queue. Review also counts toward your totals. Home and Profile show each drill separately.
+These four drills are open-ended free practice. Select **Play an Ear quest** for a finite round with automatic progression. Tap an answer to score your first attempt. After a miss, try again immediately. A correct answer shows the pitch or chord and semitone distances. **Next** plays a new question. **Review mistakes** restores the exact sound and difficulty. A correct first attempt on that question removes it from the queue. Review also counts toward your totals. Home and Profile show each drill separately.
 
 ## Read and keep time
 
@@ -111,7 +111,7 @@ Enter `5/7 G/B | G7/B 1/2` in C major, then select D major or G major. The first
 
 In **Analyze voices**, path A starts with your selected chart grips. Both paths keep the requested bass when you change grips. **Bass filter** is also available in the lab, change practice and arrangement comparisons. If the complete chord and requested bass cannot fit the supported guitar shapes, the app reports that limitation. Try E♭maj9/G♭. No backing track or timed performance is generated.
 
-In **Play**, try the six-question **Slash chord drill**. Feedback advances automatically after 3.6 seconds for a correct answer or 5.2 seconds for a miss. Listening restarts the countdown. Choose **Next** to move on sooner. After six questions, the drill shows your final score. Ear quests and Blind comparison also advance automatically after hits and misses. Replaying audio during feedback restarts the wait for the next question or the quest results. Compare the selected bass with the root in lesson 17 of the original course and lessons 10–15 of the arrangement course. For slash answers in **Name the chord**, see [Test your memory](#test-your-memory).
+In **Play**, try the six-question **Slash chord drill**. Feedback advances automatically after 3.6 seconds for a correct answer or 5.2 seconds for a miss. In all three games, pressing a listen or replay control during feedback immediately restarts the countdown, even if audio starts late or fails. Stop leaves the countdown unchanged. Choose **Next** to move on sooner. After six questions, the drill shows your final score. Ear quests and Blind comparison also advance automatically after hits and misses. Compare the selected bass with the root in lesson 17 of the original course and lessons 10–15 of the arrangement course. For slash answers in **Name the chord**, see [Test your memory](#test-your-memory).
 
 Run `PREVIEW_URL=http://127.0.0.1:5287 npm run test:slash` with the production preview running to check both languages, real oscillator pitches, chord changes, favorites and slash grading.
 
@@ -137,7 +137,7 @@ Try `1maj7 6m7 5/7 3m 4 3m 2m7 1` in C major. Check the third diagram for G/B, t
 
 ## Test your memory
 
-These three exercises are open-ended free practice. Continue for as many questions as you like.
+These three exercises are open-ended free practice. Continue for as many questions as you like or select **Play an Ear quest** for a finite round.
 
 | Quiz | How it works |
 | --- | --- |

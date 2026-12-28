@@ -364,11 +364,12 @@ export function studio(diagram) {
     playing = b;
     b.setAttribute("aria-pressed", "true");
     b.textContent = "■ 停止";
+    b.dispatchEvent(new Event("listen"));
     unlock(() => {
+      if (!b.isConnected) return;
       const f=b.dataset.sound.split(",").map(Number);
       if(b.closest("#lab")) colorChord(sounding(f));
       else chord(f);
-      b.dispatchEvent(new Event("play"));
       timeout = setTimeout(stop, 2450);
     }, failed);
   });

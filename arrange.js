@@ -99,14 +99,17 @@ export function arrange(diagram, stop, lab) {
     revealed = false,
     evaluated = false;
   const play = (notes, ready) => {
+    const current = quiz;
+    quiz?.restart?.();
     stop();
     unlock(
       () => {
+        if (current !== quiz) return;
         colorChord(notes);
-        quiz?.restart?.();
         ready?.();
       },
       () => {
+        if (current !== quiz) return;
         const node = panel.querySelector("[role=status]");
         if (node)
           node.textContent = t(
@@ -475,7 +478,7 @@ export function arrange(diagram, stop, lab) {
       if (act.startsWith("route"))
         return play(routes[+act.at(-2)][+act.at(-1)].notes);
       if (act === "x") {
-        if (quiz?.restart) return;
+        if (quiz?.ready) return play(notes(quiz.target));
         if (!quiz) result.textContent = t("判断 X", "Match X");
         if (notes(0).join() === notes(1).join()) {
           result.textContent = t(

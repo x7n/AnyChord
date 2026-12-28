@@ -256,6 +256,7 @@ export function setupQuest() {
       const advance = () => {
         restartFeedback = undefined;
         if (token !== version) return;
+        silence();
         delete mount.dataset.feedback;
         if (!settled) progress();
         callback();
@@ -389,11 +390,11 @@ export function setupQuest() {
         stop: silence,
         play: (notes, onPlayed) => {
           if (token !== version) return;
+          restartFeedback?.();
           unlock(
             (ctx) => {
               if (token !== version) return;
               exercise(ctx, [notes]);
-              restartFeedback?.();
               alert.textContent = "";
               onPlayed?.();
             },
