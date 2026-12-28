@@ -187,7 +187,9 @@ export function memory(diagram, buttons) {
     first = true,
     firstMs = 0,
     timer,
-    pending = false;
+    number = 1,
+    hit;
+  const limit = 6;
   const pad = $("#pad");
   function showPad(i) {
     const numeric = !!i;
@@ -198,6 +200,7 @@ export function memory(diagram, buttons) {
         const label = numeric ? accidental + base : base + accidental;
         const b = document.createElement("button");
         b.textContent = label;
+        b.disabled = number > limit;
         b.onclick = () => finish(false, b);
         pad.append(b);
       }
@@ -336,9 +339,14 @@ export function memory(diagram, buttons) {
   }
   function ask(q, center = true, usedHint = false) {
     clearTimeout(timer);
-    pending = false;
+    if (number > limit) number = 1;
+    $("#memory .actions strong").textContent = number + " / " + limit;
+    $("#another").textContent = "下一题";
     first = true;
-    for (const b of pad.children) b.className = "";
+    for (const b of pad.children) {
+      b.className = "";
+      b.disabled = false;
+    }
     current = q;
     locked = false;
     elapsed = 0;
@@ -429,6 +437,7 @@ export function memory(diagram, buttons) {
     ask(sample(choices));
   }
   function change(i) {
+    number = 1;
     mode = i;
     $("#boardArea").hidden = !!mode;
     $("#guessForm").hidden = mode !== 1;
@@ -472,19 +481,15 @@ export function memory(diagram, buttons) {
     }
     first = false;
     stats();
+    hit = ok;
+    schedule();
     if (mode !== 1 && !ok && !reveal) {
       button.className = "incorrect";
       $("#feedback").textContent = "× 这个位置不对，直接选另一个。";
       return;
     }
     locked = true;
-    if (button && mode === 0) {
-      button.className = "correct";
-      pending = true;
-      timer = setTimeout(() => {
-        if (active) next();
-      }, 1600);
-    }
+    if (button && mode === 0) button.className = "correct";
     let why;
     if (mode === 2) {
       why =
@@ -571,11 +576,31 @@ export function memory(diagram, buttons) {
     control.focus();
     revealFocus(control);
   }
-  $("#another").onclick = () => {
+  function schedule() {
+    clearTimeout(timer);
+    timer = setTimeout(advance, hit ? (mode ? 3600 : 1600) : 5200);
+  }
+  function advance() {
+    clearTimeout(timer);
+    if (number === limit) {
+      number++;
+      if (!locked) $("#feedback").textContent = "已完成";
+      locked = true;
+      for (const b of pad.children) b.disabled = true;
+      $("#memory .actions strong").textContent = "已完成";
+      $("#another").textContent = "再练一次";
+      answer.disabled = $("#submitGuess").disabled = $("#reveal").disabled = true;
+      for (const b of $("#reverse").children) b.disabled = true;
+      $("#another").focus();
+      return;
+    }
+    number = number > limit ? 1 : number + 1;
     next();
     focusQuestion();
-  };
+  }
+  $("#another").onclick = advance;
   $("#review").onclick = () => {
+    number = 1;
     if (!mode) shown = false;
     ask(sample([...states[mode].wrong.values()]));
     focusQuestion();
@@ -590,9 +615,12 @@ export function memory(diagram, buttons) {
   return (visible, selected) => {
     if (visible && (!current || mode !== selected)) change(selected);
     if (visible && !active) {
-      if (pending) next();
+      if (!first && number <= limit) schedule();
       start = performance.now();
-    } else if (!visible && active) elapsed += performance.now() - start;
+    } else if (!visible && active) {
+      clearTimeout(timer);
+      elapsed += performance.now() - start;
+    }
     active = visible;
   };
 }

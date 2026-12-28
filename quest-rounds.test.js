@@ -369,11 +369,16 @@ try {
         width: width === 360 ? 620 : 480,
         height: 800,
       });
-      await p.evaluate(
-        () =>
-          new Promise((resolve) =>
-            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-          ),
+      // The installed clock can run animation frames before layout. Wait for
+      // the browser's resize delivery so the board has redrawn its link.
+      await p.locator(".qb-neck").evaluate(
+        (neck) => new Promise((resolve) => {
+          const observer = new ResizeObserver(() => {
+            observer.disconnect();
+            resolve();
+          });
+          observer.observe(neck);
+        }),
       );
       await checkLink();
       await p.setViewportSize({ width, height: 800 });

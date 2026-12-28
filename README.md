@@ -42,7 +42,7 @@ Open **Ear Training** from Home or the navigation bar. Start on **Easy** and use
 - **Chord quality** plays a single root-position chord. Start with major and minor triads, then add diminished and augmented triads and finally dominant, major and minor sevenths.
 - **Diatonic chords** plays the tonic followed by a root-position triad. Choose the degree of its root. Both degree drills offer 12 major and 12 natural minor keys. **Play tonic** repeats just the reference.
 
-These four drills are open-ended free practice. Select **Play an Ear quest** for a finite round with automatic progression. Tap an answer to score your first attempt. After a miss, try again immediately. A correct answer shows the pitch or chord and semitone distances. **Next** plays a new question. **Review mistakes** restores the exact sound and difficulty. A correct first attempt on that question removes it from the queue. Review also counts toward your totals. Home and Profile show each drill separately.
+Each drill ends after six questions. After a hit or miss, the next question plays automatically following a short delay. Replaying the question or tonic restarts the delay. **Stop** only silences playback. Select **Practice again** after the sixth question to restart. Tap an answer to score your first attempt. After a miss, try again immediately. A correct answer shows the pitch or chord and semitone distances. **Next** plays a new question. **Review mistakes** restores the exact sound and difficulty. A correct first attempt on that question removes it from the queue. Review also counts toward your totals. Home and Profile show each drill separately.
 
 ## Read and keep time
 
@@ -137,19 +137,19 @@ Try `1maj7 6m7 5/7 3m 4 3m 2m7 1` in C major. Check the third diagram for G/B, t
 
 ## Test your memory
 
-These three exercises are open-ended free practice. Continue for as many questions as you like or select **Play an Ear quest** for a finite round.
+Each exercise ends after six questions. A correct answer, miss or reveal starts a short feedback delay before automatic advancement. Use **Next** to advance sooner or **Practice again** at the end to restart.
 
 | Quiz | How it works |
 | --- | --- |
 | Fretboard notes | Find the highlighted note with the three-row pad. Switch between note names and scale degrees. Select a position manually or narrow the random fret range. |
 | Name the chord | Type a chord name for an unlabeled shape. Enharmonic spellings and equivalent pitch sets are accepted, such as C6 and Am7. When the lowest note differs from the target root, include it after a slash. Any stated bass must match the lowest sounding note. Degree answers use C major. Submitting or revealing the answer ends the question and shows the labeled diagram. |
-| Find the shape | Choose one of four anonymous diagrams for the named chord. After a miss, choose again. The answer compares the strings, frets and notes that differ. Use Next to continue. |
+| Find the shape | Choose one of four anonymous diagrams for the named chord. After a miss, choose again. The answer compares the strings, frets and notes that differ. |
 
 The fretboard covers all 150 positions from open through fret 24. String 1 starts at the top. **Flip strings** reverses the rows without changing the question. Scroll horizontally on narrow screens. Fret spacing is adapted for touch.
 
 The default key is C major. Scale degrees follow the chosen major or natural minor scale. Each fret adds one semitone. String 6 at fret 2 is F♯ or G♭, degree ♯4 or ♭5 in C major and degree 3 in D major. Using **Show all degrees** before your first attempt makes the question unscored, even if you hide the overlay again. Hide it and start a fresh question to resume scoring. Showing degrees after your first attempt preserves the recorded result.
 
-Only the first attempt on a scored question counts toward accuracy and average response time. A miss or a reveal on that attempt adds the question to **Review mistakes**. Correcting a missed tap keeps it there until you answer it correctly on a future scored first attempt. Skipping an unanswered question does not score. The fretboard advances automatically after a correct choice. Each mode tracks its own results.
+Only the first attempt on a scored question counts toward accuracy and average response time. A miss or a reveal on that attempt adds the question to **Review mistakes**. Correcting a missed tap keeps it there until you answer it correctly on a future scored first attempt. Skipping an unanswered question does not score. Each mode tracks its own results.
 
 ## Browser storage
 

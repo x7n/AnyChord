@@ -1,6 +1,6 @@
 export const guides = {
-  "只计首答。点错可直接改选，答对后自动换题。首答前显示全部音阶，本题不计分。":
-    "Only the first attempt counts. Try another button after a miss. A correct answer advances automatically. Showing all degrees before your first attempt makes this question unscored.",
+  "只计首答。点错可直接改选，作答后自动换题。首答前显示全部音阶，本题不计分。":
+    "Only the first attempt counts. Try another button after a miss. Questions advance automatically after each answer. Showing all degrees before your first attempt makes this question unscored.",
   "计分时揭晓计入错题，跳过不计分。各模式分开统计，刷新后清空本轮记录。":
     "Revealing a scored answer adds it to review. Skips are unscored. Each mode tracks scores separately until you reload.",
   "该难度暂无指法，请切换到「全部」。": "No shapes at this level. Select All.",

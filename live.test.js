@@ -1,3 +1,4 @@
+import { replayDuringFeedback } from "./replay-test.js";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { previewUrl } from "./preview-url.js";
@@ -648,35 +649,59 @@ try {
         ),
       );
       await p.clock.install();
+      await p.evaluate(() => { Math.random = () => 0; });
       for (const mode of ["ear", "interval", "quality", "triad", "notes", "name", "shape"]) {
         await p.goto(previewUrl(mode));
-        const panel = ["notes", "name", "shape"].includes(mode) ? "#memory" : "#listening";
+        const ear = !["notes", "name", "shape"].includes(mode);
+        const panel = ear ? "#listening" : "#memory";
         const label = p.locator(panel + " .actions strong").first();
+        const next = p.locator(ear ? "#earNext" : "#another");
         await label.waitFor();
-        assert.equal(await label.innerText(), lang === "en"
-          ? "Free practice · Unlimited questions" : "自由练习 · 不限题数");
+        if (ear) await p.click("#earPlay");
+        // Six questions like the slash drill. A fixed draw starts with
+        // the first ear choice, open E, C major and the last shape.
+        for (let n = 1; n <= 6; n++) {
+          const progress = n + " / 6";
+          assert.equal(await label.innerText(), progress, mode);
+          if (ear) {
+            await p.locator("#earAnswers button:enabled").nth(n === 1 ? 0 : 1).click();
+          } else if (mode === "name") {
+            await p.fill("#guess", n === 1 ? "C" : "xyz");
+            await p.click("#submitGuess");
+          } else if (mode === "notes") {
+            await p.locator("#pad button").getByText(n === 1 ? "E" : "C", { exact: true }).click();
+          } else {
+            await p.locator("#reverse button").nth(n === 1 ? 3 : 0).click();
+          }
+          if (n <= 2) {
+            if (ear) assert.equal(await next.isEnabled(), n === 1);
+            else assert.equal((await p.innerText("#feedback")).includes("✓"), n === 1, mode);
+            const delay = n === 2 ? 5200 : mode === "notes" ? 1600 : 3600;
+            await p.clock.fastForward(delay - 300);
+            assert.equal(await label.innerText(), progress, mode);
+            if (ear) {
+              await replayDuringFeedback(p, p.locator("#earPlay"), delay, n === 2);
+              assert.equal(await label.innerText(), progress, mode);
+            }
+            await p.clock.fastForward(500);
+          } else await p.clock.fastForward(6000);
+        }
+        const done = lang === "en" ? "Finished" : "已完成";
+        assert.equal(await label.innerText(), done, mode);
+        await p.clock.fastForward(15000);
+        assert.equal(await label.innerText(), done, mode);
+        const controls = ear ? "#earAnswers button" : mode === "notes" ? "#pad button"
+          : mode === "name" ? "#guess" : "#reverse button";
+        assert.equal(await p.locator(controls + ":enabled").count(), 0, mode);
+        assert.equal(await next.innerText(), lang === "en" ? "Practice again" : "再练一次");
+        await next.click();
+        assert.equal(await label.innerText(), "1 / 6", mode);
+        await p.locator(controls + ":enabled").first().waitFor();
         if (mode === "triad" || mode === "shape") {
           await p.click(panel + " [data-page=quest]");
           await p.waitForSelector("#quest:visible");
         }
       }
-      await p.goto(previewUrl("ear"));
-      await p.click("#earPlay");
-      await p.waitForSelector("#earAnswers button:enabled");
-      for (const button of await p.locator("#earAnswers button").all()) {
-        await button.click();
-        if (await p.isEnabled("#earNext")) break;
-      }
-      await p.clock.fastForward(6000);
-      assert(await p.isEnabled("#earNext"));
-      await p.click("#earNext");
-      assert(await p.isDisabled("#earNext"));
-      await p.goto(previewUrl("name"));
-      await p.click("#reveal");
-      await p.clock.fastForward(6000);
-      assert(await p.isDisabled("#guess"));
-      await p.click("#another");
-      assert(await p.isEnabled("#guess"));
       assert.deepEqual(errors, []);
       console.log(lang, width, gap, "live chart OK");
       await p.close();

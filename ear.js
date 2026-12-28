@@ -125,7 +125,14 @@ export function earTraining() {
     review = $("#earReview");
   key.innerHTML = keyOptions;
   const sessions = new Map();
-  let id, state;
+  let id, state, timer;
+  const limit = 6;
+  function schedule() {
+    clearTimeout(timer);
+    if (state.number <= limit && (state.solved || state.wrong.length))
+      timer = setTimeout(advance, state.solved ? 3600 : 5200);
+  }
+  document.addEventListener("toolExit", () => clearTimeout(timer));
   function fresh() {
     const options = modes[id][2][state.level];
     return {
@@ -142,6 +149,10 @@ export function earTraining() {
   }
   function draw() {
     const { q, solved, wrong } = state;
+    const done = state.number > limit;
+    $(".actions strong").textContent = done ? "已完成" : state.number + " / " + limit;
+    $("#earNext").textContent = done ? "再练一次" : "下一题";
+    $("#earPlay").disabled = $("#tonic").disabled = done;
     $("h1").textContent = earTitle(id);
     $("#earPrompt").textContent = modes[id][1];
     key.parentElement.hidden = $("#tonic").hidden = !tonal(id);
@@ -156,25 +167,26 @@ export function earTraining() {
       .join("");
     for (const [i, b] of [...$("#earAnswers").children].entries()) {
       const a = modes[id][2][q.level][i];
-      b.disabled = !state.heard || solved;
+      b.disabled = done || !state.heard || solved;
       if (wrong.includes(a)) b.className = "miss";
       if (solved && a === q.answer) b.className = "hit";
       b.onclick = () => {
-        if (state.solved || state.q !== q || !state.heard) return;
+        if (done || state.solved || state.q !== q || !state.heard) return;
         const ok = a === q.answer;
         if (!wrong.length) score(id, q, ok);
         if (ok) state.solved = true;
         else if (!wrong.includes(a)) wrong.push(a);
         draw();
+        schedule();
         (ok ? $("#earNext") : $("#earAnswers").children[i]).focus();
       };
     }
     const feedback = $("#earFeedback");
-    if (solved) {
+    if (solved || done) {
       const { name, detail } = stimulus(id, q);
       feedback.innerHTML =
         "<b>" +
-        (wrong.length ? "✓ 改对了，保留首答记录" : "✓ 正确") +
+        (!solved ? "已完成" : wrong.length ? "✓ 改对了，保留首答记录" : "✓ 正确") +
         "</b> · <span>" +
         label(id, q.answer) +
         "</span> · " +
@@ -194,13 +206,15 @@ export function earTraining() {
         : state.heard
           ? "请选择答案，只记首答。"
           : "先播放题目，再点选答案。";
-    $("#earNext").disabled = !solved;
+    $("#earNext").disabled = !done && !solved;
     stats();
   }
-  function start(reviewing = false) {
+  function start(reviewing = false, number = 1) {
+    clearTimeout(timer);
     silence();
     const missed = reviewing && read(id).misses[0];
     Object.assign(state, {
+      number,
       review: !!missed,
       q: missed || fresh(),
       wrong: [],
@@ -210,6 +224,7 @@ export function earTraining() {
     draw();
   }
   function play(reference) {
+    schedule();
     $("#earError").textContent = "";
     unlock(
       (ctx) => {
@@ -240,16 +255,28 @@ export function earTraining() {
     start(!state.review);
     $("#earPlay").focus();
   };
-  $("#earNext").onclick = () => {
-    start(state.review);
+  function advance() {
+    clearTimeout(timer);
+    if (state.number === limit) {
+      silence();
+      state.number++;
+      draw();
+      $("#earNext").focus();
+      return;
+    }
+    if (state.number > limit) start();
+    else start(state.review, state.number + 1);
     $("#earPlay").focus();
     play(false);
-  };
+  }
+  $("#earNext").onclick = advance;
   panel.addEventListener("toolEnter", (event) => {
     id = event.detail;
     state = sessions.get(id);
-    if (state) draw();
-    else {
+    if (state) {
+      draw();
+      schedule();
+    } else {
       state = { key: 0, level: 0 };
       sessions.set(id, state);
       start();
