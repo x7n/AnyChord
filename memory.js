@@ -1,4 +1,4 @@
-import {parseChord,convert,minimum,gripLabel,bassGrips,gripMap,bassKind} from "./slash.js";
+import {parseChord,convert,minimum,gripLabel,bassGrips,gripMap,voiceName,bassKind} from "./slash.js";
 import { storage } from "./storage.js";
 import { activities, record } from "./activity.js";
 import {
@@ -507,7 +507,7 @@ export function memory(diagram, buttons) {
         types[q.type][0] +
         "。从低到高 " +
         q.v.f.flatMap((x,i)=>x<0?[]:[x+strings[i]]).sort((a,b)=>a-b)
-          .map((x) => map[x%12])
+          .map((x) => voiceName(x, map, q.v))
           .join("、") +
         "。去掉重复音，以 " +
         n +

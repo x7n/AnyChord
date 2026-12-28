@@ -2,7 +2,7 @@ import { musicianship } from "./musicianship.js";
 import { storage, isRecord } from "./storage.js";
 import { studio } from "./studio.js";
 import {listenButton} from "./listen-button.js";
-import {parseChord,convert,bassGrips,bassKind,gripMap,gripLabel} from "./slash.js";
+import {parseChord,convert,bassGrips,bassKind,gripMap,voiceName,gripLabel} from "./slash.js";
 import { setupLanguage } from "./i18n.js";
 import { study } from "./study.js";
 import { selections, levels, diagramStart, validFavorite } from "./shapes.js";
@@ -240,7 +240,7 @@ function diagram(v, r, n, t, mode = "normal", id) {
       s += txt(
         x(i),
         181,
-        map[notes[i]],
+        voiceName(strings[i] + a, map, v),
         notes[i] === r ? rootColor : "#41534c",
         13,
       );

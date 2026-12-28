@@ -135,7 +135,7 @@ export function chartTool({ t, play, diagram, select, btn }) {
                 (m == null
                   ? "—"
                   : (before[k] == null ? "" : motion(before[k], m)) +
-                    written(m, g.map)) +
+                    written(m, g.map, k === 0 ? undefined : g.v)) +
                 "</b></div>",
             )
             .join("");

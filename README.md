@@ -104,6 +104,7 @@ Try **Chords → Chord or degree**, **Play → Degree chart** or **Voice leading
 | `5(7)/7` or `G7/B` | G7/B | Same bass with an added F in the harmony. |
 | `1/3`, `4/6` | C/E, F/A | Both are first inversions. |
 | `6m/5`, `1/2` | Am/G, C/D | An added bass outside the named triad. Am/G also sounds like Am7 with G lowest. |
+| `5(7sus4)/7` | G7sus4/B | Parenthesize numeric qualities after a degree to keep grouped digits distinct. |
 | `C6/9`, `1(6/9)/3` | C6/9, C6/9/E | The slash within 6/9 belongs to the quality. A following slash introduces the bass. |
 
 Enter `5/7 G/B | G7/B 1/2` in C major, preview, then select D major or G major. The first two entries become A/C♯ or D/F♯. Note names transpose chromatically from the key of the first preview. Editing the input anchors them again. Degree spellings follow the selected scale, including mode changes. For example, in A natural minor `5/7` is Em/G and `5(7)/#7` is E7/G♯. Use #, ♯, b or ♭ for accidentals. Lowercase b before a digit lowers a degree. Use uppercase B for B7. Separate entries such as `1 5/7`. A bare `57` still means two degrees. A bass cannot be a chord, a string of digits or degree 9.

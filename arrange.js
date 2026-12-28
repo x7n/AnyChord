@@ -505,7 +505,7 @@ export function arrange(diagram, stop, lab) {
           models[quiz.target].chord +
           " · " +
           notes(quiz.target)
-            .map((m) => written(m, models[quiz.target].map))
+            .map((m) => written(m, models[quiz.target].map, models[quiz.target].v))
             .join(" ");
         result.textContent = feedback;
         if (tab === 0) {

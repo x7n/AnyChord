@@ -6,6 +6,7 @@ import { bassGrips, bassKind } from "./slash.js";
 import { validFavorite } from "./shapes.js";
 import { matches } from "./memory.js";
 import { frequencies } from "./sound.js";
+import { voicing, written } from "./color-model.js";
 import { resolve } from "./harmony.js";
 
 const read = (s, key = 0, from = 0) =>
@@ -62,6 +63,9 @@ for (const [token, key, label, pc] of cases) {
 }
 console.log(checked, "bass-constrained shapes");
 for (const token of [
+  "16/9",
+  "16/9/3",
+  "57sus4/7",
   "Gmaj/B",
   "GM7/B",
   "Gmin/B",
@@ -90,6 +94,17 @@ assert(!validFavorite([
   [7, "F♯♯", "major", ...doubled.f].join("_"),
   [{ ...doubled, bassName: "A♯" }, 7, "F♯♯", "major"],
 ]));
+assert.equal(read("5(7sus4)/7").label, "G7sus4/B");
+assert.equal(read("G7sus4/B").label, "G7sus4/B");
+assert.equal(read("1(6/9)").label, "C6/9");
+const cb = voicing(7, "major", "G", bassGrips(read("G/C♭"))[0]);
+assert.deepEqual(cb.notes.map(m => written(m, cb.map, cb.v)),
+  ["C♭3", "D3", "G3", "B3", "G4"]);
+const sharp = voicing(0, "major", "C",
+  bassGrips(read("C/B♯")).find(v => v.f.join() === "-1,3,2,0,1,0"));
+assert.equal(written(48, sharp.map, sharp.v), "B♯2");
+assert.equal(sharp.map[0], "C");
+assert.equal(written(60, sharp.map, sharp.v), "C4");
 assert.equal(read("C6/9").label, "C6/9");
 assert.equal(read("G/B", 2, 2).label, "G/B");
 assert.equal(read("G/B", 4, 2).label, "A/C♯");

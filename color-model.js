@@ -1,4 +1,4 @@
-import {gripMap,gripLabel,bassGrips} from "./slash.js";
+import {gripMap,voiceName,gripLabel,bassGrips} from "./slash.js";
 import { strings, types, pitches, enumerate, flats,tones } from "./music.js";
 import { selections } from "./shapes.js";
 import { resolve } from "./harmony.js";
@@ -9,8 +9,8 @@ export function sounding(f) {
     .sort((a, b) => a - b);
 }
 // Written octave follows the natural letter, including B sharp and C flat.
-export function written(m, map) {
-  const note = map[m % 12];
+export function written(m, map, v) {
+  const note = voiceName(m, map, v);
   const accidental = (note.length - 1) * (note.includes("♭") ? -1 : 1);
   return note + ((m - accidental - pitches.indexOf(note[0])) / 12 - 1);
 }

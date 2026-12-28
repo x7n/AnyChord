@@ -53,13 +53,14 @@ export function parseChord(raw, source = 0, count = 1, quizAliases = {}) {
   const index = rest.indexOf("/", quality?.[0].length ?? 0);
   const suffix = index < 0 ? rest : rest.slice(0, index);
   const low = index < 0 ? undefined : rest.slice(index + 1);
-  const type = base.name && Object.hasOwn(quizAliases, suffix)
-    ? quizAliases[suffix]
-    : Object.hasOwn(aliases, suffix) ? aliases[suffix] : suffix;
+  let type = suffix;
+  if (base.degree && suffix === "(7sus4)") type = "7sus4";
+  else if (base.name && Object.hasOwn(quizAliases, suffix)) type = quizAliases[suffix];
+  else if (Object.hasOwn(aliases, suffix)) type = aliases[suffix];
   if (
     suffix &&
     (!Object.hasOwn(types, type) ||
-      (base.degree && /^\d/.test(suffix) && suffix !== "6/9"))
+      (base.degree && /^\d/.test(suffix)))
   )
     throw Error(
       "第 " +
@@ -151,8 +152,14 @@ export function bassGrips({ root, type, bassPc, bass }) {
 }
 export function gripMap(v, root, name, type) {
   const map = tones(root, name, type);
-  if (v.bassName) map[minimum(v.f) % 12] = v.bassName;
+  if (v.bassName) {
+    const pc = minimum(v.f) % 12;
+    map[pc] ??= pitches[pc];
+  }
   return map;
+}
+export function voiceName(midi, map, v) {
+  return v?.bassName && midi === minimum(v.f) ? v.bassName : map[midi % 12];
 }
 export function gripLabel(v, root, name, type) {
   const pc = minimum(v.f) % 12;

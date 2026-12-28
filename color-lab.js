@@ -48,7 +48,7 @@ export function colorLab(panel, diagram, sides, stop, preset) {
         "beforeend",
         '<div class="detail">' +
           describe(
-            { notes: sounding(v.f), map, root: r, type },
+            { notes: sounding(v.f), map, root: r, type, v },
             sounding(sides[1 - i].v.f),
           ) +
           (v.f.includes(0)

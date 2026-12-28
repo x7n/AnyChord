@@ -3,10 +3,10 @@ import { fretLabel, types } from "./music.js";
 export const t = (zh, en) => (document.documentElement.lang === "en" ? en : zh);
 export function gripOptions({ root, type, map, list=choices(root,type) }) {
   return list.map(
-    (v, i) => [fretLabel(v.pos), written(sounding(v.f)[0], map), i + 1].join(" · "),
+    (v, i) => [fretLabel(v.pos), written(sounding(v.f)[0], map, v), i + 1].join(" · "),
   );
 }
-export function describe({ notes, map, root, type }, other) {
+export function describe({ notes, map, root, type, v }, other) {
   const repeated = [
     ...new Set(
       notes
@@ -45,7 +45,7 @@ export function describe({ notes, map, root, type }, other) {
     " · " +
     t("低音", "Bass") +
     " " +
-    written(notes[0], map) +
+    written(notes[0], map, v) +
     " · " +
     t("最高音", "Top") +
     " " +
@@ -57,7 +57,7 @@ export function describe({ notes, map, root, type }, other) {
           '<b class="' +
           (other?.includes(m) ? "retained" : "") +
           '">' +
-          written(m, map) +
+          written(m, map, v) +
           "</b>",
       )
       .join(" · ") +
