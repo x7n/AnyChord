@@ -47,7 +47,7 @@
         <div data-menu="ear" id="earModes"></div>
         <div data-menu="play">
           <button data-jump="practiceForm">输入级数</button
-          ><button data-jump="practiceStatus">查看谱面</button>
+          ><button data-jump="practiceGrid">查看谱面</button>
         </div>
         <div data-menu="profile">
           <button data-jump="profileSettings">个人设置</button
@@ -78,6 +78,10 @@
               <div id="types"></div>
             </div>
           </section>
+          <form id="symbolForm">
+            <label>和弦或级数 <input id="symbol" placeholder="G/B · 5/7 · C6/9" maxlength="40" required /></label>
+            <button>查和弦</button><span id="symbolError" role="status"></span>
+          </form>
           <section id="summary">
             <h2></h2>
             <span id="tones"></span><small></small>
@@ -136,6 +140,12 @@
                   placeholder="输入自己的级数，用 | 分组"
                 ></textarea>
               </label>
+            </form>
+          </section>
+          <div id="practiceGrid"></div>
+          <div id="practiceStatus" role="status"></div>
+          <div class="actions"><button type="button" id="restore" disabled>还原指型</button></div>
+          <section>
               <p>
                 这里的裸数字与走向页的标法不同。单个数字按所选大调或自然小调的顺阶三和弦换算。小调的
                 1
@@ -149,20 +159,13 @@
                   6m、5属七、5(7)、1maj7、2m7、2m7b5、4sus4、1add9。用大、小、减、增覆盖默认三和弦。5属七保留五级根音，改用属七结构。带性质的项目请单独分隔。
                 </p>
               </details>
-              <div class="actions">
-                <button type="submit">预览</button
-                ><button type="button" id="restore" disabled>还原指型</button>
-              </div>
-            </form>
-            <p>
-              重新预览或换调时，按当前和弦重新选难度较低的代表指型，同难度优先低把位。点小图放大、单独换按法。只换算级数，不指定时值。一次最多
-              2048 项。
-            </p>
-            <div id="practiceStatus" role="status"></div>
+              <p>左侧写和弦，右侧写最低音。试 5/7、G/B、G7/B、1/2 或 C6/9/E。按输入时的调读取音名，换调时根音与低音一起移动。</p>
+            <p>输入即出图。点图试听或换指法，同一和弦可分别调整。每调分别保留所选指法，最多 2048 项。</p>
           </section>
-          <div id="practiceGrid"></div>
+          <details id="bassPractice"><summary>低音辨析练习</summary><div id="bassDrill"></div></details>
         </div>
         <div hidden class="study studio" id="lab"></div>
+        <div hidden class="study studio" id="arrange"></div>
         <div hidden class="study studio" id="changes"></div>
         <div hidden class="study studio" id="reading"></div>
         <div hidden class="study studio" id="rhythm"></div>
@@ -171,6 +174,7 @@
         <div hidden class="study studio" id="metro"></div>
         <div id="memory" hidden class="study">
           <h1>记忆练习</h1>
+          <div class="actions"><strong role="status"></strong><button type="button" class="roundMode">六题挑战</button><button data-page="quest">限题闯关</button></div>
 
           <section>
             <div id="results"></div>
@@ -204,7 +208,7 @@
               <div id="answerMode"></div>
               <div id="pad" aria-label="点按作答"></div>
               <div class="muted">
-                只计首答。点错可直接改选，答对后自动换题。首答前显示全部音阶，本题不计分。
+                只计首答。点错可直接改选。自由练习答对后自动换题，挑战中答错也会换题。首答前显示全部音阶，本题不计分。
               </div>
             </div>
             <div id="anonymous" hidden></div>
@@ -225,7 +229,7 @@
               ><button id="review">错题复练</button>
             </div>
             <div class="muted">
-              计分时揭晓计入错题，跳过不计分。各模式分开统计，刷新后清空本轮记录。
+              计分时揭晓计入错题，跳过不计分。各项练习单独统计。同一项练习的自由练习和六题挑战共用成绩和错题列表，刷新后清空本次记录。
             </div>
           </section>
         </div>
@@ -250,6 +254,7 @@
             <label><span>调性</span><select id="earKey"></select></label>
           </div>
           <div class="earPlayer">
+            <div class="actions"><strong role="status"></strong><button type="button" class="roundMode">六题挑战</button><button data-page="quest">限题闯关</button></div>
             <p id="earPrompt"></p>
             <div class="earBar">
               <button id="earPlay">播放 / 重听</button>

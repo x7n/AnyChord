@@ -9,6 +9,26 @@ import { fretLabel, types, chineseQualities } from "./music.js";
 
 import { studioEn } from "./studio.en.js";
 const resources = {
+  "输入即出图。点图试听或换指法，同一和弦可分别调整。每调分别保留所选指法，最多 2048 项。":"Diagrams appear as you type. Tap to listen or change individual shapes, even for repeated chords. Choices are kept separately by key. Limit 2,048 entries.",
+  "低音辨析练习":"Slash chord drill",
+  "哪一个和弦同时符合根音、性质与低音？":"Which chord has the right root, quality and bass?",
+  "再听一遍":"Listen again",
+  "再练一次":"Practice again",
+  "已完成":"Finished",
+  "正确":"Correct",
+  "低音":"Bass",
+  "和弦或级数":"Chord or degree",
+  "附加低音":"Added bass",
+  "以下只说明斜线左侧的和弦，不含附加低音。":"This describes the chord before the slash, excluding the added bass.",
+  "原位":"Root position",
+  "此低音暂无可用指法":"No playable shape found for this bass.",
+  "六弦静音，五弦二品 B 最低，根音仍为 G。":"Mute string 6. B at fret 2 on string 5 is the lowest note. G remains the root.",
+  "六音与九音并存，没有七音。":"The sixth and ninth sound together without a seventh.",
+  "左侧写和弦，右侧写最低音。试 5/7、G/B、G7/B、1/2 或 C6/9/E。按输入时的调读取音名，换调时根音与低音一起移动。":"Write the chord on the left and its lowest note on the right. Try 5/7, G/B, G7/B, 1/2 or C6/9/E. Names use the key in effect when entered. Changing key moves root and bass together.",
+  "请输入和弦音名或一至七级。":"Enter a chord name or a degree from 1 to 7.",
+  "斜线后只写一个音名或一至七级，如 G/B、5/7。六九和弦写 C6/9 或 1(6/9)。":"Use one note name or degree from 1 to 7 after the slash, as in G/B or 5/7. Write a six-nine chord as C6/9 or 1(6/9).",
+  和弦色彩与编配: "Chord Colors & Arrangement",
+  分析声部: "Analyze voices",
   "浏览器存储不可用，部分更改仅在当前页面保留。":
     "Browser storage unavailable. Some changes will only last until you reload.",
   "首答已计分，显示全部音阶不会改变记录。":
@@ -17,6 +37,10 @@ const resources = {
   ...readingEn,
   ...guides,
   听力闯关: "Ear quests",
+  "自由练习 · 不限题数": "Free practice · Unlimited questions",
+  六题挑战: "Six-question round",
+  自由练习: "Free practice",
+  限题闯关: "Play an Ear quest",
   听辨音量: "Listening volume",
   听力: "Ear Training",
   听音猜级数: "Scale degrees",
@@ -133,14 +157,12 @@ const resources = {
   我的级数: "My degrees",
   "输入自己的级数，用 | 分组": "Enter degrees and group them with |",
   指定和弦性质: "Specify a chord quality",
-  预览: "Preview",
+  "请补低音": "Add a bass",
+  "检查此项": "Check entry",
+  "缺少级数": "Missing entry",
+  "请分段": "Split chart",
   还原指型: "Reset shapes",
-  "输入已修改，请点「预览」核对。":
-    "Input changed. Select Preview to check it.",
   "请先输入级数。": "Enter some degrees first.",
-  "已保留级数和分组，各处按新调重新选取推荐指型。":
-    "Degrees and groups kept. Shapes reset for the new key.",
-  "已还原所有推荐指型。": "Recommended shapes restored.",
   "一次最多查看 2048 个和弦，请分段输入。":
     "Split the chart into sections of up to 2,048 entries.",
   指板认音: "Fretboard notes",
@@ -161,8 +183,8 @@ const resources = {
   下一题: "Next",
   "如 C、F#m、Bbmaj7": "e.g. C, F#m, Bbmaj7",
   "这个指型是什么和弦？": "Which chord is this?",
-  "接受等音与同音集的其他和弦名。大小写有区别，m 表示小三，M 表示大三。":
-    "Enharmonic spellings and other names with the same pitch classes are accepted. Use m for minor and M for major.",
+  "接受等音与同音集的其他和弦名。大小写有区别，m 表示小三，M 表示大三。指定低音题请写斜线，如 G/B。级数答案以 C 大调为准。":
+    "Enharmonic spellings and other names with the same pitch classes are accepted. Use m for minor and M for major. For a specified bass, include the slash as in G/B. Degree answers use C major.",
   "四张图中只有一张符合目标和弦。点错可重选，只记首答。":
     "Only one shape matches. Try another after a miss. Only your first attempt counts.",
   "本题已显示全部音阶，不计分。隐藏全部音阶后从下一题恢复计分。":
@@ -172,6 +194,11 @@ const resources = {
   "× 这个位置不对，直接选另一个。": "× Try another choice.",
 };
 const fragments = {
+  指定低音:"Bass filter",
+  不限:"Any",
+  附加低音:"Added bass",
+  原位:"Root position",
+  转位:"Inversion",
   同度: "Unison",
   小二度: "Minor second",
   "大二度 · 全音": "Major second · whole step",
@@ -263,6 +290,7 @@ const qualities = {
   9: "Dominant ninth",
   maj9: "Major ninth",
   m9: "Minor ninth",
+  "6/9":"Six-nine chord",
 };
 for (const [t, q] of Object.entries(qualities)) fragments[types[t][0]] = q;
 const clean = (s) => s.trim().replace(/\s+/g, " ");
@@ -351,7 +379,7 @@ export function setupLanguage() {
   const key = "anychord-language";
   const buttons = document.querySelectorAll("[data-lang]");
   const originals = new WeakMap();
-  const attrs = ["aria-label", "placeholder"];
+  const attrs = ["aria-label", "placeholder", "title"];
   const han = /[\u3400-\u9fff]/;
   let en = false;
   function update(node, attr) {
@@ -371,7 +399,7 @@ export function setupLanguage() {
   }
   function walk(node) {
     if (node.nodeType === 3) {
-      update(node, "");
+      if (!node.parentElement?.closest('[translate="no"]')) update(node, "");
       return;
     }
     if (

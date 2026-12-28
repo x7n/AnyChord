@@ -105,7 +105,6 @@ try {
       await language("en");
       if (id === "play") {
         await page.fill("#practiceForm textarea", "1564");
-        await press("#practiceForm [type=submit]");
       } else if (["notes", "name", "shape"].includes(id)) {
         if (id === "notes")
           assert.equal(

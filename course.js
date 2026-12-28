@@ -1,5 +1,5 @@
 import { storage, isRecord } from "./storage.js";
-import { pitches, flats } from "./music.js";
+import { parseChord, convert } from "./slash.js";
 export const stages = [
   "认识吉他",
   "指板与调性",
@@ -154,10 +154,10 @@ const rows = [
   [
     "转位与真实低音",
     "根音决定和弦名称，最低发声音决定转位。C、C/E、C/G 共有 C E G，分别以根、三、五作低音。C/E 是第一转位，C/G 是第二转位。斜线后的指定低音也可能来自和弦外。",
-    "开放 C 去掉五弦，从四弦二品 E 开始，是 C/E。弹下行低音卡农变体时用 G/B 让 C 到 A 之间出现 B。若乐队贝斯仍弹 G，吉他单独按 G/B 不会改变整体最低音。",
+    "C 大调的 5/7 是 G/B。六弦静音，五弦二品 B 最低，四、三、二弦空弦，一弦三品。G 仍是根音。换到 D 大调是 A/C♯，G 大调是 D/F♯。C/E 的 E 属于和弦，C/D 的 D 是附加低音。乐队中还要听贝斯实际弹出的最低音。",
     "八品的 E 型 C 是否一定比开放 C 的最低音高？",
     "不一定。六弦八品和五弦三品同为 C3。把位更高可以只改变上方音区。点开下行低音走向核对斜线音。",
-    "C G",
+    "G/B C/E C/D",
     1,
   ],
   [
@@ -229,7 +229,7 @@ const rows = [
     "开放 C 的五弦提供根音，适合独自弹唱时先检查低音。八品 C 的高三弦是 E G C，已有贝斯时可只取这组。三品 C 的高三弦则是 C E G。若主唱长停 G4，后一组一弦与人声同度，可以少拨一弦。",
     "为什么只扫开放 C 的高三弦，独奏时可能不像原位 C？",
     "高三弦从低到高是 G C E，最低是 G。没有别的低音时成为 C/G。若需要原位，补回五弦的 C。",
-    "C G",
+    "C C/G G/B",
     1,
   ],
   [
@@ -280,9 +280,7 @@ const rows = [
 ];
 
 export function chordRef(label) {
-  const [, name, suffix] = label.match(/^([A-G][♭♯]?)(.*)$/);
-  const root = Math.max(pitches.indexOf(name), flats.indexOf(name));
-  return { root, name, type: suffix || "major", bass: name, label };
+  return convert(parseChord(label),0);
 }
 export const course = rows.map(
   ([title, principle, example, question, answer, refs, path, demo], id) => ({

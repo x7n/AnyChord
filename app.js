@@ -1,6 +1,8 @@
 import { musicianship } from "./musicianship.js";
 import { storage, isRecord } from "./storage.js";
-import { studio, listenButton } from "./studio.js";
+import { studio } from "./studio.js";
+import {listenButton} from "./listen-button.js";
+import {parseChord,convert,bassGrips,bassHint,bassKind,gripMap,voiceName,gripLabel} from "./slash.js";
 import { setupLanguage } from "./i18n.js";
 import { study } from "./study.js";
 import { selections, levels, diagramStart, validFavorite } from "./shapes.js";
@@ -32,7 +34,7 @@ $("#help").insertAdjacentHTML(
 );
 const filters = ["全部", ...levels];
 const order =
-  "major m 7 maj7 m7 sus2 sus4 dim aug 5 6 m6 dim7 m7b5 mMaj7 add9 madd9 7sus4 9 maj9 m9".split(
+  "major m 7 maj7 m7 sus2 sus4 dim aug 5 6 m6 dim7 m7b5 mMaj7 add9 madd9 7sus4 9 maj9 6/9 m9".split(
     " ",
   );
 const label = (t) => (t === "major" ? "大三" : t === "m" ? "小三 m" : t);
@@ -45,6 +47,7 @@ let root = 0,
   expanded = false,
   all = false,
   inversion = "",
+  bassPc, query,
   picks = [],
   results = [];
 function loadFavorites() {
@@ -70,7 +73,8 @@ function keyChange() {
     qualityAt(k, i),
   ]);
   flat = scale.some((a) => a[1].includes("♭"));
-  choose(...scale[0]);
+  if (query) loadQuery();
+  else choose(...scale[0]);
 }
 function buttons(id, items, active, fn) {
   const el = $(id);
@@ -95,13 +99,21 @@ function buttons(id, items, active, fn) {
   });
   if (focused >= 0) el.children[focused]?.focus({ preventScroll: true });
 }
-function choose(r, n, t, bass = "") {
-  inversion = bass;
+function choose(r,n,t,bass="",pc) {
+  if(pc==null)query=null;
+  bassPc=pc;
+  inversion=bass;
   root = r;
   name = n;
   type = t;
   level = 0;
   picks = selections(r, t);
+  if(pc!=null){
+    results=bassGrips({root,name,type,bassPc,bass});
+    controls();
+    render();
+    return;
+  }
   const byShape = new Map(picks.map((v) => [v.f.join(), v]));
   results = enumerate(r, t).map((v) => {
     const pick = byShape.get(v.f.join());
@@ -122,7 +134,7 @@ function controls() {
   const names = flat ? flats : pitches;
   buttons("#roots", names, root, (i) => choose(i, names[i], type));
   $("#acc").innerHTML = flat ? "<em>♯</em> / ♭" : "♯ / <em>♭</em>";
-  const list = expanded ? order : order.slice(0, 9);
+  const list = expanded ? [...order] : order.slice(0, 9);
   if (!list.includes(type)) list.push(type);
   buttons(
     "#types",
@@ -132,19 +144,41 @@ function controls() {
       if (i === list.length) {
         expanded = !expanded;
         controls();
-      } else choose(root, name, list[i]);
+      } else {
+        if (inversion) query = { ...query, type: list[i] };
+        choose(root, name, list[i], inversion, bassPc);
+      }
     },
   );
 }
 $("#acc").onclick = () => {
   flat = !flat;
-  const low = Object.keys(tones(root, name, type)).find(
-    (pc) => tones(root, name, type)[pc] === inversion,
-  );
+
   name = (flat ? flats : pitches)[root];
-  if (inversion) inversion = tones(root, name, type)[low];
+  if(inversion){
+    inversion=tones(root,name,type)[bassPc]??(flat?flats:pitches)[bassPc];
+    results=bassGrips({root,name,type,bassPc,bass:inversion});
+  }
   controls();
   render();
+};
+function loadQuery(){
+  const c=convert(query,$("#key").selectedIndex);
+  const keep=query;
+  all=false;
+  choose(c.root,c.name,c.type,c.bassPc==null?"":c.bass,c.bassPc);
+  query=keep;
+}
+$("#symbolForm").onsubmit=(event)=>{
+  event.preventDefault();
+  const field=$("#symbol");
+  try{
+    query=parseChord(field.value.normalize("NFKC").trim().replace(/\s*\/\s*/g,"/"),$("#key").selectedIndex);
+    $("#symbolError").textContent="";
+    loadQuery();
+  }catch(error){
+    $("#symbolError").textContent=error.message;
+  }
 };
 $("#key").onchange = keyChange;
 $("#sort").onchange = render;
@@ -153,7 +187,7 @@ function diagram(v, r, n, t, mode = "normal", id) {
   const compact = mode === "compact",
     quiz = mode === "quiz";
   const { f, notes, bar, fingers } = v,
-    map = tones(r, n, t);
+    map = gripMap(v,r,n,t);
   const start = diagramStart(v);
   const x = (i) => 36 + 30 * i,
     y = (a) => 44 + (a - start) * 32;
@@ -163,7 +197,7 @@ function diagram(v, r, n, t, mode = "normal", id) {
     ' viewBox="' +
     (compact ? "20 0 182 162" : "0 0 222 190") +
     '" role="img" aria-label="' +
-    (quiz ? "猜和弦" : chordLabel(n, t)) +
+    (quiz ? "猜和弦" : gripLabel(v,r,n,t)) +
     " · 按弦指号 " +
     fingers.map((x) => x || "–").join(" ") +
     (bar ? " · 横按范围 " + (6 - bar.i) + "–" + (6 - bar.j) : "") +
@@ -206,7 +240,7 @@ function diagram(v, r, n, t, mode = "normal", id) {
       s += txt(
         x(i),
         181,
-        map[notes[i]],
+        voiceName(strings[i] + a, map, v),
         notes[i] === r ? rootColor : "#41534c",
         13,
       );
@@ -252,7 +286,7 @@ function card(v, r, n, t, favorites, saved = false) {
     '">' +
     levels[v.level] +
     "</span><span>" +
-    (saved ? chordLabel(n, t) : fretLabel(v.pos)) +
+    (saved ? gripLabel(v,r,n,t) : fretLabel(v.pos)) +
     `</span><button aria-label="收藏指法" aria-describedby="${id}" aria-pressed="` +
     !!favorites[key] +
     '" data-key="' +
@@ -284,11 +318,11 @@ function render() {
     picks[0].hint.startsWith("备选") ? "备选" : "常用",
     "全部指法",
   ];
-  if (inversion) views.push("转位");
+  if (inversion) views.push(bassKind(root,type,bassPc));
   buttons("#views", views, inversion ? 2 : Number(all), (i) => {
     if (i === 2) return;
-    inversion = "";
     all = Boolean(i);
+    if(inversion)return choose(root,name,type);
     level = 0;
     render();
   });
@@ -297,22 +331,16 @@ function render() {
     level = i;
     render();
   });
-  const list = inversion
-    ? results.filter((v) => {
-        const low = Math.min(
-          ...v.f.map((x, i) => (x < 0 ? Infinity : strings[i] + x)),
-        );
-        return map[low % 12] === inversion;
-      })
+  const list = inversion ? results.slice()
     : (all ? results : picks).filter((v) => !level || v.level === level - 1);
-  if (!$("#sort").selectedIndex && !all) list.sort((a, b) => a.level - b.level);
+  if (!$("#sort").selectedIndex && !all && !inversion) list.sort((a, b) => a.level - b.level);
   if ($("#sort").selectedIndex)
     list.sort((a, b) => a.pos - b.pos || a.score - b.score);
   $("small").textContent = list.length + " 种指法";
   const favorites = loadFavorites();
   $("#grid").innerHTML =
     list.map((v) => card(v, root, name, type, favorites)).join("") ||
-    "<p>该难度暂无指法，请切换到「全部」。</p>";
+    (inversion?"<p>此低音暂无可用指法</p>":"<p>该难度暂无指法，请切换到「全部」。</p>");
 }
 const dialog = $("dialog");
 function show(html) {
@@ -335,7 +363,8 @@ const emptyFavorites = "<p>点击指法右上角的爱心即可收藏到此浏�
 let displayedFavorites;
 function favoriteCards() {
   displayedFavorites = loadFavorites();
-  for (const [saved, r, , t] of Object.values(displayedFavorites)) {
+  for (const [saved, r, n, t] of Object.values(displayedFavorites)) {
+    if (saved.bassName) saved.hint = bassHint(saved, r, n, t);
     const match = selections(r, t).find((v) => v.f.join() === saved.f.join());
     if (match) saved.level = match.level;
   }
@@ -359,7 +388,7 @@ document.addEventListener("click", (e) => {
   const collection = b.closest(".collection");
   const args = collection
     ? displayedFavorites[key]
-    : [
+    : b.gripRef ?? [
         results.find((v) => [root, name, type, ...v.f].join("_") === key),
         root,
         name,
@@ -369,7 +398,7 @@ document.addEventListener("click", (e) => {
     const [v, r, n, t] = args;
     show(
       "<h3>" +
-        chordLabel(n, t) +
+        gripLabel(v,r,n,t) +
         " · " +
         types[t][0] +
         "</h3>" +
@@ -405,18 +434,24 @@ studio(diagram);
 musicianship();
 study({
   favorites: favoriteCards,
+  favorite(v,root,name,type){
+    const button=document.createElement("button");
+    const key=[root,name,type,...v.f].join("_");
+    button.gripRef=[v,root,name,type];
+    button.dataset.key=key;
+    button.setAttribute("aria-pressed",!!loadFavorites()[key]);
+    button.textContent="收藏指法";
+    return button;
+  },
   buttons,
   diagram,
   lookup(key, chord) {
+    query = chord.query;
     $("#key").selectedIndex = key;
     keyChange();
+    if (query) return;
     all = false;
-    choose(
-      chord.root,
-      chord.name,
-      chord.type,
-      chord.bass === chord.name ? "" : chord.bass,
-    );
+    choose(chord.root, chord.name, chord.type);
   },
 });
 setupLanguage();

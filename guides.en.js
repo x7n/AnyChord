@@ -1,8 +1,8 @@
 export const guides = {
-  "只计首答。点错可直接改选，答对后自动换题。首答前显示全部音阶，本题不计分。":
-    "Only the first attempt counts. Try another button after a miss. A correct answer advances automatically. Showing all degrees before your first attempt makes this question unscored.",
-  "计分时揭晓计入错题，跳过不计分。各模式分开统计，刷新后清空本轮记录。":
-    "Revealing a scored answer adds it to review. Skips are unscored. Each mode tracks scores separately until you reload.",
+  "只计首答。点错可直接改选。自由练习答对后自动换题，挑战中答错也会换题。首答前显示全部音阶，本题不计分。":
+    "Only the first attempt counts. Try another button after a miss. Free practice advances on a correct answer. A six-question round also advances after a miss. Showing all degrees before your first attempt makes this question unscored.",
+  "计分时揭晓计入错题，跳过不计分。各项练习单独统计。同一项练习的自由练习和六题挑战共用成绩和错题列表，刷新后清空本次记录。":
+    "Revealing a scored answer adds it to review. Skips are unscored. Each quiz tracks results separately. Within a quiz, Free practice and Six-question round share a score and review list until you reload.",
   "该难度暂无指法，请切换到「全部」。": "No shapes at this level. Select All.",
   "从左到右为第 6 弦至第 1 弦，由粗到细。× 表示不弹，○ 表示空弦，左侧中文标记图中第一格的品位。":
     "Strings run from 6 to 1, thickest to thinnest, left to right. × means mute and ○ means open. The label at the left gives the first fret shown.",

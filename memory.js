@@ -1,8 +1,9 @@
+import {parseChord,convert,minimum,gripLabel,bassGrips,gripMap,voiceName,bassKind} from "./slash.js";
 import { storage } from "./storage.js";
 import { activities, record } from "./activity.js";
 import {
   strings, pitches, flats, types, fretLabel, tones, steps,
-  chordLabel, keyLabels, keyOptions, keyTonics, qualityAliases,
+  keyLabels, keyOptions, keyTonics,
 } from "./music.js";
 import { selections } from "./shapes.js";
 
@@ -44,8 +45,6 @@ export function readName(input) {
   return { root, suffix: m[3] };
 }
 const aliases = {
-  ...qualityAliases,
-  "": "major",
   maj: "major",
   Maj: "major",
   Maj7: "maj7",
@@ -77,18 +76,21 @@ export function matches(input, q) {
       pitchAt(q.string, q.fret)
     );
   }
-  const [word, bass, ...extra] = input.split("/");
-  const parsed = readName(word);
-  if (!parsed || extra.length) return false;
-  if (bass !== undefined) {
-    const low = readName(bass);
-    if (!low || low.suffix || low.root !== q.root) return false;
+  const normalized = input.normalize("NFKC").replace(/\s/g, "")
+    .replaceAll("𝄫", "bb").replaceAll("𝄪", "##");
+  const key = q.key ?? 0;
+  let chord;
+  try {
+    chord = convert(parseChord(normalized, key, 1, aliases), key);
+  } catch {
+    return false;
   }
-  const { root, suffix } = parsed;
-  const type = Object.hasOwn(aliases, suffix) ? aliases[suffix] : suffix;
-  return (
-    Object.hasOwn(types, type) && chordSet(root, types[type]) === sounding(q.v)
-  );
+  const { root, type, bassPc: bass } = chord;
+  const actual=minimum(q.v.f)%12;
+  if(bass!=null?bass!==actual:actual!==q.root)return false;
+  const expected=types[type].slice(2).map(x=>(x+root)%12);
+  if(bass!=null)expected.push(bass);
+  return setKey(expected)===sounding(q.v);
 }
 const pool = [];
 for (let root = 0; root < 12; root++)
@@ -116,13 +118,18 @@ for (let r = 0; r < 12; r++)
     const key = chordSet(r, t);
     interpretations.set(key, (interpretations.get(key) || 0) + 1);
   }
-const chordName = (q) => chordLabel(flats[q.root], q.type);
+const chordName = (q) => gripLabel(q.v,q.root,flats[q.root],q.type);
 export function reverseTargets(grips) {
   const unique = grips.filter((q) => interpretations.get(sounding(q.v)) === 1);
   const sounds = new Set(unique.map((q) => sounding(q.v)));
   return sounds.size >= 4 ? unique : [];
 }
 export const reversePool = reverseTargets(pool);
+// Name-the-chord questions require a stated bass for these non-root voicings.
+for(const raw of ["G/B","G7/B","C/E","F/A","Am/G","C/D","C6/9/E"]){
+  const c=convert(parseChord(raw),0);
+  pool.push({root:c.root,type:c.type,v:bassGrips(c)[0]});
+}
 export function alternatives(target) {
   const used = new Set([sounding(target.v)]);
   const candidates = reversePool
@@ -180,7 +187,17 @@ export function memory(diagram, buttons) {
     first = true,
     firstMs = 0,
     timer,
-    pending = false;
+    number = 1,
+    hit;
+  const limit = 6;
+  const rounds = [false, false, false];
+  const roundMode = $("#memory .roundMode");
+  roundMode.onclick = () => {
+    rounds[mode] = !rounds[mode];
+    number = 1;
+    next();
+    focusQuestion();
+  };
   const pad = $("#pad");
   function showPad(i) {
     const numeric = !!i;
@@ -191,6 +208,7 @@ export function memory(diagram, buttons) {
         const label = numeric ? accidental + base : base + accidental;
         const b = document.createElement("button");
         b.textContent = label;
+        b.disabled = number > limit;
         b.onclick = () => finish(false, b);
         pad.append(b);
       }
@@ -329,9 +347,15 @@ export function memory(diagram, buttons) {
   }
   function ask(q, center = true, usedHint = false) {
     clearTimeout(timer);
-    pending = false;
+    if (number > limit) number = 1;
+    roundMode.textContent = rounds[mode] ? "自由练习" : "六题挑战";
+    $("#memory .actions strong").textContent = rounds[mode] ? number + " / " + limit : "自由练习 · 不限题数";
+    $("#another").textContent = "下一题";
     first = true;
-    for (const b of pad.children) b.className = "";
+    for (const b of pad.children) {
+      b.className = "";
+      b.disabled = false;
+    }
     current = q;
     locked = false;
     elapsed = 0;
@@ -422,6 +446,7 @@ export function memory(diagram, buttons) {
     ask(sample(choices));
   }
   function change(i) {
+    number = 1;
     mode = i;
     $("#boardArea").hidden = !!mode;
     $("#guessForm").hidden = mode !== 1;
@@ -430,7 +455,7 @@ export function memory(diagram, buttons) {
     if (mode === 1) {
       answer.placeholder = "如 C、F#m、Bbmaj7";
       $("#rules").textContent =
-        "接受等音与同音集的其他和弦名。大小写有区别，m 表示小三，M 表示大三。";
+        "接受等音与同音集的其他和弦名。大小写有区别，m 表示小三，M 表示大三。指定低音题请写斜线，如 G/B。级数答案以 C 大调为准。";
     } else if (mode === 2) {
       $("#rules").textContent =
         "四张图中只有一张符合目标和弦。点错可重选，只记首答。";
@@ -465,19 +490,15 @@ export function memory(diagram, buttons) {
     }
     first = false;
     stats();
+    hit = ok;
+    schedule();
     if (mode !== 1 && !ok && !reveal) {
       button.className = "incorrect";
       $("#feedback").textContent = "× 这个位置不对，直接选另一个。";
       return;
     }
     locked = true;
-    if (button && mode === 0) {
-      button.className = "correct";
-      pending = true;
-      timer = setTimeout(() => {
-        if (active) next();
-      }, 1600);
-    }
+    if (button && mode === 0) button.className = "correct";
     let why;
     if (mode === 2) {
       why =
@@ -493,15 +514,14 @@ export function memory(diagram, buttons) {
       const n = [1, 3, 8, 10].includes(q.root)
           ? flats[q.root]
           : pitches[q.root],
-        map = tones(q.root, n, q.type);
+        map = gripMap(q.v,q.root,n,q.type);
       why =
-        chordLabel(n, q.type) +
+        gripLabel(q.v,q.root,n,q.type) +
         " · " +
         types[q.type][0] +
         "。从低到高 " +
-        q.v.notes
-          .filter((x) => x >= 0)
-          .map((x) => map[x])
+        q.v.f.flatMap((x,i)=>x<0?[]:[x+strings[i]]).sort((a,b)=>a-b)
+          .map((x) => voiceName(x, map, q.v))
           .join("、") +
         "。去掉重复音，以 " +
         n +
@@ -513,6 +533,7 @@ export function memory(diagram, buttons) {
           .map((x) => map[(x + q.root) % 12])
           .join("、") +
         "。同音集可有其他解释。";
+      if(q.v.bassName)why=gripLabel(q.v,q.root,n,q.type)+" · "+bassKind(q.root,q.type,minimum(q.v.f)%12)+" · "+q.v.bassName;
       $("#anonymous").innerHTML = diagram(q.v, q.root, n, q.type, "normal", "guessDiagram");
     } else {
       const base = pitchAt(q.string, 0),
@@ -564,11 +585,34 @@ export function memory(diagram, buttons) {
     control.focus();
     revealFocus(control);
   }
-  $("#another").onclick = () => {
+  function schedule() {
+    clearTimeout(timer);
+    if (!rounds[mode] && (mode !== 0 || !hit)) return;
+    // A free fretboard answer may advance while the learner is navigating
+    // other frets. Keep their keyboard focus on that fret.
+    timer = setTimeout(rounds[mode] ? advance : next, hit ? (mode ? 3600 : 1600) : 5200);
+  }
+  function advance() {
+    clearTimeout(timer);
+    if (rounds[mode] && number === limit) {
+      number++;
+      if (!locked) $("#feedback").textContent = "已完成";
+      locked = true;
+      for (const b of pad.children) b.disabled = true;
+      $("#memory .actions strong").textContent = "已完成";
+      $("#another").textContent = "再练一次";
+      answer.disabled = $("#submitGuess").disabled = $("#reveal").disabled = true;
+      for (const b of $("#reverse").children) b.disabled = true;
+      $("#another").focus();
+      return;
+    }
+    number = !rounds[mode] || number > limit ? 1 : number + 1;
     next();
     focusQuestion();
-  };
+  }
+  $("#another").onclick = advance;
   $("#review").onclick = () => {
+    number = 1;
     if (!mode) shown = false;
     ask(sample([...states[mode].wrong.values()]));
     focusQuestion();
@@ -583,9 +627,12 @@ export function memory(diagram, buttons) {
   return (visible, selected) => {
     if (visible && (!current || mode !== selected)) change(selected);
     if (visible && !active) {
-      if (pending) next();
+      if (!first && number <= limit) schedule();
       start = performance.now();
-    } else if (!visible && active) elapsed += performance.now() - start;
+    } else if (!visible && active) {
+      clearTimeout(timer);
+      elapsed += performance.now() - start;
+    }
     active = visible;
   };
 }

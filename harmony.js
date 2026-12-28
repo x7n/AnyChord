@@ -1,36 +1,8 @@
-import { spell, tones, types, chordLabel } from "./music.js";
+import {parseChord,convert} from "./slash.js";
 
-// Numerals are relative to the parallel major scale, even in minor.
-const symbols = {
-  1: [1, 0, "major"],
-  "1m": [1, 0, "m"],
-  "1maj7": [1, 0, "maj7"],
-  "2m": [2, 2, "m"],
-  "2m7": [2, 2, "m7"],
-  "2m7♭5": [2, 2, "m7b5"],
-  "3m": [3, 4, "m"],
-  "♭3": [3, 3, "major"],
-  4: [4, 5, "major"],
-  "4m": [4, 5, "m"],
-  5: [5, 7, "major"],
-  "5(7)": [5, 7, "7"],
-  "6m": [6, 9, "m"],
-  "♭6": [6, 8, "major"],
-  "♭7": [7, 10, "major"],
-  "7dim": [7, 11, "dim"],
-  "5/7": [5, 7, "major", 3],
-  "3m/5": [3, 4, "m", 3],
-  "1/3": [1, 0, "major", 3],
-};
+// Catalog numbers are relative to the parallel major, with major as the bare quality.
 export function resolve(key, tonic, symbol) {
-  const [degree, offset, type, inversion] = symbols[symbol];
-  const root = (key + offset) % 12;
-  const name = spell(tonic, degree, root);
-  const map = tones(root, name, type);
-  const notes = types[type].slice(2).map((x) => map[(root + x) % 12]);
-  const bass = inversion ? notes[1] : notes[0];
-  const chord = chordLabel(name, type, inversion ? bass : "");
-  return { root, name, type, chord, notes, bass };
+  return convert(parseChord(symbol,key),key,tonic,true);
 }
 
 // Each explanation belongs to this step in context, including repeated degrees.

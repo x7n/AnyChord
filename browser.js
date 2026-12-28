@@ -99,14 +99,14 @@ try {
     }
     await typeButtons.last().evaluate((b) => b.scrollIntoView({ block: "end" }));
     await page.keyboard.press("Enter");
-    assert.equal(await typeButtons.count(), 22);
-    await checkTypeFocus(21);
+    assert.equal(await typeButtons.count(), 23);
+    await checkTypeFocus(22);
     await checkDisclosure(true);
-    for (let i = 20; i >= 0; i--) {
+    for (let i = 21; i >= 0; i--) {
       await page.keyboard.press("Shift+Tab");
       await checkTypeFocus(i);
     }
-    for (let i = 1; i < 22; i++) {
+    for (let i = 1; i < 23; i++) {
       await page.keyboard.press("Tab");
       await checkTypeFocus(i);
     }
@@ -120,8 +120,8 @@ try {
       await checkTypeFocus(i);
     }
     await typeButtons.last().press("Enter");
-    await typeButtons.nth(20).press("Enter");
-    await checkTypeFocus(20);
+    await typeButtons.nth(21).press("Enter");
+    await checkTypeFocus(21);
     await checkDisclosure(true);
     assert.equal(await page.innerText("#types [aria-pressed=true]"), "m9");
     await page.keyboard.press("Tab");

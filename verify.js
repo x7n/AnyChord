@@ -131,10 +131,8 @@ try {
     await p.locator("#stages button").nth(4).click();
     await fits();
     await tab(3);
-    const input = p.locator("#practiceForm textarea"),
-      preview = () => click("#practiceForm [type=submit]");
+    const input = p.locator("#practiceForm textarea");
     await input.fill("1564|1 5属七\n1-6m");
-    await preview();
     const names = () => p.locator(".practicePart b").allTextContents();
     assert.deepEqual((await names()).slice(0, 4), [
       "1 · C",
@@ -160,10 +158,8 @@ try {
     ]);
     await p.selectOption("[name=tonality]", { index: 0 });
     await input.fill("1--2");
-    await preview();
     assert.match(await p.innerText("#practiceStatus"), /缺少/);
     await input.fill(Array(20).fill("1156|1564|1564|1564").join("\n"));
-    await preview();
     const btns = p.locator(".practicePart button");
     assert.equal(await btns.count(), 320);
     const per = await btns.evaluateAll(

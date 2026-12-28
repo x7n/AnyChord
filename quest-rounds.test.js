@@ -1,5 +1,6 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
+import { replayDuringFeedback } from "./replay-test.js";
 import { previewUrl } from "./preview-url.js";
 import { lessons, stages } from "./quest-lessons.js";
 
@@ -51,6 +52,7 @@ try {
       },
       { stages, lang },
     );
+    await p.clock.install();
     await p.reload();
     const click = (s) => (width === 360 ? p.tap(s) : p.click(s));
     await p.evaluate(() => {
@@ -122,6 +124,8 @@ try {
       await start();
       await click(action("skip"));
       await map();
+      // Advance feedback timers explicitly, independent of tap and audio latency.
+      await p.clock.pauseAt(new Date(await p.evaluate(() => Date.now() + 10000)));
       for (const outcome of ["wrong", "skip", "correct"]) {
         const skip = outcome === "skip",
           correct = outcome === "correct";
@@ -195,8 +199,27 @@ try {
                   .count(),
               );
           }
-          assert(await p.locator(".questMount[data-feedback]").count());
+          const pending = p.locator(".questMount[data-feedback]");
+          assert.equal(await pending.count(), 1);
+          const delay = correct ? 600 : 1350;
+          const replay = n === 0 ? action("play")
+            : board ? action(skip || n === 1 ? "ref" : "compare")
+            : mode === "color" ? action("compare-major")
+            : mode === "transform" ? action("before")
+            : '[data-qh^="note-"]';
+          await p.clock.fastForward(delay - 300);
           await p.evaluate(() => (tones.length = 0));
+          await p.locator(replay).first().evaluate((button) => button.click());
+          await p.waitForFunction(() => tones.length > 0);
+          await p.clock.fastForward(delay - 200);
+          assert.equal(await pending.count(), 1);
+          if (n === 0) {
+            await replayDuringFeedback(p, p.locator(replay).first(), delay, !correct);
+            assert.equal(await pending.count(), 1);
+          }
+          await p.evaluate(() => (tones.length = 0));
+          await p.clock.fastForward(250);
+          assert.equal(await pending.count(), 0);
         }
         await p.waitForSelector("#quest>h2[data-saved]");
         const state = await p.evaluate(() =>
@@ -247,6 +270,7 @@ try {
             ),
           );
       }
+      await p.clock.resume();
       console.log(width, mode, "automatic hits, misses, skip and exit passed");
     }
     const rapidCollection = async (miss) => {
@@ -348,11 +372,16 @@ try {
         width: width === 360 ? 620 : 480,
         height: 800,
       });
-      await p.evaluate(
-        () =>
-          new Promise((resolve) =>
-            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-          ),
+      // The installed clock can run animation frames before layout. Wait for
+      // the browser's resize delivery so the board has redrawn its link.
+      await p.locator(".qb-neck").evaluate(
+        (neck) => new Promise((resolve) => {
+          const observer = new ResizeObserver(() => {
+            observer.disconnect();
+            resolve();
+          });
+          observer.observe(neck);
+        }),
       );
       await checkLink();
       await p.setViewportSize({ width, height: 800 });

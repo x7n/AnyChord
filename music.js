@@ -74,6 +74,7 @@ export const types = {
   9: ["属九和弦", "13572", 0, 4, 7, 10, 2],
   maj9: ["大九和弦", "13572", 0, 4, 7, 11, 2],
   m9: ["小九和弦", "13572", 0, 3, 7, 10, 2],
+  "6/9": ["六九和弦", "13562", 0, 4, 7, 9, 2],
 };
 export function spell(root, degree, pitch) {
   const letter = "CDEFGAB"[
@@ -148,8 +149,9 @@ function assign(f, lo, hi) {
   }
   return best;
 }
-export function enumerate(root, type) {
+export function enumerate(root, type, bassPc) {
   const notes = types[type].slice(2).map((x) => (x + root) % 12);
+  if (bassPc != null && !notes.includes(bassPc)) notes.push(bassPc);
   const options = strings.map((s) => [
     -1,
     ...Array.from({ length: 16 }, (_, i) => i).filter((i) =>
@@ -170,6 +172,7 @@ export function enumerate(root, type) {
     }
     const midi = f.map((x, j) => (x < 0 ? -1 : x + strings[j]));
     const played = midi.filter((x) => x >= 0);
+    if (bassPc != null && Math.min(...played) % 12 !== bassPc) return;
     if (played.length < (type === "5" ? 2 : 3)) return;
     const holes =
       midi.findLastIndex((x) => x >= 0) -

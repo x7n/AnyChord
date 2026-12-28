@@ -1,10 +1,16 @@
+import {listenButton} from "./listen-button.js";
+import { colorLab } from "./color-lab.js";
+import {bassKind,gripMap,gripLabel} from "./slash.js";
+import { choices,sounding } from "./color-model.js";
+import { colorChord } from "./sound.js";
 import { storage, validDate } from "./storage.js";
-import { flats, types, tones, fretLabel, chordLabel } from "./music.js";
+import { flats, types, fretLabel } from "./music.js";
 import { selections } from "./shapes.js";
 import { unlock, silence, chord, click } from "./sound.js";
 import { record } from "./activity.js";
 const $ = (s) => document.querySelector(s);
 const moods = {
+  "6/9":"六音与九音并存，没有七音。",
   major: "大三度让落点清晰，放在属功能位置仍可有张力。",
   m: "小三度收暗色彩，在大调内也能形成柔和的过渡。",
   7: "三音与小七音形成三全音，常期待根音下行五度解决。",
@@ -27,13 +33,6 @@ const moods = {
   maj9: "九音和大七音增添层次，低音区密集排列容易混浊。",
   m9: "九音为小七和弦增加细腻摩擦，适合疏朗配音。",
 };
-export function listenButton(v, id) {
-  return (
-    `<button class="hear" aria-describedby="${id}" data-sound="` +
-    v.f.join(",") +
-    '" aria-pressed="false">▶ 试听</button>'
-  );
-}
 let playing, timeout, finish;
 function stop() {
   clearTimeout(timeout);
@@ -64,8 +63,8 @@ function pair(panel, diagram, training) {
       options(flats.map((n, j) => [j, n])) +
       "</select></label><label>类型<select>" +
       options(Object.keys(moods).map((t) => [t, types[t][0]])) +
-      '</select></label><label>指型<select></select></label><div class="example"></div>';
-    const [root, type, shape] = box.querySelectorAll("select");
+      '</select></label><label>指型<select></select></label><label>指定低音<select><option value="">不限</option>'+options(flats.map((n,j)=>[j,n]))+'</select></label><div role="status"></div><div class="example"></div>';
+    const [root, type, shape,bass] = box.querySelectorAll("select");
     type.value = i ? (training ? "m" : "maj7") : "major";
     root.value = training && i ? 9 : 0;
     const id = panel.id + "-grip-" + i;
@@ -74,13 +73,16 @@ function pair(panel, diagram, training) {
       const r = +root.value,
         n = flats[r],
         t = type.value;
-      const list = selections(r, t);
+      const pc=bass.value===""?undefined:+bass.value;
+      const list=pc==null?selections(r,t):choices(r,t,pc);
+      box.querySelector('[role=status]').textContent=list.length?"":"此低音暂无可用指法";
+      if(!list.length){root.value=data.r;type.value=data.t;bass.value=data.pc??"";return}
       if (reset)
         shape.innerHTML = options(list.map((v, k) => [k, fretLabel(v.pos)]));
       const v = list[+shape.value],
-        map = tones(r, n, t);
-      const name = chordLabel(n, t);
-      Object.assign(data, { v, map, name });
+        map = gripMap(v,r,n,t);
+      const name = gripLabel(v,r,n,t);
+      Object.assign(data, { pc,v, map, name, r, t, index: +shape.value });
       box.querySelector("h2").textContent = (i ? "B" : "A") + " · " + name;
       const notes = [...new Set(v.notes.filter((x) => x >= 0))].map(
         (x) => map[x],
@@ -91,11 +93,22 @@ function pair(panel, diagram, training) {
         "<p>" +
         notes.join(" · ") +
         "</p>" +
-        (training ? "" : "<p>" + moods[t] + "</p>");
+        (training ? "" : "<p>" +
+          (pc != null && bassKind(r, t, pc) === "附加低音"
+            ? "<strong>以下只说明斜线左侧的和弦，不含附加低音。</strong> "
+            : "") +
+          moods[t] + "</p>");
     }
+    data.setQuality = (r, quality) => {
+      root.value = r;
+      type.value = quality;
+      bass.value="";
+      update(true);
+    };
     update(true);
     box.onchange = (e) => {
       stop();
+      if(e.target===root&&data.pc!=null)bass.value=(data.pc + +root.value -data.r+12)%12;
       update(e.target !== shape);
       compare();
     };
@@ -128,6 +141,7 @@ function pair(panel, diagram, training) {
             .filter((x) => !keys(a).includes(x))
             .map((x) => b.map[x]),
         );
+      panel.dispatchEvent(new Event("compare"));
       return;
     }
     const spots = (s, finger) =>
@@ -164,6 +178,12 @@ function pair(panel, diagram, training) {
       details.innerHTML += "<p>横按需同时调整覆盖范围与压力。</p>";
   }
   compare();
+  if (!training)
+    colorLab(panel, diagram, side, stop, (row) => {
+      const root = side[0].r;
+      side.forEach((s, i) => s.setQuality(root, row[i]));
+      compare();
+    });
   return side;
 }
 const logKey = "anychord-switch-v1";
@@ -344,13 +364,17 @@ export function studio(diagram) {
     playing = b;
     b.setAttribute("aria-pressed", "true");
     b.textContent = "■ 停止";
+    b.dispatchEvent(new Event("listen"));
     unlock(() => {
-      chord(b.dataset.sound.split(",").map(Number));
+      if (!b.isConnected) return;
+      const f=b.dataset.sound.split(",").map(Number);
+      if(b.closest("#lab")) colorChord(sounding(f));
+      else chord(f);
       timeout = setTimeout(stop, 2450);
     }, failed);
   });
   document.addEventListener("toolExit", stop);
-  document.querySelector("dialog").addEventListener("close", stop);
+  document.querySelectorAll("dialog").forEach(d=>d.addEventListener("close",stop));
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) stop();
   });

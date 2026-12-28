@@ -1,3 +1,5 @@
+import {listenButton} from "./listen-button.js";
+import {bassGrips} from "./slash.js";
 import { storage } from "./storage.js";
 import { navigation, jump } from "./navigation.js";
 import { memory } from "./memory.js";
@@ -16,9 +18,9 @@ const moved = {
 };
 moved.notes = moved.f.map((x, i) => (x < 0 ? -1 : (strings[i] + x) % 12));
 
-export function study({ buttons, diagram, lookup, favorites }) {
+export function study({ buttons, diagram, lookup, favorites, favorite }) {
   const activate = memory(diagram, buttons);
-  practice(diagram);
+  practice(diagram,(k,c)=>{navigate("chords");lookup(k,c)},favorite);
   const figure = (v, r, n, t, caption) =>
     "<figure>" +
     diagram(v, r, n, t) +
@@ -307,8 +309,13 @@ export function study({ buttons, diagram, lookup, favorites }) {
       body.innerHTML = wrap(
         unit.chords
           .slice(0, 3)
-          .map(({ root, name, type, label }) => {
-            const v = selections(root, type)[0];
+          .map((chord) => {
+            const {root,name,type,label}=chord;
+            const v = chord.bassPc==null?selections(root,type)[0]:bassGrips(chord)[0];
+            if(chord.bassPc!=null){
+              const id="lesson-grip-"+label;
+              return '<figure>'+diagram(v,root,name,type,"normal",id)+'<figcaption><b>'+label+'</b> · <span>'+v.hint+'</span></figcaption>'+listenButton(v,id)+'</figure>'
+            }
             return figure(
               v,
               root,
