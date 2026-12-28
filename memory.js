@@ -261,7 +261,7 @@ export function memory(diagram, buttons) {
     $("#noteRange").replaceChildren();
     rangeControl($("#noteRange"), value, (n) => {
       rebuild(n);
-      next();
+      changeNote();
     }, (zh) => zh, "high");
     board.dataset.short = value === 5;
     board.style.gridTemplateColumns = "var(--string-width) 44px repeat(" + value + ", minmax(44px, 1fr))";
@@ -281,7 +281,7 @@ export function memory(diagram, buttons) {
         b.setAttribute("aria-label", stringNames[s] + fretLabel(f));
         b.onclick = () => {
           if (current?.string !== s || current.fret !== f)
-            ask({ key: key.selectedIndex, string: s, fret: f });
+            changeNote(() => ask({ key: key.selectedIndex, string: s, fret: f }));
         };
         if (
           (s === 3 && [3, 5, 7, 9, 15, 17, 19].includes(f)) ||
@@ -310,7 +310,7 @@ export function memory(diagram, buttons) {
   };
   function paint() {
     const k = key.selectedIndex;
-    $("#prompt").textContent =
+    $("#prompt").textContent = number > limit ? "已完成" :
       stringNames[current.string] +
       " · " +
       fretLabel(current.fret) +
@@ -342,7 +342,7 @@ export function memory(diagram, buttons) {
     paint();
   };
   key.onchange = () => {
-    ask({ ...current, key: key.selectedIndex }, false, assisted);
+    changeNote(() => ask({ ...current, key: key.selectedIndex }, false, assisted));
   };
   function availableMisses() {
     return [...states[mode].wrong.values()].filter(q => mode || q.fret <= limitFret);
@@ -364,7 +364,6 @@ export function memory(diagram, buttons) {
   }
   function ask(q, center = true, usedHint = false) {
     clearTimeout(timer);
-    if (number > limit) number = 1;
     roundMode.textContent = rounds[mode] ? "自由练习" : "六题挑战";
     $("#memory .actions strong").textContent = rounds[mode] ? number + " / " + limit : "自由练习 · 不限题数";
     $("#another").textContent = "下一题";
@@ -609,7 +608,7 @@ export function memory(diagram, buttons) {
     // other frets. Keep their keyboard focus on that fret.
     timer = setTimeout(rounds[mode] ? advance : next, hit ? (mode ? 3600 : 1600) : 5200);
   }
-  function advance() {
+  function step() {
     clearTimeout(timer);
     if (rounds[mode] && number === limit) {
       number++;
@@ -624,6 +623,10 @@ export function memory(diagram, buttons) {
       return;
     }
     number = !rounds[mode] || number > limit ? 1 : number + 1;
+  }
+  function advance() {
+    step();
+    if (number > limit) return;
     next();
     focusQuestion();
   }
@@ -634,11 +637,19 @@ export function memory(diagram, buttons) {
     ask(sample(availableMisses()));
     focusQuestion();
   };
-  low.onchange = () => next();
+  function changeNote(select = next) {
+    if (rounds[0] && !first && number <= limit) step();
+    if (number <= limit) return select();
+    board.querySelector("[aria-current]")?.removeAttribute("aria-current");
+    $("#feedback").textContent = "";
+    paint();
+    stats();
+  }
+  low.onchange = () => changeNote();
   return (visible, selected) => {
     if (visible && selected === 0 && limitFret !== fretLimit()) {
       rebuild(fretLimit());
-      if (!mode) next();
+      if (!mode) changeNote();
     }
     if (visible && (!current || mode !== selected)) change(selected);
     if (visible && !active) {

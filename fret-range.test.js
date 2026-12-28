@@ -192,6 +192,51 @@ try {
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     );
+    await page.clock.install();
+    await page.goto(previewUrl("notes"));
+    await click("#memory .roundMode");
+    const progress = page.locator("#memory .actions strong");
+    const lower = page.locator("#low");
+    const changes = [
+      () => click("#noteRange button:first-of-type"),
+      () => lower.selectOption({ index: 3 }),
+      () => page.selectOption("#noteKey", { index: 1 }),
+      () => click("#board button.nut"),
+      () => range.selectOption("15"),
+    ];
+    for (const [i, change] of changes.entries()) {
+      await click("#reveal");
+      await change();
+      assert.equal(await progress.innerText(), (i + 2) + " / 6");
+      await page.clock.fastForward(6000);
+      assert.equal(await progress.innerText(), (i + 2) + " / 6");
+    }
+    await lower.selectOption({ index: 15 });
+    await click("#reveal");
+    await page.goto(previewUrl("interval"));
+    await click("#earNeck summary");
+    await click("#earNeck .fretRange button:first-of-type");
+    await page.goto(previewUrl("notes"));
+    const done = lang === "en" ? "Finished" : "已完成";
+    for (const change of [
+      () => page.waitForSelector("#memory:visible"),
+      () => range.selectOption("12"),
+      () => lower.selectOption({ index: 2 }),
+    ]) {
+      await change();
+      await page.clock.fastForward(6000);
+      assert.equal(await progress.innerText(), done);
+      assert.equal(await page.innerText("#prompt"), done);
+      assert.equal(await page.locator("#board [aria-current], #pad button:enabled").count(), 0);
+      assert(await page.isDisabled("#reveal"));
+      assert.match(await page.innerText("#results"), /0 \/ 6/);
+    }
+    await click("#another");
+    assert.equal(await progress.innerText(), "1 / 6");
+    assert.equal(await page.locator("#board [aria-current]").count(), 1);
+    await click("#reveal");
+    await page.clock.fastForward(6000);
+    assert.equal(await progress.innerText(), "2 / 6");
     assert.deepEqual(errors, []);
     await page.close();
     console.log(width, lang, "range, persistence and legacy review passed");
