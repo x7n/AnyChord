@@ -16,6 +16,9 @@ const aliases = {
   ...qualityAliases,
   "m7♭5": "m7b5",
   "(7)": "7",
+};
+const degreeAliases = {
+  "(7sus4)": "7sus4",
   "(6)": "6",
   "(9)": "9",
   "(5)": "5",
@@ -49,12 +52,12 @@ export function parseChord(raw, source = 0, count = 1, quizAliases = {}) {
   const base = pitch(raw, source);
   if (!base) throw Error("请输入和弦音名或一至七级。");
   const rest = raw.slice(base.size);
-  const quality = /^(?:6\/9|\(6\/9\))/.exec(rest);
-  const index = rest.indexOf("/", quality?.[0].length ?? 0);
+  const sixNine = base.degree ? "(6/9)" : "6/9";
+  const index = rest.indexOf("/", rest.startsWith(sixNine) ? sixNine.length : 0);
   const suffix = index < 0 ? rest : rest.slice(0, index);
   const low = index < 0 ? undefined : rest.slice(index + 1);
   let type = suffix;
-  if (base.degree && suffix === "(7sus4)") type = "7sus4";
+  if (base.degree && Object.hasOwn(degreeAliases, suffix)) type = degreeAliases[suffix];
   else if (base.name && Object.hasOwn(quizAliases, suffix)) type = quizAliases[suffix];
   else if (Object.hasOwn(aliases, suffix)) type = aliases[suffix];
   if (
@@ -154,7 +157,7 @@ export function gripMap(v, root, name, type) {
   const map = tones(root, name, type);
   if (v.bassName) {
     const pc = minimum(v.f) % 12;
-    map[pc] ??= pitches[pc];
+    map[pc] ??= v.bassName;
   }
   return map;
 }

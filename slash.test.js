@@ -7,6 +7,8 @@ import { validFavorite } from "./shapes.js";
 import { matches } from "./memory.js";
 import { frequencies } from "./sound.js";
 import { voicing, written } from "./color-model.js";
+import { advice } from "./color-context.js";
+import { curriculum } from "./color-lessons.js";
 import { resolve } from "./harmony.js";
 
 const read = (s, key = 0, from = 0) =>
@@ -94,6 +96,11 @@ assert(!validFavorite([
   [7, "F♯♯", "major", ...doubled.f].join("_"),
   [{ ...doubled, bassName: "A♯" }, 7, "F♯♯", "major"],
 ]));
+for (const quality of ["5", "6", "9", "6/9", "7sus4"]) {
+  assert.throws(() => parseInput("G(" + quality + ")/B"));
+  assert.equal(read("5(" + quality + ")/7").label, "G" + quality + "/B");
+}
+assert.equal(read("G(7)/B").label, "G7/B");
 assert.equal(read("5(7sus4)/7").label, "G7sus4/B");
 assert.equal(read("G7sus4/B").label, "G7sus4/B");
 assert.equal(read("1(6/9)").label, "C6/9");
@@ -105,6 +112,20 @@ const sharp = voicing(0, "major", "C",
 assert.equal(written(48, sharp.map, sharp.v), "B♯2");
 assert.equal(sharp.map[0], "C");
 assert.equal(written(60, sharp.map, sharp.v), "C4");
+const added = voicing(0, "major", "C", bassGrips(read("C/D♭"))[0]);
+assert.equal(added.map[1], "D♭");
+const guidance = (symbol, t) => {
+  const chord = read(symbol);
+  const model = voicing(chord.root, chord.type, chord.name, bassGrips(chord)[0]);
+  return advice(t, [5, 0, 0, 0, 0, 0], added, model, curriculum(t).flatMap(group => group[1]));
+};
+for (const t of [(zh) => zh, (_, en) => en]) {
+  assert.match(guidance("C/D", t), /附加低音|added bass/);
+  assert.match(guidance("C/E", t), /转位|inverted solo bass/);
+  assert.match(guidance("Csus4/C", t), /缺少三音|absent third/);
+  for (const symbol of ["Csus4/E", "Csus2/E♭"])
+    assert.doesNotMatch(guidance(symbol, t), /缺少三音|absent third/);
+}
 assert.equal(read("C6/9").label, "C6/9");
 assert.equal(read("G/B", 2, 2).label, "G/B");
 assert.equal(read("G/B", 4, 2).label, "A/C♯");

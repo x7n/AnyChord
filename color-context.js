@@ -1,3 +1,5 @@
+import { bassKind } from "./slash.js";
+
 export function contextFields(t) {
   return [
     [
@@ -46,6 +48,8 @@ function skipsString(frets) {
 export function advice(t, ctx, a, b, lessons) {
   const [m, s, v, part, band, hand] = ctx;
   const top = b.notes.at(-1);
+  const bass = bassKind(b.root, b.type, b.bass);
+  const hasThird = b.notes.some((note) => [3, 4].includes((note - b.root) % 12));
   const shared = b.notes.filter((x) => a.notes.includes(x));
   const short = b.notes.length <= 4;
   const wide = b.notes.at(-1) - b.notes[0] >= 17;
@@ -83,7 +87,7 @@ export function advice(t, ctx, a, b, lessons) {
           "Four voices or fewer lend themselves to a short, light touch.",
         )
       : t(
-          "五音以上可试缩小扫弦范围，别漏掉三音。",
+          "五音以上可试缩小扫弦范围，若有三音请保留。",
           "With five or more voices, narrow the brush while keeping any third.",
         ),
     short
@@ -95,7 +99,7 @@ export function advice(t, ctx, a, b, lessons) {
           "重复音也占空间，换少弦指法或提早制音。",
           "Doublings take space too. Try fewer strings or earlier damping.",
         ),
-    b.type.includes("sus")
+    !hasThird
       ? t(
           "缺少三音可延迟落点，也可以停住。",
           "The absent third can delay arrival or remain unresolved.",
@@ -148,12 +152,17 @@ export function advice(t, ctx, a, b, lessons) {
       ),
     ][part],
     [
-      b.bass === b.root
+      bass === "原位"
         ? t("独奏的根音低音能交代重心。", "Root bass grounds a solo grip.")
-        : t(
-            "独奏用转位时确认低音不会误导调性。",
-            "Check that the inverted solo bass supports the intended harmony.",
-          ),
+        : bass === "转位"
+          ? t(
+              "独奏用转位时确认低音不会误导调性。",
+              "Check that the inverted solo bass supports the intended harmony.",
+            )
+          : t(
+              "独奏时听听附加低音与和弦之间的张力。",
+              "Listen for tension between the added bass and the chord in a solo grip.",
+            ),
       t(
         "与贝斯确认最低音，避免互相争夺根音。",
         "Agree on the bass note to avoid competing roots.",
