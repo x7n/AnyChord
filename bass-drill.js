@@ -13,11 +13,8 @@ const prompts = [
 ];
 export function bassDrill(host, diagram) {
   let index = 0,
-    score = 0,
-    timer;
-  const clear = () => clearTimeout(timer);
+    score = 0;
   function render() {
-    clear();
     if (index === prompts.length) {
       host.innerHTML =
         "<p><b>已完成</b> " +
@@ -53,7 +50,6 @@ export function bassDrill(host, diagram) {
           if (button.disabled) return;
           buttons.forEach((b) => (b.disabled = true));
           const hit = answers[i] === c.label;
-          score += Number(hit);
           host.querySelector("[role=status]").innerHTML =
             "<b>" +
             (hit ? "正确" : "再听一遍") +
@@ -70,24 +66,18 @@ export function bassDrill(host, diagram) {
             listenButton(v, "drill-grip") +
             "</div><p>" +
             v.hint +
-            "</p>";
-          index++;
-          const scheduleAdvance = () => {
-            clear();
-            timer = setTimeout(render, hit ? 3600 : 5200);
+            '</p><button class="advance">下一题</button>';
+          host.querySelector(".advance").onclick = () => {
+            score += Number(hit);
+            index++;
+            render();
           };
-          host.querySelector(".hear").onclick = scheduleAdvance;
-          scheduleAdvance();
         }),
     );
   }
-  document.addEventListener("toolExit", clear);
   document.querySelector("#practice").addEventListener("toolEnter", render);
   host.closest("details").ontoggle = (e) => {
     if (e.target.open) render();
-    else {
-      clear();
-      host.replaceChildren();
-    }
+    else host.replaceChildren();
   };
 }

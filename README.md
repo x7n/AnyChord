@@ -28,7 +28,7 @@ Desktop navigation runs across the top, with tools for the current section on th
 | Chords | Look up shapes, compare chord colors, explore 14 progressions, open the diagram guide and view favorites. |
 | Practice | Choose Fretboard notes, Name the chord, Find the shape, Chord changes, Metronome, Rhythm, Strumming or Fingerpicking. |
 | Ear Training | Open [Ear quests](#ear-quests) or practice freely. Recognize scale degrees, ascending intervals, chord qualities and diatonic chords. |
-| Play | Enter degrees and view a compact chord chart. |
+| Play | Build a compact chart from degrees or chord names and try the [slash chord drill](#slash-chords-and-bass-practice). |
 | Profile | Review progress, language, practice history and saved diagrams in one place. |
 
 The recent activity list shows the last local date for each mode, ordered by recency. Quiz rows show correct first attempts over total scored attempts. The chart row counts successful previews. Selecting a row opens the corresponding tool. Chord changes show cumulative practice seconds.
@@ -92,7 +92,7 @@ The transposition demonstration moves open C up two frets. Strings 3 and 1 must 
 ### Two ways to read degrees
 
 - **Progressions** spells out chord qualities relative to the parallel major scale. A plain number means major. In `1–5–6m–4`, the `m` specifies minor. A flat lowers the indicated degree. `5(7)` means a dominant seventh on degree 5. `5/7` means a chord on 5 with degree 7 in the bass.
-- **Degree chart** infers a diatonic triad for each bare digit in the selected major or natural minor scale. Degree 1 is always the tonic. In minor, a bare `1` produces a minor triad. An altered root defaults to major unless a quality follows. The bass after a slash is a single note or degree, never another chord.
+- **Degree chart** infers a diatonic triad for each bare digit in the selected major or natural minor scale. Degree 1 is always the tonic. In minor, a bare `1` produces a minor triad. An altered root defaults to major unless a quality follows. See [Slash chords and bass practice](#slash-chords-and-bass-practice) for bass notation.
 
 ## Slash chords and bass practice
 
@@ -109,15 +109,15 @@ Try **Chords → Chord or degree**, **Play → Degree chart** or **Voice leading
 
 Enter `5/7 G/B | G7/B 1/2` in C major, preview, then select D major or G major. The first two entries become A/C♯ or D/F♯. Note names transpose chromatically from the key of the first preview. Editing the input anchors them again. Degree spellings follow the selected scale, including mode changes. For example, in A natural minor `5/7` is Em/G and `5(7)/#7` is E7/G♯. Use #, ♯, b or ♭ for accidentals. Lowercase b before a digit lowers a degree. Use uppercase B for B7. Separate entries such as `1 5/7`. A bare `57` still means two degrees. A bass cannot be a chord, a string of digits or degree 9.
 
-Select a chart tile to change, hear or save its grip. **Analyze voices** imports those choices and restricts both paths to the requested bass. **Bass filter** is also available in the lab, change practice and arrangement comparisons. If the complete chord and requested bass cannot fit the supported guitar shapes, the app reports that limitation. Try E♭maj9/G♭. No backing track or timed performance is generated.
+In **Analyze voices**, path A starts with your selected chart grips. Both paths keep the requested bass when you change grips. **Bass filter** is also available in the lab, change practice and arrangement comparisons. If the complete chord and requested bass cannot fit the supported guitar shapes, the app reports that limitation. Try E♭maj9/G♭. No backing track or timed performance is generated.
 
-In **Play**, try the six-question **Slash chord drill**. Compare the selected bass with the root in lesson 16 of the original course and lessons 10–15 of the arrangement course. In **Name the chord**, use the actual lowest note for a slash answer. Degrees there use C major. Other ear drills retain their specified root-position targets.
+In **Play**, try the six-question **Slash chord drill**. After each answer, review the diagram and listen to the grip, then choose **Next**. Compare the selected bass with the root in lesson 17 of the original course and lessons 10–15 of the arrangement course. For slash answers in **Name the chord**, see [Test your memory](#test-your-memory).
 
 Run `PREVIEW_URL=http://127.0.0.1:5287 npm run test:slash` with the production preview running to check both languages, real oscillator pitches, chord changes, favorites and slash grading.
 
 ## Practice a degree chart
 
-Enter your own degrees. Spaces and hyphens separate entries, `|` marks a group boundary, and each nonempty line starts a new row. Long lines wrap. The chart carries no duration, meter or automatic continuation.
+Enter degrees, chord names or a mix of both. Spaces and hyphens separate entries, `|` marks a group boundary, and each nonempty line starts a new row. Long lines wrap. The chart carries no duration, meter or automatic continuation.
 
 | Input | Key | Result |
 | --- | --- | --- |
@@ -129,14 +129,14 @@ Enter your own degrees. Spaces and hyphens separate entries, `|` marks a group b
 
 Pure digits are read one at a time. To override a quality, attach it to a single degree and separate that entry from its neighbors. Examples include `6m`, `5(7)`, `1maj7`, `2m7`, `2m7b5`, `4sus4`, `1add9`, `6M` for a major triad on 6 and `2dim` for a diminished triad on 2. The input accepts up to 12,000 characters and 2,048 entries.
 
-Select a small diagram to enlarge it and change only that occurrence. Repeated chords can use different positions. Closing the dialog returns you to the same place. **Reset shapes**, previewing again or changing key selects easier shapes first, preferring lower positions when difficulty is equal. Transposition keeps the degrees and grouping. Editing the input clears the previous preview.
+Select a small diagram to enlarge, hear or save the grip, or change it for just that occurrence. Repeated chords can use different positions. Closing the dialog returns you to the same place. Choosing **Reset shapes**, previewing again or changing key restores the initial grip for each entry. Ordinary entries favor easier shapes, then lower positions. [Slash chords](#slash-chords-and-bass-practice) use the first suggested grip with the requested bass. Transposition keeps the degrees and grouping. Editing the input clears the previous preview.
 
 ## Test your memory
 
 | Quiz | How it works |
 | --- | --- |
 | Fretboard notes | Find the highlighted note with the three-row pad. Switch between note names and scale degrees. Select a position manually or narrow the random fret range. |
-| Name the chord | Type a chord name for an unlabeled shape. Enharmonic spellings and equivalent pitch sets are accepted, such as C6 and Am7. A slash bass must match the lowest pitch. Submitting or revealing the answer ends the question and shows the labeled diagram. |
+| Name the chord | Type a chord name for an unlabeled shape. Enharmonic spellings and equivalent pitch sets are accepted, such as C6 and Am7. When the lowest note differs from the target root, include it after a slash. Any stated bass must match the lowest sounding note. Degree answers use C major. Submitting or revealing the answer ends the question and shows the labeled diagram. |
 | Find the shape | Choose one of four anonymous diagrams for the named chord. After a miss, choose again. The answer compares the strings, frets and notes that differ. Use Next to continue. |
 
 The fretboard covers all 150 positions from open through fret 24. String 1 starts at the top. **Flip strings** reverses the rows without changing the question. Scroll horizontally on narrow screens. Fret spacing is adapted for touch.
@@ -184,15 +184,15 @@ To save local screenshots of the chord lookup, high-fret diagrams and progressio
 - `studio.js` and `sound.js` implement comparisons, changes and Web Audio. The phase-two suite checks oscillator pitches, beat scheduling, playback cleanup, shape comparisons and time logs.
 - `navigation.js` manages navigation, Home and Profile. `activity.js` stores local practice summaries. The phase-one suite checks navigation, existing storage, language switching, touch access, linked pages and refresh behavior.
 - `music.js` handles spelling, fret labels and enumeration. `shapes.js` supplies fixed open and movable grips. `app.js` renders diagrams and manages lookup and favorites.
-- `course.js`, `harmony.js` and `study.js` contain the lesson and progression data and navigation. `practice.js` parses charts. `memory.js` handles the quizzes.
+- `course.js`, `harmony.js` and `study.js` contain the lesson and progression data and navigation. `practice.js` splits charts into entries. `slash.js` parses chord symbols, transposes them and selects bass-specific grips. `memory.js` handles the quizzes.
 - `i18n.js` switches interface text in place. Keep `lessons.en.js` and `progressions.en.js` in the same order as their source data. Update `guides.en.js` when changing explanatory text.
-- Checks cover 252 root and quality pairs, chord spellings, fingering and barre constraints, 168 progression transpositions, 24 keys across the full fretboard, reverse-quiz uniqueness, course navigation, saved progress and language switching. The long-chart test uses 320 entries. At the tested widths of 1360, 390 and 320 CSS pixels, it showed 12, 4 and 3 diagrams per row. Browser tests emulate narrow screens and touch. They do not cover every physical device.
+- Checks cover every root and quality pair in `music.js`, chord spellings, fingering and barre constraints, 168 progression transpositions, 24 keys across the full fretboard, reverse-quiz uniqueness, course navigation, saved progress and language switching. The long-chart test uses 320 entries. At the tested widths of 1360, 390 and 320 CSS pixels, it showed 12, 4 and 3 diagrams per row. Browser tests emulate narrow screens and touch. They do not cover every physical device.
 
 ## Voicing rules and limitations
 
 The library uses standard E2 A2 D3 G3 B3 E4 tuning. Each string can be muted, open or fretted up to fret 15. The search allows four consecutive frets, four fingers and one barre. At least three strings must sound, or two for power chords. Four or more sounding strings can skip one inside string. Inversions and doubled tones are allowed.
 
-The search includes complete voicings and explicitly marked seventh and ninth shapes that omit the perfect fifth. For current totals of complete voicings, selected shapes and reverse-quiz targets, see the output of `npm test`. Movable grips use the bass string as the root reference. The shortlist favors different string sets, registers and top notes, removing duplicate starting positions and direct octave copies of open grips. Diminished, augmented and minor add9 shapes are marked as alternatives because usage frequency has not been established.
+A specified bass requires a complete voicing. Without a bass filter, the shortlist can also include explicitly marked seventh and ninth shapes that omit the perfect fifth. For current totals of complete voicings, selected shapes and reverse-quiz targets, see the output of `npm test`. Movable grips use the bass string as the root reference. The shortlist favors different string sets, registers and top notes, removing duplicate starting positions and direct octave copies of open grips. Diminished, augmented and minor add9 shapes are marked as alternatives because usage frequency has not been established.
 
 Difficulty is an estimate based on position, reach, gaps and fingering. The model does not account for individual hands, thumb fretting, multiple barres or alternate tunings. Shapes have not all been played by a human. The reverse quiz uses complete target shapes with unique interpretations within the supported chord dictionary. The naming quiz accepts a defined set of aliases. Neither quiz can infer a unique harmonic function from pitches alone.
 
@@ -251,7 +251,7 @@ Open **Learn → Chord Colors & Arrangement** at `#/arrange`, or follow the link
 
 **Blind comparison** imports the lab pair or copies A to a different grip. Play X to start three trials. Answers advance automatically and the last answer ends the round. If both grips sound the same notes with the same doublings, choose another grip before starting. Audio uses simultaneous triangle waves with level compensation for voice count and coherent unisons. Perceived loudness varies with register and playback equipment. String material, open-string resonance, dynamics and touch require a real guitar.
 
-For your own chart, use **Play**, preview your degrees, change individual grips, then choose **Analyze voices**. A starts with those grips. Edit either path independently. The chart uses the same major and natural minor conventions as Play, in groups of eight for display. The root row tracks the lowest sounding instance of the root. Bass and top use actual pitches. Inner voices match by rank, leaving blanks where voices disappear. This is one possible correspondence. It cannot identify voice crossings. No chart playback, rhythm, song or backing track is generated.
+For your own chart, use **Play**, preview your degrees, change individual grips, then choose **Analyze voices**. Edit either path independently using the [bass constraints](#slash-chords-and-bass-practice). The chart uses the same major and natural minor conventions as Play, in groups of eight for display. The root row tracks the lowest sounding instance of the root. Bass and top use actual pitches. Inner voices match by rank, leaving blanks where voices disappear. This is one possible correspondence. It cannot identify voice crossings. No chart playback, rhythm, song or backing track is generated.
 
 **Arrangement choices** combines intent, style, voice, section, ensemble and right hand. Vocal examples use reference pitches, not a microphone. **My arrangements** stores pairs, context and notes on this browser under `anychord-arrangements-v1`. Course state uses `anychord-colors-course-v1`. Reopen to edit a copy. Clearing browser data removes these records.
 

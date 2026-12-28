@@ -302,7 +302,9 @@ try {
       if (en) {
         await p.clock.fastForward(1200);
         assert.equal(await p.getAttribute("#bassDrill .hear", "aria-pressed"), "true");
-        await p.clock.fastForward(2500);
+        await p.clock.fastForward(6000);
+        assert.match(await p.innerText("#bassDrill"), /Correct · G\/B/);
+        await p.click("#bassDrill .advance");
         assert.match(await p.innerText("#bassDrill"), /2 \/ 6/);
       }
       await p.click("#bassPractice summary");
