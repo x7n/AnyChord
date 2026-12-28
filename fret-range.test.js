@@ -85,11 +85,13 @@ try {
       "true",
     );
     await page.goto(previewUrl("interval"));
-    await page.route("**/quest-board*.js*", route => route.abort(), { times: 1 });
+    const boardScript = "**/quest-board*.js*";
+    await page.route(boardScript, route => route.abort());
     await click("#earNeck summary");
     await page.locator("#earNeck > div").filter({
       hasText: lang === "en" ? "Could not load" : "无法加载",
     }).waitFor();
+    await page.unroute(boardScript);
     await click("#earPlay");
     await page.waitForSelector("#earAnswers button:enabled");
     await click("#earNeck summary");
@@ -97,9 +99,21 @@ try {
     await click("#earNeck summary");
     assert.equal(await range.inputValue(), "9");
     await click("#earNeck .fretRange button:first-of-type");
+    const tapA = () => click('#earNeck [data-string="6"][data-fret="5"]');
+    await page.evaluate(() => {
+      const { resume } = AudioContext.prototype;
+      AudioContext.prototype.resume = function () {
+        AudioContext.prototype.resume = resume;
+        return Promise.reject(new Error("Audio blocked"));
+      };
+    });
+    await tapA();
+    await page.waitForSelector("#earError:not(:empty)");
     await page.evaluate(() => {
       window.tones = [];
+      const { resume } = AudioContext.prototype;
       const { start, stop } = OscillatorNode.prototype;
+      AudioContext.prototype.resume = function () { return this.suspend(); };
       OscillatorNode.prototype.start = function (at) {
         tones.push({ node: this, at });
         return start.call(this, at);
@@ -109,30 +123,39 @@ try {
         if (tone) tone.end = at;
         return stop.call(this, at);
       };
+      window.restoreAudio = () => {
+        AudioContext.prototype.resume = resume;
+        Object.assign(OscillatorNode.prototype, { start, stop });
+      };
     });
-    await click('#earNeck [data-string="6"][data-fret="5"]');
+    await tapA();
     assert.match(await page.innerText("#earNeck .qb-readout"), /A2/);
     await page.waitForFunction(() => tones.length === 1);
+    assert.equal(await page.textContent("#earError"), "");
     await click("#earNeck [data-action=stop]");
-    assert(await page.evaluate(() => tones[0].end <= tones[0].node.context.currentTime + 0.02));
-    await click('#earNeck [data-string="6"][data-fret="5"]');
+    assert(await page.evaluate(() => tones[0].end < tones[0].at));
+    await tapA();
     await page.waitForFunction(() => tones.length === 2);
     await click("#earPlay");
     await page.waitForFunction(() => tones.length === 4);
     await click("#earNeck summary");
     await page.waitForSelector("#earNeck .qb", { state: "detached" });
-    assert(await page.evaluate(() => {
-      const second = tones[3];
-      return second.node.context.currentTime < second.at && second.end > second.at;
-    }), "collapsing the reference preserves the upcoming second interval tone");
+    assert(await page.evaluate(() => tones[3].end > tones[3].at),
+      "collapsing the reference preserves the upcoming second interval tone");
+    await page.evaluate(() => restoreAudio());
     await page.goto(previewUrl("quest"));
     await click(".questTools button:nth-child(3)");
     const pending = page.locator(".questMount [data-qh]");
     assert.equal(await pending.count(), 1);
     await click(".questMount .fretRange button:nth-of-type(2)");
     assert.equal(await pending.count(), 2);
-    await range.selectOption("5");
+    for (const value of ["5", "20", "9", "12", "5"]) {
+      await range.selectOption(value);
+      assert.equal(await pending.count(), Number(value) >= 12 ? 2 : 1);
+    }
     await pending.first().click();
+    await page.waitForSelector(".questMount .qb-neck");
+    assert.equal(await page.locator(".questMount [data-string]").count(), 36);
     await click('[data-string="1"][data-fret="0"]');
     await page.waitForSelector("#quest>h2[data-saved]");
     const data = await page.evaluate(() =>
@@ -148,6 +171,7 @@ try {
     );
     assert.equal(data.pending.length, 3);
     await click("#quest>.earBar button");
+    assert.equal(await page.locator(".questMount .qb").count(), 0);
     await click(".questTools button:nth-child(2)");
     await page.waitForSelector(".qh-grid");
     assert.equal(await page.locator(".qh-grid button").count(), 36);

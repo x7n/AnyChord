@@ -352,60 +352,63 @@ function heatmap(el, ctx, t, flipped = false, limit = fretLimit()) {
     ctx.play([midi]);
   };
 }
-function review(el, ctx, t, limit = fretLimit()) {
+function review(el, ctx, t) {
   let active = true,
     cleanup;
   const pending = ctx.pending.filter(({ event }) => stages.includes(event.mode));
-  const queue = pending.filter(({event}) => !isBoardMode(event.mode) ||
-    question(event.mode, event.level, null, 0, limit, event));
-  const hidden = pending.length - queue.length;
-  const now = Date.now();
-  el.innerHTML =
-    `<h3>${t("到期复习", "Due now")} · ${queue.filter((item) => item.due <= now).length}</h3><p>${t("错题和提示题立即复习。独立答对后依次间隔 10 分钟、1 天、3 天、7 天。", "Review missed or hinted questions immediately. Unaided successes space reviews by 10 minutes, then 1, 3 and 7 days.")}</p>` +
-    (queue.length
-      ? row(
-          queue
-            .map(({ event: e, due }, i) =>
-              button(
-                i,
-                `${i + 1} · ${t(...lessons[e.mode])} L${e.level} ${e.string ? t(`${e.string} 弦`, `S${e.string}`) : ""} · ${due <= now ? t("现在练习", "Practice now") : new Date(due).toLocaleString(t("zh-CN", "en-US"))}`,
-                due <= now ? "qh-primary" : "",
-              ),
-            )
-            .join(""),
-        )
-      : `<p>${t("还没有错题或提示题。", "No missed or hinted questions yet.")}</p>`);
-  if (hidden) {
-    const message = t(`已保留 ${hidden} 道当前范围无法练习的旧题。可扩大范围查看可用题目。`,
-      `${hidden} saved targets are unavailable here. A wider range may make them playable.`);
-    if (!queue.length) el.lastElementChild.remove();
-    el.insertAdjacentHTML("beforeend", "<p>" + message + "</p>");
-  }
-  rangeControl(el, limit, value => { cleanup = review(el, ctx, t, value); }, t);
-  el.onclick = async (e) => {
-    const selected = e.target.closest("[data-qh]");
-    if (!selected) return;
-    el.onclick = null;
-    const retry = queue[Number(selected.dataset.qh)].event;
-    const { mode, level } = retry;
-    const child = document.createElement("div");
-    el.replaceChildren(child);
-    ctx.beginReview?.(retry);
-    const childCtx = { ...ctx, mode, level, retry, limit };
-    if (!isBoardMode(mode)) cleanup = mountHarmony(child, childCtx);
-    else {
-      try {
-        const { mountBoard } = await import("./quest-board.js");
-        if (active) cleanup = mountBoard(child, childCtx);
-      } catch {
-        if (active)
-          child.textContent = t(
-            "无法加载指板练习。",
-            "Could not load board practice.",
-          );
-      }
+  function render(limit) {
+    const queue = pending.filter(({event}) => !isBoardMode(event.mode) ||
+      question(event.mode, event.level, null, 0, limit, event));
+    const hidden = pending.length - queue.length;
+    const now = Date.now();
+    el.innerHTML =
+      `<h3>${t("到期复习", "Due now")} · ${queue.filter((item) => item.due <= now).length}</h3><p>${t("错题和提示题立即复习。独立答对后依次间隔 10 分钟、1 天、3 天、7 天。", "Review missed or hinted questions immediately. Unaided successes space reviews by 10 minutes, then 1, 3 and 7 days.")}</p>` +
+      (queue.length
+        ? row(
+            queue
+              .map(({ event: e, due }, i) =>
+                button(
+                  i,
+                  `${i + 1} · ${t(...lessons[e.mode])} L${e.level} ${e.string ? t(`${e.string} 弦`, `S${e.string}`) : ""} · ${due <= now ? t("现在练习", "Practice now") : new Date(due).toLocaleString(t("zh-CN", "en-US"))}`,
+                  due <= now ? "qh-primary" : "",
+                ),
+              )
+              .join(""),
+          )
+        : `<p>${t("还没有错题或提示题。", "No missed or hinted questions yet.")}</p>`);
+    if (hidden) {
+      const message = t(`已保留 ${hidden} 道当前范围无法练习的旧题。可扩大范围查看可用题目。`,
+        `${hidden} saved targets are unavailable here. A wider range may make them playable.`);
+      if (!queue.length) el.lastElementChild.remove();
+      el.insertAdjacentHTML("beforeend", "<p>" + message + "</p>");
     }
-  };
+    rangeControl(el, limit, render, t);
+    el.onclick = async (e) => {
+      const selected = e.target.closest("[data-qh]");
+      if (!selected) return;
+      el.onclick = null;
+      const retry = queue[Number(selected.dataset.qh)].event;
+      const { mode, level } = retry;
+      const child = document.createElement("div");
+      el.replaceChildren(child);
+      ctx.beginReview?.(retry);
+      const childCtx = { ...ctx, mode, level, retry, limit };
+      if (!isBoardMode(mode)) cleanup = mountHarmony(child, childCtx);
+      else {
+        try {
+          const { mountBoard } = await import("./quest-board.js");
+          if (active) cleanup = mountBoard(child, childCtx);
+        } catch {
+          if (active)
+            child.textContent = t(
+              "无法加载指板练习。",
+              "Could not load board practice.",
+            );
+        }
+      }
+    };
+  }
+  render(fretLimit());
   return () => {
     active = false;
     cleanup?.();

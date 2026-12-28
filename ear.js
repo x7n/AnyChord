@@ -151,6 +151,7 @@ export function earTraining() {
         level: 1,
         locked: () => token !== generation,
         play: notes => {
+          $("#earError").textContent = "";
           boardPlaying = true;
           unlock(ctx => exercise(ctx, [notes]), () => {
             boardPlaying = false;
