@@ -18,6 +18,7 @@ const resources = {
   "低音":"Bass",
   "和弦或级数":"Chord or degree",
   "附加低音":"Added bass",
+  "以下只说明斜线左侧的和弦，不含附加低音。":"This describes the chord before the slash, excluding the added bass.",
   "原位":"Root position",
   "此低音暂无可用指法":"No playable shape found for this bass.",
   "六弦静音，五弦二品 B 最低，根音仍为 G。":"Mute string 6. B at fret 2 on string 5 is the lowest note. G remains the root.",

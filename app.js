@@ -2,7 +2,7 @@ import { musicianship } from "./musicianship.js";
 import { storage, isRecord } from "./storage.js";
 import { studio } from "./studio.js";
 import {listenButton} from "./listen-button.js";
-import {parseChord,convert,bassGrips,bassKind,gripMap,voiceName,gripLabel} from "./slash.js";
+import {parseChord,convert,bassGrips,bassHint,bassKind,gripMap,voiceName,gripLabel} from "./slash.js";
 import { setupLanguage } from "./i18n.js";
 import { study } from "./study.js";
 import { selections, levels, diagramStart, validFavorite } from "./shapes.js";
@@ -109,7 +109,7 @@ function choose(r,n,t,bass="",pc) {
   level = 0;
   picks = selections(r, t);
   if(pc!=null){
-    results=bassGrips({root,type,bassPc,bass});
+    results=bassGrips({root,name,type,bassPc,bass});
     controls();
     render();
     return;
@@ -157,7 +157,7 @@ $("#acc").onclick = () => {
   name = (flat ? flats : pitches)[root];
   if(inversion){
     inversion=tones(root,name,type)[bassPc]??(flat?flats:pitches)[bassPc];
-    results=bassGrips({root,type,bassPc,bass:inversion});
+    results=bassGrips({root,name,type,bassPc,bass:inversion});
   }
   controls();
   render();
@@ -363,7 +363,8 @@ const emptyFavorites = "<p>点击指法右上角的爱心即可收藏到此浏�
 let displayedFavorites;
 function favoriteCards() {
   displayedFavorites = loadFavorites();
-  for (const [saved, r, , t] of Object.values(displayedFavorites)) {
+  for (const [saved, r, n, t] of Object.values(displayedFavorites)) {
+    if (saved.bassName) saved.hint = bassHint(saved, r, n, t);
     const match = selections(r, t).find((v) => v.f.join() === saved.f.join());
     if (match) saved.level = match.level;
   }

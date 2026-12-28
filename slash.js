@@ -129,9 +129,15 @@ export function bassKind(root, type, pc) {
       ? "转位"
       : "附加低音";
 }
+export function bassHint(v, root, name, type) {
+  if (name === "G" && type === "major" && v.bassName === "B" &&
+      v.f.join() === "-1,2,0,0,0,3")
+    return "六弦静音，五弦二品 B 最低，根音仍为 G。";
+  return bassKind(root, type, minimum(v.f) % 12);
+}
 const cache = new Map();
-export function bassGrips({ root, type, bassPc, bass }) {
-  const key = [root, type, bassPc, bass].join(":");
+export function bassGrips({ root, name, type, bassPc, bass }) {
+  const key = [root, name, type, bassPc, bass].join(":");
   if (!cache.has(key)) {
     const list = enumerate(root, type, bassPc);
     if (root === 7 && type === "major" && bassPc === 11) {
@@ -139,17 +145,11 @@ export function bassGrips({ root, type, bassPc, bass }) {
       if (index >= 0) list.unshift(...list.splice(index, 1));
     }
     if (cache.size >= 128) cache.delete(cache.keys().next().value);
-    cache.set(
-      key,
-      list.map((v) => ({
-        ...v,
-        bassName: bass,
-        hint:
-          bass === "B" && v.f.join() === "-1,2,0,0,0,3"
-            ? "六弦静音，五弦二品 B 最低，根音仍为 G。"
-            : bassKind(root, type, bassPc),
-      })),
-    );
+    for (const v of list) {
+      v.bassName = bass;
+      v.hint = bassHint(v, root, name, type);
+    }
+    cache.set(key, list);
   }
   return cache.get(key);
 }

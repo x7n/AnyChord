@@ -63,7 +63,7 @@ export function gripIndex(list, frets) {
 }
 const cache = new Map();
 export function choices(root, type, bassPc) {
-  if(bassPc!=null)return bassGrips({root,type,bassPc,bass:tones(root,flats[root],type)[bassPc]??flats[bassPc]});
+  if(bassPc!=null)return bassGrips({root,name:flats[root],type,bassPc,bass:tones(root,flats[root],type)[bassPc]??flats[bassPc]});
   const key = root + ":" + type;
   if (!cache.has(key)) {
     const list = selections(root, type);

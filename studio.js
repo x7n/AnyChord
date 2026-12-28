@@ -1,6 +1,6 @@
 import {listenButton} from "./listen-button.js";
 import { colorLab } from "./color-lab.js";
-import {gripMap,gripLabel} from "./slash.js";
+import {bassKind,gripMap,gripLabel} from "./slash.js";
 import { choices,sounding } from "./color-model.js";
 import { colorChord } from "./sound.js";
 import { storage, validDate } from "./storage.js";
@@ -93,7 +93,11 @@ function pair(panel, diagram, training) {
         "<p>" +
         notes.join(" · ") +
         "</p>" +
-        (training ? "" : "<p>" + moods[t] + "</p>");
+        (training ? "" : "<p>" +
+          (pc != null && bassKind(r, t, pc) === "附加低音"
+            ? "<strong>以下只说明斜线左侧的和弦，不含附加低音。</strong> "
+            : "") +
+          moods[t] + "</p>");
     }
     data.setQuality = (r, quality) => {
       root.value = r;

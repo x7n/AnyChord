@@ -104,6 +104,15 @@ assert.equal(read("G(7)/B").label, "G7/B");
 assert.equal(read("5(7sus4)/7").label, "G7sus4/B");
 assert.equal(read("G7sus4/B").label, "G7sus4/B");
 assert.equal(read("1(6/9)").label, "C6/9");
+for (const [symbol, hint] of [
+  ["G/B", /根音仍为 G/],
+  ["F♯♯/B", /^转位$/],
+  ["G/B", /根音仍为 G/],
+]) {
+  const first = bassGrips(read(symbol))[0];
+  assert.deepEqual(first.f, [-1, 2, 0, 0, 0, 3]);
+  assert.match(first.hint, hint);
+}
 const cb = voicing(7, "major", "G", bassGrips(read("G/C♭"))[0]);
 assert.deepEqual(cb.notes.map(m => written(m, cb.map, cb.v)),
   ["C♭3", "D3", "G3", "B3", "G4"]);
@@ -289,6 +298,17 @@ try {
         [47, 50, 55, 59, 67],
       );
       await p.click("#bassPractice summary");
+      await p.goto(previewUrl("lab"));
+      const side = p.locator("#lab .side").first();
+      const controls = side.locator("select");
+      await controls.nth(1).selectOption("5");
+      await controls.nth(3).selectOption("4");
+      assert.match(await side.locator("h2").innerText(), /C5\/E/);
+      const scope = en ? /excluding the added bass/ : /不含附加低音/;
+      assert.match(await side.innerText(), scope);
+      await controls.nth(3).selectOption("7");
+      assert.doesNotMatch(await side.innerText(), scope);
+      await check(en);
       console.log(
         width,
         en ? "EN" : "ZH",
