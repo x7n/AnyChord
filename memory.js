@@ -1,9 +1,9 @@
-import {parseChord,convert,splitBass,minimum,gripLabel,bassGrips,gripMap,bassKind} from "./slash.js";
+import {parseChord,convert,minimum,gripLabel,bassGrips,gripMap,bassKind} from "./slash.js";
 import { storage } from "./storage.js";
 import { activities, record } from "./activity.js";
 import {
   strings, pitches, flats, types, fretLabel, tones, steps,
-  keyLabels, keyOptions, keyTonics, qualityAliases,
+  keyLabels, keyOptions, keyTonics,
 } from "./music.js";
 import { selections } from "./shapes.js";
 
@@ -45,8 +45,6 @@ export function readName(input) {
   return { root, suffix: m[3] };
 }
 const aliases = {
-  ...qualityAliases,
-  "": "major",
   maj: "major",
   Maj: "major",
   Maj7: "maj7",
@@ -78,26 +76,16 @@ export function matches(input, q) {
       pitchAt(q.string, q.fret)
     );
   }
-  const normalized=input.normalize("NFKC").replace(/\s/g,"");
-  const [word, low]=splitBass(normalized);
-  const parsed=readName(word);
-  let root,type,bass;
-  if (parsed && !/^[b♭][1-7]/.test(word)){
-    root=parsed.root;
-    type=Object.hasOwn(aliases,parsed.suffix)?aliases[parsed.suffix]:parsed.suffix;
-    if(low!==undefined){
-      const note=readName(low);
-      bass=note&&!note.suffix?note.root:degreePitch(low,q.key??0);
-      if(bass==null)return false;
-    }
-  } else {
-    try{
-      const key=q.key??0;
-      const c=convert(parseChord(normalized,key),key);
-      root=c.root;type=c.type;bass=c.bassPc;
-    } catch { return false; }
+  const normalized = input.normalize("NFKC").replace(/\s/g, "")
+    .replaceAll("𝄫", "bb").replaceAll("𝄪", "##");
+  const key = q.key ?? 0;
+  let chord;
+  try {
+    chord = convert(parseChord(normalized, key, 1, aliases), key);
+  } catch {
+    return false;
   }
-  if(!Object.hasOwn(types,type))return false;
+  const { root, type, bassPc: bass } = chord;
   const actual=minimum(q.v.f)%12;
   if(bass!=null?bass!==actual:actual!==q.root)return false;
   const expected=types[type].slice(2).map(x=>(x+root)%12);

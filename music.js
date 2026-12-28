@@ -151,8 +151,7 @@ function assign(f, lo, hi) {
 }
 export function enumerate(root, type, bassPc) {
   const notes = types[type].slice(2).map((x) => (x + root) % 12);
-  const added = bassPc != null && !notes.includes(bassPc);
-  if (added) notes.push(bassPc);
+  if (bassPc != null && !notes.includes(bassPc)) notes.push(bassPc);
   const options = strings.map((s) => [
     -1,
     ...Array.from({ length: 16 }, (_, i) => i).filter((i) =>
@@ -174,7 +173,6 @@ export function enumerate(root, type, bassPc) {
     const midi = f.map((x, j) => (x < 0 ? -1 : x + strings[j]));
     const played = midi.filter((x) => x >= 0);
     if (bassPc != null && Math.min(...played) % 12 !== bassPc) return;
-    if (added && played.filter(m => m % 12 === bassPc).length !== 1) return;
     if (played.length < (type === "5" ? 2 : 3)) return;
     const holes =
       midi.findLastIndex((x) => x >= 0) -

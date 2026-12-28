@@ -20,15 +20,12 @@ const aliases = {
   "(9)": "9",
   "(5)": "5",
   "(6/9)": "6/9",
-  maj: "major",
-  M7: "maj7",
-  min: "m",
 };
 const accidental = (mark) => (!mark ? 0 : /[b♭降]/.test(mark) ? -1 : 1);
 const symbol = (n) => (n < 0 ? "♭" : n > 0 ? "♯" : "");
 const letters = "CDEFGAB";
 const degreePattern = /^([b♭降#♯升]?)([1-7])/;
-const notePattern = /^([A-Ga-g])([b♭#♯]?)/;
+const notePattern = /^([A-Ga-g])([b♭]{1,2}|[#♯]{1,2}|)/;
 function pitch(text, source) {
   const degree = degreePattern.exec(text);
   if (degree)
@@ -40,28 +37,25 @@ function pitch(text, source) {
   const note = notePattern.exec(text);
   if (!note) return null;
   const letter = note[1].toUpperCase(),
-    change = accidental(note[2]);
+    change = accidental(note[2]) * note[2].length;
   return {
-    name: letter + symbol(change),
+    name: letter + symbol(change).repeat(Math.abs(change)),
     pc: (pitches.indexOf(letter) + change + 12) % 12,
     source,
     size: note[0].length,
   };
 }
-export function splitBass(raw) {
-  // A sixth with added ninth consumes the first slash as part of its quality.
-  const start =
-    raw.match(/^(?:[A-Ga-g][b♭#♯]?|[b♭降#♯升]?[1-7])(?:6\/9|\(6\/9\))/)?.[0]
-      .length ?? 0;
-  const index = raw.indexOf("/", start);
-  return index < 0 ? [raw] : [raw.slice(0, index), raw.slice(index + 1)];
-}
-export function parseChord(raw, source = 0, count = 1) {
-  const [word, low] = splitBass(raw);
-  const base = pitch(word, source);
+export function parseChord(raw, source = 0, count = 1, quizAliases = {}) {
+  const base = pitch(raw, source);
   if (!base) throw Error("请输入和弦音名或一至七级。");
-  const suffix = word.slice(base.size);
-  const type = Object.hasOwn(aliases, suffix) ? aliases[suffix] : suffix;
+  const rest = raw.slice(base.size);
+  const quality = /^(?:6\/9|\(6\/9\))/.exec(rest);
+  const index = rest.indexOf("/", quality?.[0].length ?? 0);
+  const suffix = index < 0 ? rest : rest.slice(0, index);
+  const low = index < 0 ? undefined : rest.slice(index + 1);
+  const type = base.name && Object.hasOwn(quizAliases, suffix)
+    ? quizAliases[suffix]
+    : Object.hasOwn(aliases, suffix) ? aliases[suffix] : suffix;
   if (
     suffix &&
     (!Object.hasOwn(types, type) ||
@@ -117,6 +111,7 @@ export function convert(item, key, tonic = keyTonics[key], plainMajor = false) {
     bassPc: low?.pc,
     label,
     chord: label,
+    query: low ? (plainMajor ? { ...item, type } : item) : null,
     notes: types[type].slice(2).map((step) => map[(root + step) % 12]),
   };
 }

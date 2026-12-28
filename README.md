@@ -108,11 +108,11 @@ Try **Chords → Chord or degree**, **Play → Degree chart** or **Voice leading
 
 Enter `5/7 G/B | G7/B 1/2` in C major, preview, then select D major or G major. The first two entries become A/C♯ or D/F♯. Note names transpose chromatically from the key of the first preview. Editing the input anchors them again. Degree spellings follow the selected scale, including mode changes. For example, in A natural minor `5/7` is Em/G and `5(7)/#7` is E7/G♯. Use #, ♯, b or ♭ for accidentals. Lowercase b before a digit lowers a degree. Use uppercase B for B7. Separate entries such as `1 5/7`. A bare `57` still means two degrees. A bass cannot be a chord, a string of digits or degree 9.
 
-Select a chart tile to change, hear or save its grip. **Analyze voices** imports those choices and restricts both paths to the requested bass. **Bass filter** is also available in the lab, change practice and arrangement comparisons. If the complete chord and requested bass cannot fit the supported guitar shapes, the app reports that limitation. Try E♭maj9/G♭. Non-chord bass notes sound only once. No backing track or timed performance is generated.
+Select a chart tile to change, hear or save its grip. **Analyze voices** imports those choices and restricts both paths to the requested bass. **Bass filter** is also available in the lab, change practice and arrangement comparisons. If the complete chord and requested bass cannot fit the supported guitar shapes, the app reports that limitation. Try E♭maj9/G♭. No backing track or timed performance is generated.
 
 In **Play**, try the six-question **Slash chord drill**. Compare the selected bass with the root in lesson 16 of the original course and lessons 10–15 of the arrangement course. In **Name the chord**, use the actual lowest note for a slash answer. Degrees there use C major. Other ear drills retain their specified root-position targets.
 
-Run `PREVIEW_URL=http://127.0.0.1:5192 npm run test:slash` with the production preview running to check both languages, real oscillator pitches, chord changes, favorites and slash grading.
+Run `PREVIEW_URL=http://127.0.0.1:5287 npm run test:slash` with the production preview running to check both languages, real oscillator pitches, chord changes, favorites and slash grading.
 
 ## Practice a degree chart
 

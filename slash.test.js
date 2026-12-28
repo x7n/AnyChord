@@ -30,6 +30,9 @@ const cases = [
   ["C6/9/E", 0, "C6/9/E", 4],
   ["1(6/9)/3", 0, "C6/9/E", 4],
   ["1/♭7", 0, "C/B♭", 10],
+  ["#1/3", 6, "F♯♯/A♯", 10],
+  ["F##/A##", 0, "F♯♯/A♯♯", 11],
+  ["Abb/Cbb", 0, "A♭♭/C♭♭", 10],
   ["G / B", 0, "G/B", 11],
   ["５／７", 0, "G/B", 11],
 ];
@@ -59,6 +62,11 @@ for (const [token, key, label, pc] of cases) {
 }
 console.log(checked, "bass-constrained shapes");
 for (const token of [
+  "Gmaj/B",
+  "GM7/B",
+  "Gmin/B",
+  "G#b/B",
+  "G/B###",
   "G/",
   "/B",
   "5/0",
@@ -75,6 +83,13 @@ for (const token of [
   "1/F#x",
 ])
   assert.throws(() => parseInput(token), token);
+assert.equal(read("F♯♯6/9/A♯♯").label, "F♯♯6/9/A♯♯");
+assert(bassGrips(read("Am/G")).some(v => v.f.join("") === "302010"));
+const doubled = bassGrips(read("F##/A##"))[0];
+assert(!validFavorite([
+  [7, "F♯♯", "major", ...doubled.f].join("_"),
+  [{ ...doubled, bassName: "A♯" }, 7, "F♯♯", "major"],
+]));
 assert.equal(read("C6/9").label, "C6/9");
 assert.equal(read("G/B", 2, 2).label, "G/B");
 assert.equal(read("G/B", 4, 2).label, "A/C♯");
@@ -88,7 +103,9 @@ assert.deepEqual(
 );
 const q = { root: 7, v: bassGrips(read("5/7"))[0] };
 assert.deepEqual(midi(q.v.f), [47, 50, 55, 59, 67]);
-for (const word of ["G/B", "G/Cb", "5/7"]) assert(matches(word, q), word);
+assert(matches("G(7)/B", { root: 7, v: bassGrips(read("G7/B"))[0] }));
+assert(matches("Gm7♭5/B♭", { root: 7, v: bassGrips(read("Gm7b5/Bb"))[0] }));
+for (const word of ["G/B", "G/Cb", "5/7", "Gmaj/B", "F♯♯/A♯♯"]) assert(matches(word, q), word);
 for (const word of ["G", "G/D", "5/5", "G7/B", "G/B/D"])
   assert(!matches(word, q), word);
 assert(matches("C/D", { root: 0, v: bassGrips(read("1/2"))[0] }));
@@ -211,6 +228,16 @@ try {
       assert.match(await p.textContent("dialog[open]"), /C\/D/);
       await check(en);
       await p.click("#close");
+      await p.click("#primary [data-page=play]");
+      await p.selectOption("[name=tonality]", { index: 0 });
+      await submit("G/B 5/7");
+      await p.click(".practicePart button");
+      await p.click("#largeShape .findGrip");
+      await p.selectOption("#key", { index: 2 });
+      assert.equal(await p.innerText("#summary h2"), "A/C♯");
+      await p.click("#types button:nth-child(3)");
+      await p.selectOption("#key", { index: 7 });
+      assert.equal(await p.innerText("#summary h2"), "D7/F♯");
       await p.click("#primary [data-page=play]");
       await submit("E♭maj9/G♭");
       assert(await p.isDisabled(".practicePart button"));

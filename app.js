@@ -144,7 +144,10 @@ function controls() {
       if (i === list.length) {
         expanded = !expanded;
         controls();
-      } else {query=null;choose(root,name,list[i],inversion,bassPc);}
+      } else {
+        if (inversion) query = { ...query, type: list[i] };
+        choose(root, name, list[i], inversion, bassPc);
+      }
     },
   );
 }
@@ -174,7 +177,6 @@ $("#symbolForm").onsubmit=(event)=>{
     $("#symbolError").textContent="";
     loadQuery();
   }catch(error){
-    query=null;
     $("#symbolError").textContent=error.message;
   }
 };
@@ -443,17 +445,12 @@ study({
   buttons,
   diagram,
   lookup(key, chord) {
-    query=null;
+    query = chord.query;
     $("#key").selectedIndex = key;
     keyChange();
+    if (query) return;
     all = false;
-    choose(
-      chord.root,
-      chord.name,
-      chord.type,
-      chord.bassPc==null?"":chord.bass,
-      chord.bassPc,
-    );
+    choose(chord.root, chord.name, chord.type);
   },
 });
 setupLanguage();
