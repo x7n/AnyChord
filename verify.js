@@ -181,13 +181,15 @@ try {
     assert.match(await btns.nth(161).innerText(), /一品/);
     await tab(4);
     await click("#modes button:first-child");
-    await p.selectOption("#low", { index: 24 });
+    assert.equal(await p.locator("#board button").count(), width === 1360 ? 36 : 126);
+    await p.selectOption("#high", "20");
+    await p.selectOption("#low", { index: 20 });
     await click("#another");
-    assert.match(await p.innerText("#prompt"), /二十四品/);
+    assert.match(await p.innerText("#prompt"), /二十品/);
     const target = await p.locator("#board [aria-current]").boundingBox();
     assert(target.x > 40 && target.x + target.width <= width);
     await fits();
-    await click('[aria-label="一弦二十四品"]');
+    await click('[aria-label="一弦十二品"]');
 
     const keycap = (label) =>
       p
@@ -211,9 +213,9 @@ try {
         .map(Number);
     const prompt = () => p.innerText("#prompt");
     const pos = () => p.locator("#boardScroll").evaluate((el) => el.scrollLeft);
-    assert.equal(await p.locator("#board button").count(), 150);
-    assert.equal(await p.locator("#board .inlay").count(), 12);
-    assert.equal(await p.locator("#board button span:empty").count(), 150);
+    assert.equal(await p.locator("#board button").count(), 126);
+    assert.equal(await p.locator("#board .inlay").count(), 9);
+    assert.equal(await p.locator("#board button span:empty").count(), 126);
     assert.equal(await p.locator("#pad button").count(), 21);
     assert(!(await p.isVisible("#guessForm")));
     await click("#answerMode button:first-child");
@@ -225,7 +227,7 @@ try {
       same = await prompt(),
       left = await pos();
     await p.getByRole("button", { name: "显示全部音阶", exact: true }).click();
-    assert.equal(await p.locator("#board span:not(:empty)").count(), 150);
+    assert.equal(await p.locator("#board span:not(:empty)").count(), 126);
     const boardRows = () => p.locator("#board strong").allTextContents();
     const original = await boardRows();
     assert.equal(original[0], "一弦");
@@ -251,7 +253,7 @@ try {
     assert.equal(await pos(), left);
     assert.equal(
       await p.getAttribute("#board [aria-current]", "aria-label"),
-      "一弦二十四品 3",
+      "一弦十二品 3",
     );
     assert.equal(await p.innerText("#board [aria-current]"), "3");
     await p.selectOption("#noteKey", { index: 2 });
@@ -260,10 +262,10 @@ try {
     assert.equal(await prompt(), same);
     assert.equal(await pos(), left);
     await tap("E");
-    assert.match(await p.innerText("#feedback"), /不计分.*2 个八度/);
+    assert.match(await p.innerText("#feedback"), /不计分.*1 个八度/);
     assert.deepEqual(await metric(), [good, total]);
     await click("#another");
-    await click('[aria-label="一弦二十四品"]');
+    await click('[aria-label="一弦十二品"]');
     const natural = await keycap("C").evaluate((b) => getComputedStyle(b).backgroundColor);
     await tap("C");
     await tap("D");
@@ -275,7 +277,7 @@ try {
     await tap("E");
     await checkPad("correct");
     await tap("C");
-    assert.match(await p.innerText("#feedback"), /改对.*2 个八度/);
+    assert.match(await p.innerText("#feedback"), /改对.*1 个八度/);
     assert.deepEqual(await metric(), [good, total + 1]);
     await p.waitForFunction(
       (s) => document.querySelector("#prompt").textContent !== s,
@@ -286,7 +288,7 @@ try {
     await click("#answerMode button:last-child");
     await tap("2");
     await checkPad("correct");
-    assert.match(await p.innerText("#feedback"), /正确.*2 个八度/);
+    assert.match(await p.innerText("#feedback"), /正确.*1 个八度/);
     assert(await p.isDisabled("#review"));
     await p.selectOption("#noteKey", { index: 0 });
     await click('[aria-label="六弦二品"]');
@@ -296,7 +298,7 @@ try {
     await click('[aria-label="三弦三品"]');
     await tap("B♭");
     assert.match(await p.innerText("#feedback"), /正确/);
-    await click('[aria-label="一弦二十四品"]');
+    await click('[aria-label="一弦十二品"]');
     await click("#reveal");
     assert(await p.isDisabled("#reveal"));
     await click("#review");
@@ -360,7 +362,7 @@ try {
   phone.on("pageerror", (e) => errors.push(e.message));
   await phone.goto(previewUrl());
   await phone.tap("#primary [data-page=notes]");
-  await phone.tap('[aria-label="六弦二十四品"]');
+  await phone.tap('[aria-label="六弦空弦"]');
   await phone.locator("#boardScroll").evaluate((el) => el.scrollIntoView());
   const y = async () => (await phone.locator("#pad").boundingBox()).y;
   const initial = await y();

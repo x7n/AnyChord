@@ -1,3 +1,4 @@
+import { fretLimit, rangeControl } from "./fret-range.js";
 import {parseChord,convert,minimum,gripLabel,bassGrips,gripMap,voiceName,bassKind} from "./slash.js";
 import { storage } from "./storage.js";
 import { activities, record } from "./activity.js";
@@ -228,49 +229,10 @@ export function memory(diagram, buttons) {
     start,
     active = false,
     elapsed = 0;
-  for (const el of [$("#low"), $("#high")])
-    el.innerHTML = Array.from(
-      { length: 25 },
-      (_, f) => "<option>" + fretLabel(f) + "</option>",
-    ).join("");
-  $("#high").selectedIndex = 24;
   const stringNames = ["六弦", "五弦", "四弦", "三弦", "二弦", "一弦"];
-  board.innerHTML =
-    "<b>弦序</b>" +
-    Array.from({ length: 25 }, (_, f) => "<b>" + fretLabel(f) + "</b>").join(
-      "",
-    );
-  for (let s = 5; s >= 0; s--) {
-    board.insertAdjacentHTML(
-      "beforeend",
-      "<strong>" + stringNames[s] + "</strong>",
-    );
-    for (let f = 0; f <= 24; f++) {
-      const b = document.createElement("button");
-      b.setAttribute("aria-label", stringNames[s] + fretLabel(f));
-      b.onclick = () => {
-        if (current?.string !== s || current.fret !== f)
-          ask({ key: key.selectedIndex, string: s, fret: f });
-      };
-      if (
-        (s === 3 && [3, 5, 7, 9, 15, 17, 19, 21].includes(f)) ||
-        ([4, 2].includes(s) && [12, 24].includes(f))
-      )
-        b.className = "inlay";
-      b.style.setProperty("--gauge", [5, 4, 3, 2, 1.5, 1][s] + "px");
-      if (s <= 2) b.classList.add("wound");
-      b.append(document.createElement("span"));
-      cells.push({ b, s, f });
-      board.append(b);
-    }
-  }
   // Keep the cell references in pitch order while reversing whole DOM rows.
   const flip = $("#flipStrings");
   const preference = "anychord-low-string-first";
-  const rows = Array.from(board.querySelectorAll("strong"), (label, i) => [
-    label,
-    ...cells.slice(i * 25, i * 25 + 25).map((cell) => cell.b),
-  ]);
   const scroller = board.parentElement;
   function revealFocus(control) {
     queueMicrotask(() => {
@@ -289,7 +251,58 @@ export function memory(diagram, buttons) {
       board.append(...row);
     scroller.scrollLeft = left;
   }
-  orient(storage.getItem(preference, ["true", "false"]) === "true");
+  let rows, limitFret;
+  const low = $("#low");
+  function rebuild(value) {
+    limitFret = value;
+    const min = Math.min(value, Math.max(0, low.selectedIndex));
+    low.innerHTML = Array.from({ length: value + 1 }, (_, f) => "<option>" + fretLabel(f) + "</option>").join("");
+    low.selectedIndex = min;
+    $("#noteRange").replaceChildren();
+    rangeControl($("#noteRange"), value, (n) => {
+      rebuild(n);
+      changeNote();
+    }, (zh) => zh, "high");
+    board.dataset.short = value === 5;
+    board.style.gridTemplateColumns = "var(--string-width) 44px repeat(" + value + ", minmax(44px, 1fr))";
+    cells.length = 0;
+    board.innerHTML =
+      "<b>弦序</b>" +
+      Array.from({ length: limitFret + 1 }, (_, f) => "<b>" + fretLabel(f) + "</b>").join(
+        "",
+      );
+    for (let s = 5; s >= 0; s--) {
+      board.insertAdjacentHTML(
+        "beforeend",
+        "<strong>" + stringNames[s] + "</strong>",
+      );
+      for (let f = 0; f <= limitFret; f++) {
+        const b = document.createElement("button");
+        b.setAttribute("aria-label", stringNames[s] + fretLabel(f));
+        b.onclick = () => {
+          if (current?.string !== s || current.fret !== f)
+            changeNote(() => ask({ key: key.selectedIndex, string: s, fret: f }));
+        };
+        if (
+          (s === 3 && [3, 5, 7, 9, 15, 17, 19].includes(f)) ||
+          ([4, 2].includes(s) && f === 12)
+        )
+          b.className = "inlay";
+        if (!f) b.classList.add("nut");
+        b.style.setProperty("--gauge", [5, 4, 3, 2, 1.5, 1][s] + "px");
+        if (s <= 2) b.classList.add("wound");
+        b.append(document.createElement("span"));
+        cells.push({ b, s, f });
+        board.append(b);
+      }
+    }
+    rows = Array.from(board.querySelectorAll("strong"), (label, i) => [
+      label,
+      ...cells.slice(i * (limitFret + 1), (i + 1) * (limitFret + 1)).map((cell) => cell.b),
+    ]);
+    orient(storage.getItem(preference, ["true", "false"]) === "true");
+  }
+  rebuild(fretLimit());
   flip.onclick = () => {
     const reversed = !board.classList.contains("reversed");
     orient(reversed);
@@ -297,7 +310,7 @@ export function memory(diagram, buttons) {
   };
   function paint() {
     const k = key.selectedIndex;
-    $("#prompt").textContent =
+    $("#prompt").textContent = number > limit ? "已完成" :
       stringNames[current.string] +
       " · " +
       fretLabel(current.fret) +
@@ -306,7 +319,7 @@ export function memory(diagram, buttons) {
       keyLabels[k] +
       "，1 是主音 " +
       keyTonics[k] +
-      "。按所选音阶从 1 数到 7，每品升一个半音。♯ 升半音，♭ 降半音，例如 ♯1 和 ♭2 等音。范围仅限制随机出题。";
+      "。按所选音阶从 1 数到 7，每品升一个半音。♯ 升半音，♭ 降半音，例如 ♯1 和 ♭2 等音。随机起品只限制随机出题的最低品。";
     for (const { b, s, f } of cells) {
       const degree = shown ? degrees(pitchAt(s, f), k)[0] : "";
       b.firstChild.textContent = degree;
@@ -329,8 +342,11 @@ export function memory(diagram, buttons) {
     paint();
   };
   key.onchange = () => {
-    ask({ ...current, key: key.selectedIndex }, false, assisted);
+    changeNote(() => ask({ ...current, key: key.selectedIndex }, false, assisted));
   };
+  function availableMisses() {
+    return [...states[mode].wrong.values()].filter(q => mode || q.fret <= limitFret);
+  }
   function stats() {
     const a = states[mode];
     $("#results").textContent =
@@ -342,12 +358,12 @@ export function memory(diagram, buttons) {
       (a.total ? Math.round((100 * a.correct) / a.total) + "%" : "—") +
       " · 平均 " +
       (a.total ? (a.ms / a.total / 1000).toFixed(1) + " 秒" : "—");
-    $("#review").disabled = !a.wrong.size;
-    $("#review").textContent = "错题复练 (" + a.wrong.size + ")";
+    const count = availableMisses().length;
+    $("#review").disabled = !count;
+    $("#review").textContent = "错题复练 (" + count + ")";
   }
   function ask(q, center = true, usedHint = false) {
     clearTimeout(timer);
-    if (number > limit) number = 1;
     roundMode.textContent = rounds[mode] ? "自由练习" : "六题挑战";
     $("#memory .actions strong").textContent = rounds[mode] ? number + " / " + limit : "自由练习 · 不限题数";
     $("#another").textContent = "下一题";
@@ -368,7 +384,7 @@ export function memory(diagram, buttons) {
       key.selectedIndex = q.key;
       assisted = shown || usedHint;
       paint();
-      const target = cells[(5 - q.string) * 25 + q.fret].b;
+      const target = cells[(5 - q.string) * (limitFret + 1) + q.fret].b;
       board.querySelector("[aria-current]")?.removeAttribute("aria-current");
       target.setAttribute("aria-current", "true");
       const focused = board.querySelector("button:focus-visible");
@@ -437,7 +453,7 @@ export function memory(diagram, buttons) {
       );
     if (mode) return ask(sample(pool.filter((q) => id(q) !== prev)));
     const min = $("#low").selectedIndex,
-      max = $("#high").selectedIndex;
+      max = limitFret;
     const choices = [];
     for (let string = 0; string < 6; string++)
       for (let fret = min; fret <= max; fret++)
@@ -552,9 +568,9 @@ export function memory(diagram, buttons) {
         Math.floor(q.fret / 12) +
         " 个八度加 " +
         (q.fret % 12) +
-        " 个半音。与同弦" +
-        fretLabel(q.fret >= 12 ? q.fret - 12 : q.fret + 12) +
-        "相差一个八度。";
+        " 个半音。";
+      const octave = q.fret >= 12 ? q.fret - 12 : q.fret + 12;
+      if (octave <= limitFret) why += "与同弦" + fretLabel(octave) + "相差一个八度。";
     }
     $("#feedback").textContent =
       (practice
@@ -592,7 +608,7 @@ export function memory(diagram, buttons) {
     // other frets. Keep their keyboard focus on that fret.
     timer = setTimeout(rounds[mode] ? advance : next, hit ? (mode ? 3600 : 1600) : 5200);
   }
-  function advance() {
+  function step() {
     clearTimeout(timer);
     if (rounds[mode] && number === limit) {
       number++;
@@ -607,6 +623,10 @@ export function memory(diagram, buttons) {
       return;
     }
     number = !rounds[mode] || number > limit ? 1 : number + 1;
+  }
+  function advance() {
+    step();
+    if (number > limit) return;
     next();
     focusQuestion();
   }
@@ -614,17 +634,23 @@ export function memory(diagram, buttons) {
   $("#review").onclick = () => {
     number = 1;
     if (!mode) shown = false;
-    ask(sample([...states[mode].wrong.values()]));
+    ask(sample(availableMisses()));
     focusQuestion();
   };
-  for (const el of [$("#low"), $("#high")])
-    el.onchange = () => {
-      if ($("#low").selectedIndex > $("#high").selectedIndex)
-        (el === $("#low") ? $("#high") : $("#low")).selectedIndex =
-          el.selectedIndex;
-      next();
-    };
+  function changeNote(select = next) {
+    if (rounds[0] && !first && number <= limit) step();
+    if (number <= limit) return select();
+    board.querySelector("[aria-current]")?.removeAttribute("aria-current");
+    $("#feedback").textContent = "";
+    paint();
+    stats();
+  }
+  low.onchange = () => changeNote();
   return (visible, selected) => {
+    if (visible && selected === 0 && limitFret !== fretLimit()) {
+      rebuild(fretLimit());
+      if (!mode) changeNote();
+    }
     if (visible && (!current || mode !== selected)) change(selected);
     if (visible && !active) {
       if (!first && number <= limit) schedule();

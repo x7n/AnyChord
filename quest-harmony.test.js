@@ -227,7 +227,9 @@ try {
     await page.locator('[data-qh^="answer-"]:enabled').first().click();
     assert.equal(await page.evaluate(() => events.length), 4);
     await page.evaluate(() => mount("heatmap", events));
-    assert.equal(await page.locator(".qh-grid button").count(), 150);
+    assert.equal(await page.locator(".qh-grid button").count(), 36);
+    await page.selectOption(".fretRange select", "20");
+    assert.equal(await page.locator(".qh-grid button").count(), 126);
     if (width === 360) {
       for (const first of [1, 6]) {
         if (first === 6) await click("flip");
@@ -242,10 +244,10 @@ try {
         assert.equal(labels[1], first + " · E");
       }
     }
-    await click("1-24");
-    assert.match(await page.innerText(".qh-feedback"), /^E6 /);
+    await click("1-20");
+    assert.match(await page.innerText(".qh-feedback"), /^C6 /);
     await check();
-    assert.deepEqual(await page.evaluate(() => plays.at(-1)), [88]);
+    assert.deepEqual(await page.evaluate(() => plays.at(-1)), [84]);
     for (const [mode, target, string, wrong, right] of [
       ["build", "h1:A:major:-:1", 4, 1, 2],
       ["transform", "h1:A:m:major:3", 2, 0, 1],
@@ -324,7 +326,7 @@ try {
     ]);
     assert.deepEqual(await page.evaluate(() => events.slice(-3).map(e => e.target)),
       ["h1:A:major:-:2", "h1:A:major:-:3", "h1:A:major:-:4"]);
-    const original = { ...event, mode: "interval", target: "board:unchanged" };
+    const original = { ...event, mode: "interval", target: "board1|exact|0|24|59|3|0" };
     await page.evaluate((e) => mount("review", [e]), original);
     await click("0");
     await page.waitForFunction(() => window.restored);

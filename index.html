@@ -186,16 +186,8 @@
                   >调性
                   <select id="noteKey"></select
                 ></label>
-                <div>
-                  <label
-                    >从
-                    <select id="low"></select
-                  ></label>
-                  <label
-                    >到
-                    <select id="high"></select
-                  ></label>
-                </div>
+                <div id="noteRange"></div>
+                <label>随机起品<select id="low"></select></label>
                 <button id="flipStrings" aria-pressed="false">
                   ↕ 翻转弦序
                 </button>
@@ -272,6 +264,7 @@
             <span>首答正确 / 总题数</span><b id="earScore"></b>
             <button id="earReview"><span id="earToggle"></span><b id="earCount"></b></button>
           </div>
+          <details id="earNeck"><summary>指板试听</summary><div></div></details>
         </section>
         <div id="profile" hidden>
           <h1>个人中心</h1>

@@ -935,11 +935,8 @@ figcaption p {
 }
 #board {
   display: grid;
-  grid-template-columns: var(--string-width) 44px repeat(8, 48px) repeat(8, 44px) repeat(
-      8,
-      41px
-    );
-  width: max-content;
+  width: 100%;
+  min-width: min-content;
   background:
     linear-gradient(
       180deg,
@@ -993,7 +990,7 @@ figcaption p {
     )
     right / 5px 100% no-repeat;
 }
-#board button:nth-child(26n + 2) {
+#board button.nut {
   background:
     linear-gradient(
         90deg,
@@ -1165,15 +1162,6 @@ figcaption p {
   color: white;
 }
 
-@media (min-width: 1220px) {
-  #board {
-    width: 100%;
-    grid-template-columns: var(--string-width) 44px repeat(8, 1.1fr) repeat(8, 1fr) repeat(
-        8,
-        0.92fr
-      );
-  }
-}
 #boardArea:not([hidden]) ~ #feedback {
   line-height: 1.5;
 }
@@ -2092,7 +2080,7 @@ aside #saved:hover {
 .earBar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
 .earBar h1 { margin:0 auto 0 0; font-size:24px; }
 .earBar label:not([hidden]) { display:grid; gap:4px; font-size:13px; }
-#listening button:not([hidden]), #listening select {
+#listening button:not([hidden], #earNeck button), #listening select:not(#earNeck select) {
   min-height:44px; height:auto; border:1px solid #bccfc6; padding:8px 12px; white-space:normal;
 }
 #listening button:disabled { cursor:default; color:#52645e; background:#f5f7f6; }
@@ -2128,7 +2116,7 @@ aside #saved:hover {
 /* Shared rosewood fingerboard */
 .fingerboard {
   position:relative; isolation:isolate; display:grid; grid-template-rows:30px repeat(6,46px);
-  min-width:100%; width:max-content; border-radius:10px; overflow:clip;
+  min-width:min-content; width:100%; border-radius:10px; overflow:clip;
   color:#fff3dd; font:600 12px/1 system-ui;
   background:repeating-linear-gradient(178deg,#210e0633 0 1px,transparent 2px 7px),
     linear-gradient(#27130775,#4c230944,#18090185),url("/grain.svg"),linear-gradient(#311b13,#985b35 27%,#713f28 58%,#422116);
@@ -2191,3 +2179,23 @@ aside #saved:hover {
 #practiceForm label:last-child{margin-bottom:0}
 .practicePart .chartError{color:#923b1d;padding:6px;overflow-wrap:anywhere;min-width:0;font-weight:bold}
 .chartError span{display:block;font-weight:normal}
+
+.fretRange, .fretRange label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.fretRange { margin: 5px 0; font-size: 14px; }
+.fretRange button, .fretRange select {
+  min-height: 36px;
+  min-width: 36px;
+  padding: 4px 7px;
+}
+.fretRange button[aria-pressed="true"] { background: #185344; color: white; }
+#earNeck summary { cursor: pointer; padding: 10px 0; }
+
+.fretRange label select { min-width: 55px; padding: 4px 22px 4px 7px; background-position: right 5px center; }
+#earNeck .qb-scroll { margin-inline: -5px; max-width: none; }
+#board[data-short=true] button { height: 50px; }
+.fingerboard[data-short=true] { grid-template-rows: 30px repeat(6, 50px); font-size: 13px; }

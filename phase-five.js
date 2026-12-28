@@ -101,7 +101,10 @@ try {
       assert.match(await p.innerText(".questMount h3"), /· 0$/);
       await map();
       await tools(1);
-      await click('[data-string="6"][data-fret="24"]');
+      await p.waitForSelector(".qb-neck");
+      assert.equal(await p.locator("[data-string]").count(), 36);
+      await click(".qb .fretRange button:last-child");
+      await click('[data-string="6"][data-fret="20"]');
       await layout();
       await map();
       await tools(2);

@@ -1,3 +1,5 @@
+import { fretLimit, rangeControl } from "./fret-range.js";
+import { question } from "./quest-positions.js";
 import { neckHTML, pluck } from "./quest-neck.js";
 import { english } from "./i18n.js";
 import { isBoardMode, lessons, stages } from "./quest-lessons.js";
@@ -35,6 +37,7 @@ function drill(el, ctx, t) {
   const { mode, level, retry } = ctx;
   const pool = questions(mode, level);
   const qualityName = (q) => t(types[q][0], english(types[q][0]));
+  let limit = ctx.limit ?? fretLimit();
   let flipped = false,
     skipped,
     assembly = [],
@@ -156,7 +159,7 @@ function drill(el, ctx, t) {
             .join(""),
         )
       : grid(
-          5,
+          limit + 1,
           t,
           (s, f, label) => {
             const current = visibleNotes.find(
@@ -211,6 +214,13 @@ function drill(el, ctx, t) {
     const scroll = el.querySelector(".qh-scroll")?.scrollLeft || 0;
     el.innerHTML = `<h3>${title}</h3><p>${instruction}</p>${row(controls)}<div role="status">${hint && !done ? `<p>${clue}</p>` : ""}${feedback}</div>${choices}${color ? `<h4>${t("对比试听", "Compare by ear")}</h4>` + row(options.map((o) => button("compare-" + o, "▶ " + chordLabel(root, o) + " · " + qualityName(o) + (done || hint ? " · " + formula(o) : ""))).join("")) : ""}`;
     if (scroll) el.querySelector(".qh-scroll").scrollLeft = scroll;
+    if (!color && !retry) {
+      const group = rangeControl(el, limit, value => {
+        limit = value;
+        render();
+      }, t);
+      if (done) for (const control of group.querySelectorAll("select, button")) control.disabled = true;
+    }
     el.onclick = (e) => {
       const action = e.target.closest("button")?.dataset.qh;
       if (!action) return;
@@ -281,10 +291,10 @@ function drill(el, ctx, t) {
   next();
 }
 
-function heatmap(el, ctx, t, flipped = false) {
+function heatmap(el, ctx, t, flipped = false, limit = fretLimit()) {
   const cells = new Map();
   for (const e of ctx.history) {
-    if (e.string == null || e.fret == null) continue;
+    if (e.string == null || e.fret == null || e.fret > limit) continue;
     const key = e.string + "-" + e.fret;
     if (!cells.has(key)) cells.set(key, []);
     cells.get(key).push(e);
@@ -297,7 +307,7 @@ function heatmap(el, ctx, t, flipped = false) {
         )
       : t("暂无记录", "No attempts yet");
   const board = grid(
-    25,
+    limit + 1,
     t,
     (s, f, label) => {
       const key = s + "-" + f,
@@ -321,14 +331,15 @@ function heatmap(el, ctx, t, flipped = false) {
     flipped,
   );
   el.innerHTML = `<h3>${t("全部练习", "All practice")}</h3><p>${metrics(stats(ctx.history))}</p>
- <p>${t("每格显示选择该弦和品位时的正确率。点格试听并查看记录，左右滑动至 24 品。", "Each cell shows accuracy for taps on that string and fret. Tap to hear a note and inspect its history. Scroll across to fret 24.")}</p>
+ <p>${t("每格显示选择该弦和品位时的正确率。点格试听并查看记录。", "Each cell shows accuracy for taps on that string and fret. Tap to hear a note and inspect its history.")}</p>
  ${row(["empty", "new", "low", "mid", "high"].map((band, i) => `<span class="qh-${band}">${t(["未练", "不足 5 次", "需巩固", "进步中", "熟练"][i], ["Unseen", "Under 5", "Practice", "Improving", "Fluent"][i])}</span>`).join(""))}
  <p class="qh-feedback" role="status">${t("熟练度综合正确率、用时、提示率和次数。", "Fluency weighs accuracy, time, hints and sample size.")}</p>${row(button("flip", t("翻转弦序", "Flip strings")))}${board}`;
+  rangeControl(el, limit, value => heatmap(el, ctx, t, flipped, value), t);
   el.onclick = (e) => {
     const cell = e.target.closest("[data-qh]");
     if (!cell) return;
-    if (cell.dataset.qh === "flip") return heatmap(el, ctx, t, !flipped);
-    el.querySelector('[aria-pressed="true"]')?.setAttribute(
+    if (cell.dataset.qh === "flip") return heatmap(el, ctx, t, !flipped, limit);
+    el.querySelector('.qh-grid [aria-pressed="true"]')?.setAttribute(
       "aria-pressed",
       "false",
     );
@@ -344,47 +355,60 @@ function heatmap(el, ctx, t, flipped = false) {
 function review(el, ctx, t) {
   let active = true,
     cleanup;
-  const queue = ctx.pending.filter(({ event }) => stages.includes(event.mode));
-  const now = Date.now();
-  el.innerHTML =
-    `<h3>${t("到期复习", "Due now")} · ${queue.filter((item) => item.due <= now).length}</h3><p>${t("错题和提示题立即复习。独立答对后依次间隔 10 分钟、1 天、3 天、7 天。", "Review missed or hinted questions immediately. Unaided successes space reviews by 10 minutes, then 1, 3 and 7 days.")}</p>` +
-    (queue.length
-      ? row(
-          queue
-            .map(({ event: e, due }, i) =>
-              button(
-                i,
-                `${i + 1} · ${t(...lessons[e.mode])} L${e.level} ${e.string ? t(`${e.string} 弦`, `S${e.string}`) : ""} · ${due <= now ? t("现在练习", "Practice now") : new Date(due).toLocaleString(t("zh-CN", "en-US"))}`,
-                due <= now ? "qh-primary" : "",
-              ),
-            )
-            .join(""),
-        )
-      : `<p>${t("还没有错题或提示题。", "No missed or hinted questions yet.")}</p>`);
-  el.onclick = async (e) => {
-    const selected = e.target.closest("[data-qh]");
-    if (!selected) return;
-    el.onclick = null;
-    const retry = queue[Number(selected.dataset.qh)].event;
-    const { mode, level } = retry;
-    const child = document.createElement("div");
-    el.replaceChildren(child);
-    ctx.beginReview?.(retry);
-    const childCtx = { ...ctx, mode, level, retry };
-    if (!isBoardMode(mode)) cleanup = mountHarmony(child, childCtx);
-    else {
-      try {
-        const { mountBoard } = await import("./quest-board.js");
-        if (active) cleanup = mountBoard(child, childCtx);
-      } catch {
-        if (active)
-          child.textContent = t(
-            "无法加载指板练习。",
-            "Could not load board practice.",
-          );
-      }
+  const pending = ctx.pending.filter(({ event }) => stages.includes(event.mode));
+  function render(limit) {
+    const queue = pending.filter(({event}) => !isBoardMode(event.mode) ||
+      question(event.mode, event.level, null, 0, limit, event));
+    const hidden = pending.length - queue.length;
+    const now = Date.now();
+    el.innerHTML =
+      `<h3>${t("到期复习", "Due now")} · ${queue.filter((item) => item.due <= now).length}</h3><p>${t("错题和提示题立即复习。独立答对后依次间隔 10 分钟、1 天、3 天、7 天。", "Review missed or hinted questions immediately. Unaided successes space reviews by 10 minutes, then 1, 3 and 7 days.")}</p>` +
+      (queue.length
+        ? row(
+            queue
+              .map(({ event: e, due }, i) =>
+                button(
+                  i,
+                  `${i + 1} · ${t(...lessons[e.mode])} L${e.level} ${e.string ? t(`${e.string} 弦`, `S${e.string}`) : ""} · ${due <= now ? t("现在练习", "Practice now") : new Date(due).toLocaleString(t("zh-CN", "en-US"))}`,
+                  due <= now ? "qh-primary" : "",
+                ),
+              )
+              .join(""),
+          )
+        : `<p>${t("还没有错题或提示题。", "No missed or hinted questions yet.")}</p>`);
+    if (hidden) {
+      const message = t(`已保留 ${hidden} 道当前范围无法练习的旧题。可扩大范围查看可用题目。`,
+        `${hidden} saved targets are unavailable here. A wider range may make them playable.`);
+      if (!queue.length) el.lastElementChild.remove();
+      el.insertAdjacentHTML("beforeend", "<p>" + message + "</p>");
     }
-  };
+    rangeControl(el, limit, render, t);
+    el.onclick = async (e) => {
+      const selected = e.target.closest("[data-qh]");
+      if (!selected) return;
+      el.onclick = null;
+      const retry = queue[Number(selected.dataset.qh)].event;
+      const { mode, level } = retry;
+      const child = document.createElement("div");
+      el.replaceChildren(child);
+      ctx.beginReview?.(retry);
+      const childCtx = { ...ctx, mode, level, retry, limit };
+      if (!isBoardMode(mode)) cleanup = mountHarmony(child, childCtx);
+      else {
+        try {
+          const { mountBoard } = await import("./quest-board.js");
+          if (active) cleanup = mountBoard(child, childCtx);
+        } catch {
+          if (active)
+            child.textContent = t(
+              "无法加载指板练习。",
+              "Could not load board practice.",
+            );
+        }
+      }
+    };
+  }
+  render(fretLimit());
   return () => {
     active = false;
     cleanup?.();
