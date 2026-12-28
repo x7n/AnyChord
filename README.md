@@ -92,7 +92,27 @@ The transposition demonstration moves open C up two frets. Strings 3 and 1 must 
 ### Two ways to read degrees
 
 - **Progressions** spells out chord qualities relative to the parallel major scale. A plain number means major. In `1–5–6m–4`, the `m` specifies minor. A flat lowers the indicated degree. `5(7)` means a dominant seventh on degree 5. `5/7` means a chord on 5 with degree 7 in the bass.
-- **Degree chart** infers a diatonic triad for each bare digit in the selected major or natural minor scale. Degree 1 is always the tonic. In minor, a bare `1` produces a minor triad. Slash bass notation from the progression viewer is not part of the chart input syntax.
+- **Degree chart** infers a diatonic triad for each bare digit in the selected major or natural minor scale. Degree 1 is always the tonic. In minor, a bare `1` produces a minor triad. An altered root defaults to major unless a quality follows. The bass after a slash is a single note or degree, never another chord.
+
+## Slash chords and bass practice
+
+Try **Chords → Chord or degree**, **Play → Degree chart** or **Voice leading**. Use a note name or scale degree on either side. The left side sets the root and quality. The right side pins the lowest sounding pitch class. The bass is checked using the actual octave on every string.
+
+| Input in C major | Result | What to listen for |
+| --- | --- | --- |
+| `5/7` or `G/B` | G/B | B is the third. The first choice x20003 mutes string 6, puts B2 on string 5 at fret 2, leaves strings 4–2 open and frets string 1 at fret 3. G remains the root. |
+| `5(7)/7` or `G7/B` | G7/B | Same bass with an added F in the harmony. |
+| `1/3`, `4/6` | C/E, F/A | Both are first inversions. |
+| `6m/5`, `1/2` | Am/G, C/D | An added bass outside the named triad. Am/G also sounds like Am7 with G lowest. |
+| `C6/9`, `1(6/9)/3` | C6/9, C6/9/E | The slash within 6/9 belongs to the quality. A following slash introduces the bass. |
+
+Enter `5/7 G/B | G7/B 1/2` in C major, preview, then select D major or G major. The first two entries become A/C♯ or D/F♯. Note names transpose chromatically from the key of the first preview. Editing the input anchors them again. Degree spellings follow the selected scale, including mode changes. For example, in A natural minor `5/7` is Em/G and `5(7)/#7` is E7/G♯. Use #, ♯, b or ♭ for accidentals. Lowercase b before a digit lowers a degree. Use uppercase B for B7. Separate entries such as `1 5/7`. A bare `57` still means two degrees. A bass cannot be a chord, a string of digits or degree 9.
+
+Select a chart tile to change, hear or save its grip. **Analyze voices** imports those choices and restricts both paths to the requested bass. **Bass filter** is also available in the lab, change practice and arrangement comparisons. If the complete chord and requested bass cannot fit the supported guitar shapes, the app reports that limitation. Try E♭maj9/G♭. Non-chord bass notes sound only once. No backing track or timed performance is generated.
+
+In **Play**, try the six-question **Slash chord drill**. Compare the selected bass with the root in lesson 16 of the original course and lessons 10–15 of the arrangement course. In **Name the chord**, use the actual lowest note for a slash answer. Degrees there use C major. Other ear drills retain their specified root-position targets.
+
+Run `PREVIEW_URL=http://127.0.0.1:5192 npm run test:slash` with the production preview running to check both languages, real oscillator pitches, chord changes, favorites and slash grading.
 
 ## Practice a degree chart
 

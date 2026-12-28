@@ -28,6 +28,7 @@ const open = {
 // Reference voicings with root in bass. Shift the entire grip, including
 // its barre, to the lowest fully fretted position for the requested root.
 const movable = {
+  "6/9": ["x32233/031124 五弦根音", "87778x/211130 六弦根音"],
   major: [
     "133211/134211 E型横按",
     "x13331/012341 A型横按",
@@ -157,6 +158,12 @@ export function validFavorite([key, args]) {
   const expected = types[type].slice(2)
     .filter((step) => !omitted || step !== 7)
     .map((step) => (root + step) % 12);
+  if (v.bassName != null) {
+    const pc = Math.min(...f.map((x,i)=>x<0?Infinity:strings[i]+x))%12;
+    if (typeof v.bassName!=="string" || !/^[A-G][♯♭]{0,2}$/.test(v.bassName) ||
+        spell(v.bassName,1,pc)!==v.bassName) return false;
+    if (!expected.includes(pc)) expected.push(pc);
+  }
   const played = new Set(notes.filter((n) => n >= 0));
   if (played.size !== expected.length || !expected.every((n) => played.has(n))) return false;
 

@@ -1,17 +1,16 @@
+import { bassDrill } from "./bass-drill.js";
 import { record } from "./activity.js";
-import {
-  types, spell, fretLabel, steps, qualityAt, chordLabel,
-  keyOptions, keyTonics, qualityAliases,
-} from "./music.js";
+import { fretLabel, keyOptions, keyTonics } from "./music.js";
 import { selections, levels, diagramStart } from "./shapes.js";
-
-const aliases = {
-  ...qualityAliases,
-  "m7♭5": "m7b5",
-  "(7)": "7",
-};
-export function parseInput(input) {
-  const source = input.normalize("NFKC").replace(/[—–−]/g, "-").trim();
+import { parseChord, convert, bassGrips, bassKind } from "./slash.js";
+import { listenButton } from "./listen-button.js";
+export { convert };
+export function parseInput(input, sourceKey = 0) {
+  const source = input
+    .normalize("NFKC")
+    .replace(/[—–−]/g, "-")
+    .replace(/[ \t]*\/[ \t]*/g, "/")
+    .trim();
   if (!source) throw Error("请先输入级数。");
   const groups = source
     .split(/\r?\n/)
@@ -33,46 +32,25 @@ export function parseInput(input) {
         return items.map((raw) => {
           if (++count > 2048)
             throw Error("一次最多查看 2048 个和弦，请分段输入。");
-          const match = /^([1-7])(.*)$/.exec(raw);
-          if (!match)
-            throw Error("第 " + count + " 项「" + raw + "」请用 1 到 7 开头。");
-          const suffix = match[2];
-          const type = Object.hasOwn(aliases, suffix)
-            ? aliases[suffix]
-            : suffix;
-          if (suffix && (!Object.hasOwn(types, type) || /^\d/.test(suffix)))
-            throw Error(
-              "第 " +
-                count +
-                " 项「" +
-                raw +
-                "」性质不清。请把和弦分开，属七写成 5属七 或 5(7)，纯数字只作连写。",
-            );
-          return { raw, degree: +match[1], type };
+          return parseChord(raw, sourceKey, count);
         });
       }),
     };
   });
 }
-export function convert(item, key, tonic) {
-  const i = item.degree - 1,
-    root = (key + steps(key)[i]) % 12,
-    type = item.type || qualityAt(key, i);
-  const name = spell(tonic, i + 1, root);
-  return { root, type, name, label: chordLabel(name, type) };
-}
-
-export function practice(diagram) {
+export function practice(diagram, lookup, favorite) {
+  bassDrill(document.querySelector("#bassDrill"), diagram);
   const form = document.querySelector("#practiceForm"),
     key = form.elements.tonality;
   const grid = document.querySelector("#practiceGrid"),
     status = document.querySelector("#practiceStatus");
   const reset = document.querySelector("#restore");
   key.innerHTML = keyOptions;
-  let groups = [];
+  let groups = [],
+    sourceKey = 0;
   const analyze = document.createElement("button");
-  analyze.textContent="分析声部";
-  analyze.dataset.page="arrange";
+  analyze.textContent = "分析声部";
+  analyze.dataset.page = "arrange";
   status.after(analyze);
   function render() {
     const k = key.selectedIndex,
@@ -82,9 +60,12 @@ export function practice(diagram) {
     const select = modal.querySelector("select");
     const large = modal.querySelector("#largeShape");
     document.querySelector("#dismiss").onclick = () => modal.close();
-    const chart=[];
-    analyze.hidden=!groups.length;
-    analyze.onclick=()=>document.dispatchEvent(new CustomEvent("analyzeChart",{detail:{chart,key:k}}));
+    const chart = [];
+    analyze.hidden = !groups.length;
+    analyze.onclick = () =>
+      document.dispatchEvent(
+        new CustomEvent("analyzeChart", { detail: { chart, key: k } }),
+      );
     let part, lastLine;
     for (const { line, bar, items } of groups) {
       if (lastLine !== line) {
@@ -94,18 +75,32 @@ export function practice(diagram) {
         lastLine = line;
       }
       for (const [j, item] of items.entries()) {
-        const { root, type, name, label } = convert(item, k, tonic);
-        const choices = selections(root, type).sort(
-          (a, b) => a.level - b.level || a.pos - b.pos,
-        );
+        const chord = convert(item, k, tonic);
+        const { root, type, name, label, bassPc } = chord;
+        const choices =
+          bassPc != null
+            ? bassGrips(chord)
+            : selections(root, type).sort(
+                (a, b) => a.level - b.level || a.pos - b.pos,
+              );
         const btn = document.createElement("button");
         if (bar && j === 0) btn.className = "barline";
         part.append(btn);
         let index = 0;
-        const entry={item};
+        const entry = { item };
         chart.push(entry);
+        if (!choices.length) {
+          btn.disabled = true;
+          btn.innerHTML =
+            "<b>" +
+            item.raw +
+            " · " +
+            label +
+            "</b><br><span>此低音暂无可用指法</span>";
+          continue;
+        }
         function show() {
-          entry.f=choices[index].f;
+          entry.f = choices[index].f;
           const v = choices[index];
           btn.innerHTML =
             "<b>" +
@@ -113,6 +108,9 @@ export function practice(diagram) {
             " · " +
             label +
             "</b>" +
+            (bassPc != null
+              ? "<span>" + bassKind(root, type, bassPc) + "</span>"
+              : "") +
             diagram(v, root, name, type, "compact") +
             "<span>" +
             fretLabel(diagramStart(v)) +
@@ -131,14 +129,24 @@ export function practice(diagram) {
                 " · " +
                 levels[v.level] +
                 " · " +
-                v.hint +
+                (bassPc == null ? v.hint : bassKind(root, type, bassPc)) +
                 "</option>",
             )
             .join("");
           select.selectedIndex = index;
           select.onchange = () => {
             index = select.selectedIndex;
-            large.innerHTML = diagram(choices[index], root, name, type);
+            const v = choices[index];
+            large.innerHTML =
+              diagram(v, root, name, type, "normal", "practice-grip") +
+              listenButton(v, "practice-grip") +
+              (bassPc != null ? "<p>" + v.hint + "</p>" : "") +
+              '<button class="findGrip">查和弦</button>';
+            large.append(favorite(v, root, name, type));
+            large.querySelector(".findGrip").onclick = () => {
+              modal.close();
+              lookup(k, chord);
+            };
             show();
           };
           select.onchange();
@@ -163,7 +171,8 @@ export function practice(diagram) {
   form.onsubmit = (e) => {
     e.preventDefault();
     try {
-      groups = parseInput(form.elements.numbers.value);
+      if (!groups.length) sourceKey = key.selectedIndex;
+      groups = parseInput(form.elements.numbers.value, sourceKey);
       record("play");
       status.textContent =
         groups.length +

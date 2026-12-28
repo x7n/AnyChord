@@ -22,6 +22,7 @@ export const formulas = {
   "7sus4": [0, 5, 7, 10],
   9: [0, 4, 7, 10, 2],
   maj9: [0, 4, 7, 11, 2],
+  "6/9":[0,4,7,9,2],
   m9: [0, 3, 7, 10, 2],
 };
 export function represents(label, notes) {

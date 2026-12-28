@@ -64,5 +64,5 @@ export function colorLab(panel, diagram, sides, stop, preset) {
     controls.querySelector("#colorCue").textContent = "";
     update();
   });
-  arrange(diagram, stop, () => sides.map((s) => [s.r, s.t, s.index]));
+  arrange(diagram, stop, () => sides.map((s) => s.pc==null?[s.r,s.t,s.index]:[s.r,s.t,s.index,s.pc]));
 }

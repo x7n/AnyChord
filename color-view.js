@@ -1,8 +1,8 @@
 import { choices, formula, sounding, written } from "./color-model.js";
 import { fretLabel, types } from "./music.js";
 export const t = (zh, en) => (document.documentElement.lang === "en" ? en : zh);
-export function gripOptions({ root, type, map }) {
-  return choices(root, type).map(
+export function gripOptions({ root, type, map, list=choices(root,type) }) {
+  return list.map(
     (v, i) => [fretLabel(v.pos), written(sounding(v.f)[0], map), i + 1].join(" · "),
   );
 }
@@ -34,7 +34,7 @@ export function describe({ notes, map, root, type }, other) {
   const bass = notes[0] % 12;
   const inversion = types[type].slice(2).indexOf((bass - root + 12) % 12);
   const position =
-    inversion === 0
+    inversion<0?t("附加低音","Added bass"):inversion === 0
       ? t("原位", "Root position")
       : t("转位", "Inversion") + " " + inversion;
   return (

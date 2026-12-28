@@ -1,8 +1,9 @@
+import {parseChord,convert,splitBass,minimum,gripLabel,bassGrips,gripMap,bassKind} from "./slash.js";
 import { storage } from "./storage.js";
 import { activities, record } from "./activity.js";
 import {
   strings, pitches, flats, types, fretLabel, tones, steps,
-  chordLabel, keyLabels, keyOptions, keyTonics, qualityAliases,
+  keyLabels, keyOptions, keyTonics, qualityAliases,
 } from "./music.js";
 import { selections } from "./shapes.js";
 
@@ -77,18 +78,31 @@ export function matches(input, q) {
       pitchAt(q.string, q.fret)
     );
   }
-  const [word, bass, ...extra] = input.split("/");
-  const parsed = readName(word);
-  if (!parsed || extra.length) return false;
-  if (bass !== undefined) {
-    const low = readName(bass);
-    if (!low || low.suffix || low.root !== q.root) return false;
+  const normalized=input.normalize("NFKC").replace(/\s/g,"");
+  const [word, low]=splitBass(normalized);
+  const parsed=readName(word);
+  let root,type,bass;
+  if (parsed && !/^[b♭][1-7]/.test(word)){
+    root=parsed.root;
+    type=Object.hasOwn(aliases,parsed.suffix)?aliases[parsed.suffix]:parsed.suffix;
+    if(low!==undefined){
+      const note=readName(low);
+      bass=note&&!note.suffix?note.root:degreePitch(low,q.key??0);
+      if(bass==null)return false;
+    }
+  } else {
+    try{
+      const key=q.key??0;
+      const c=convert(parseChord(normalized,key),key);
+      root=c.root;type=c.type;bass=c.bassPc;
+    } catch { return false; }
   }
-  const { root, suffix } = parsed;
-  const type = Object.hasOwn(aliases, suffix) ? aliases[suffix] : suffix;
-  return (
-    Object.hasOwn(types, type) && chordSet(root, types[type]) === sounding(q.v)
-  );
+  if(!Object.hasOwn(types,type))return false;
+  const actual=minimum(q.v.f)%12;
+  if(bass!=null?bass!==actual:actual!==q.root)return false;
+  const expected=types[type].slice(2).map(x=>(x+root)%12);
+  if(bass!=null)expected.push(bass);
+  return setKey(expected)===sounding(q.v);
 }
 const pool = [];
 for (let root = 0; root < 12; root++)
@@ -116,13 +130,18 @@ for (let r = 0; r < 12; r++)
     const key = chordSet(r, t);
     interpretations.set(key, (interpretations.get(key) || 0) + 1);
   }
-const chordName = (q) => chordLabel(flats[q.root], q.type);
+const chordName = (q) => gripLabel(q.v,q.root,flats[q.root],q.type);
 export function reverseTargets(grips) {
   const unique = grips.filter((q) => interpretations.get(sounding(q.v)) === 1);
   const sounds = new Set(unique.map((q) => sounding(q.v)));
   return sounds.size >= 4 ? unique : [];
 }
 export const reversePool = reverseTargets(pool);
+// Name-the-chord questions require a stated bass for these non-root voicings.
+for(const raw of ["G/B","G7/B","C/E","F/A","Am/G","C/D","C6/9/E"]){
+  const c=convert(parseChord(raw),0);
+  pool.push({root:c.root,type:c.type,v:bassGrips(c)[0]});
+}
 export function alternatives(target) {
   const used = new Set([sounding(target.v)]);
   const candidates = reversePool
@@ -430,7 +449,7 @@ export function memory(diagram, buttons) {
     if (mode === 1) {
       answer.placeholder = "如 C、F#m、Bbmaj7";
       $("#rules").textContent =
-        "接受等音与同音集的其他和弦名。大小写有区别，m 表示小三，M 表示大三。";
+        "接受等音与同音集的其他和弦名。大小写有区别，m 表示小三，M 表示大三。指定低音题请写斜线，如 G/B。级数答案以 C 大调为准。";
     } else if (mode === 2) {
       $("#rules").textContent =
         "四张图中只有一张符合目标和弦。点错可重选，只记首答。";
@@ -493,15 +512,14 @@ export function memory(diagram, buttons) {
       const n = [1, 3, 8, 10].includes(q.root)
           ? flats[q.root]
           : pitches[q.root],
-        map = tones(q.root, n, q.type);
+        map = gripMap(q.v,q.root,n,q.type);
       why =
-        chordLabel(n, q.type) +
+        gripLabel(q.v,q.root,n,q.type) +
         " · " +
         types[q.type][0] +
         "。从低到高 " +
-        q.v.notes
-          .filter((x) => x >= 0)
-          .map((x) => map[x])
+        q.v.f.flatMap((x,i)=>x<0?[]:[x+strings[i]]).sort((a,b)=>a-b)
+          .map((x) => map[x%12])
           .join("、") +
         "。去掉重复音，以 " +
         n +
@@ -513,6 +531,7 @@ export function memory(diagram, buttons) {
           .map((x) => map[(x + q.root) % 12])
           .join("、") +
         "。同音集可有其他解释。";
+      if(q.v.bassName)why=gripLabel(q.v,q.root,n,q.type)+" · "+bassKind(q.root,q.type,minimum(q.v.f)%12)+" · "+q.v.bassName;
       $("#anonymous").innerHTML = diagram(q.v, q.root, n, q.type, "normal", "guessDiagram");
     } else {
       const base = pitchAt(q.string, 0),

@@ -1,6 +1,7 @@
+import { bassGrips, bassKind } from "./slash.js";
 import {
   choices,
-  grip,
+  voicing,
   lanes,
   motion,
   written,
@@ -17,24 +18,49 @@ export function chartTool({ t, play, diagram, select, btn }) {
     draft = progression,
     applied = progression,
     draftKey = 0,
+    sourceKey = 0,
     chart = [],
     paths = [[], []],
     page = 0;
   const size = 8;
+  function available(chord) {
+    return chord.bassPc == null
+      ? choices(chord.root, chord.type)
+      : bassGrips(chord);
+  }
+  function model(i, p) {
+    const chord = convert(chart[i], key);
+    const list = available(chord);
+    const v = list[paths[p][i]];
+    return v
+      ? { ...voicing(chord.root, chord.type, chord.name, v), list }
+      : null;
+  }
   function apply(parsed, entries, preserve = false) {
-    const sample = !entries && draftKey === 0 &&
+    const sample =
+      !entries &&
+      draftKey === 0 &&
       parsed.map((x) => x.raw).join(" ") === progression;
     paths = paths.map((path, p) =>
       parsed.map((item, i) => {
-        const { root, type } = convert(item, draftKey, keyTonics[draftKey]);
+        const chord = convert(item, draftKey);
+        const { root, type, bassPc } = chord;
         if (preserve && chart[i]) {
           const prev = convert(chart[i], key, keyTonics[key]);
-          if (prev.root === root && prev.type === type) return path[i];
+          if (
+            prev.root === root &&
+            prev.type === type &&
+            prev.bassPc === bassPc
+          )
+            return path[i];
         }
         const f = sample ? routes[p][i].v.f : entries?.[i].f;
-        if (!f) return p;
-        const index = gripIndex(choices(root, type), f);
-        return p && !sample ? Number(index !== 1) : index;
+        const list = available(chord);
+        if (!f) return list.length > 1 ? p : 0;
+        const index = gripIndex(list, f);
+        return p && !sample && list.length > 1
+          ? Number(index !== 1)
+          : Math.max(0, index);
       }),
     );
     key = draftKey;
@@ -82,14 +108,19 @@ export function chartTool({ t, play, diagram, select, btn }) {
       maps.querySelector("[data-act=next]").disabled =
         start + size >= chart.length;
       paths.forEach((path, p) => {
-        const at = (i) => {
-          const { root, name, type } = convert(chart[i], key, keyTonics[key]);
-          return grip([root, type, path[i]], name);
-        };
+        const at = (i) => model(i, p);
         const cells = slice.map((item, j) => {
           const i = start + j,
             g = at(i),
             prev = i ? at(i - 1) : null;
+          if (!g)
+            return (
+              "<article><b>" +
+              item.raw +
+              " · " +
+              convert(item, key).label +
+              "</b><p>此低音暂无可用指法</p></article>"
+            );
           const before = prev ? lanes(prev) : [];
           const values = lanes(g);
           const contrary =
@@ -112,11 +143,18 @@ export function chartTool({ t, play, diagram, select, btn }) {
             "<article><b>" +
             (i + 1) +
             " · " +
-            item.degree +
+            item.raw +
             " · " +
             g.chord +
-            "</b>" +
-            select("grip-" + p + "-" + i, t("指法", "Grip"), gripOptions(g), path[i]) +
+            "</b><p>" +
+            bassKind(g.root, g.type, g.bass) +
+            "</p>" +
+            select(
+              "grip-" + p + "-" + i,
+              t("指法", "Grip"),
+              gripOptions(g),
+              path[i],
+            ) +
             diagram(g.v, g.root, g.name, g.type, "compact") +
             btn("play-" + p + "-" + i, "▶ " + g.chord) +
             lines +
@@ -140,19 +178,24 @@ export function chartTool({ t, play, diagram, select, btn }) {
       draft = input.value;
       draftKey = host.querySelector("select").selectedIndex;
       try {
-        apply(parseInput(draft).flatMap((g) => g.items), undefined, preserve);
+        apply(
+          parseInput(draft, sourceKey).flatMap((g) => g.items),
+          undefined,
+          preserve,
+        );
         host.querySelector("[role=status]").textContent = "";
         draw();
       } catch {
         maps.replaceChildren();
         host.querySelector("[role=status]").textContent = t(
-          "检查级数。例：1 2m7 5(7) 1maj7，最多 2048 项。",
-          "Check the degrees. Try 1 2m7 5(7) 1maj7, up to 2,048 entries.",
+          "检查和弦与低音，例如 1 5/7 G7/B 1maj7。斜线后只写一个音名或一至七级，最多 2048 项。",
+          "Check the chord and bass. Try 1 5/7 G7/B 1maj7. Use one note or degree from 1 to 7 after the slash. Limit 2,048 entries.",
         );
       }
     }
     host.oninput = (e) => {
       if (e.target === input) {
+        sourceKey = draftKey;
         draft = input.value;
         maps.replaceChildren();
       }
@@ -168,6 +211,7 @@ export function chartTool({ t, play, diagram, select, btn }) {
       const act = e.target.dataset.act;
       if (!act) return;
       if (act === "sample") {
+        sourceKey = 0;
         input.value = progression;
         host.querySelector("select").selectedIndex = 0;
         analyze(false);
@@ -180,8 +224,7 @@ export function chartTool({ t, play, diagram, select, btn }) {
         return;
       }
       const [, p, i] = act.split("-");
-      const { root, type } = convert(chart[i], key, keyTonics[key]);
-      play(grip([root, type, paths[p][i]]).notes);
+      play(model(+i, +p).notes);
     };
     if (draft === applied && draftKey === key) draw();
   }
@@ -190,6 +233,10 @@ export function chartTool({ t, play, diagram, select, btn }) {
     importChart(detail) {
       draftKey = detail.key;
       const parsed = detail.chart.map((x) => x.item);
+      sourceKey =
+        parsed.find((x) => x.base.name)?.base.source ??
+        parsed.find((x) => x.bass?.name)?.bass.source ??
+        detail.key;
       draft = parsed.map((x) => x.raw).join(" ");
       apply(parsed, detail.chart);
     },

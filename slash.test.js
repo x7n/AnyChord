@@ -1,0 +1,239 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { previewUrl } from "./preview-url.js";
+import { parseInput, convert } from "./practice.js";
+import { bassGrips, bassKind } from "./slash.js";
+import { validFavorite } from "./shapes.js";
+import { matches } from "./memory.js";
+import { frequencies } from "./sound.js";
+import { resolve } from "./harmony.js";
+
+const read = (s, key = 0, from = 0) =>
+  convert(parseInput(s, from)[0].items[0], key);
+const midi = (f) =>
+  f.flatMap((n, i) => (n < 0 ? [] : [[40, 45, 50, 55, 59, 64][i] + n]));
+const cases = [
+  ["5/7", 0, "G/B", 11],
+  ["G/B", 0, "G/B", 11],
+  ["G7/B", 0, "G7/B", 11],
+  ["5/7", 2, "A/C♯", 1],
+  ["G/B", 2, "A/C♯", 1],
+  ["5/7", 7, "D/F♯", 6],
+  ["G/B", 7, "D/F♯", 6],
+  ["1/3", 0, "C/E", 4],
+  ["4/6", 0, "F/A", 9],
+  ["6m/5", 0, "Am/G", 7],
+  ["1/2", 0, "C/D", 2],
+  ["5/7", 21, "Em/G", 7],
+  ["5(7)/#7", 21, "E7/G♯", 8],
+  ["5属七/7", 0, "G7/B", 11],
+  ["C6/9/E", 0, "C6/9/E", 4],
+  ["1(6/9)/3", 0, "C6/9/E", 4],
+  ["1/♭7", 0, "C/B♭", 10],
+  ["G / B", 0, "G/B", 11],
+  ["５／７", 0, "G/B", 11],
+];
+let checked = 0;
+for (const [token, key, label, pc] of cases) {
+  const chord = read(token, key);
+  assert.equal(chord.label, label);
+  const list = bassGrips(chord);
+  assert(list.length > 1, label);
+  for (const v of list) {
+    const expected = midi(v.f);
+    assert.equal(Math.min(...expected) % 12, pc, label);
+    assert.deepEqual(
+      frequencies(v.f).map((h) => Math.round(69 + 12 * Math.log2(h / 440))),
+      expected,
+    );
+    const { root, name, type } = chord;
+    assert(
+      validFavorite([
+        [root, name, type, ...v.f].join("_"),
+        [v, root, name, type],
+      ]),
+      label + " " + v.f,
+    );
+    checked++;
+  }
+}
+console.log(checked, "bass-constrained shapes");
+for (const token of [
+  "G/",
+  "/B",
+  "5/0",
+  "5/8",
+  "5/77",
+  "15/7",
+  "57/7",
+  "G/B/D",
+  "G7/Bm",
+  "C6/9/",
+  "5//7",
+  "5/7sus4",
+  "1/2|",
+  "1/F#x",
+])
+  assert.throws(() => parseInput(token), token);
+assert.equal(read("C6/9").label, "C6/9");
+assert.equal(read("G/B", 2, 2).label, "G/B");
+assert.equal(read("G/B", 4, 2).label, "A/C♯");
+assert.equal(resolve(2, "D", "5/7").chord, "A/C♯");
+assert.equal(bassGrips(read("E♭maj9/G♭")).length, 0);
+assert.equal(bassKind(9, "m", 7), "附加低音");
+assert.equal(bassKind(7, "major", 11), "转位");
+assert.deepEqual(
+  parseInput("1564 | G/B\n57").map((g) => g.items.length),
+  [4, 1, 2],
+);
+const q = { root: 7, v: bassGrips(read("5/7"))[0] };
+assert.deepEqual(midi(q.v.f), [47, 50, 55, 59, 67]);
+for (const word of ["G/B", "G/Cb", "5/7"]) assert(matches(word, q), word);
+for (const word of ["G", "G/D", "5/5", "G7/B", "G/B/D"])
+  assert(!matches(word, q), word);
+assert(matches("C/D", { root: 0, v: bassGrips(read("1/2"))[0] }));
+assert(matches("C6/9/E", { root: 0, v: bassGrips(read("C6/9/E"))[0] }));
+
+const browser = await chromium.launch({ channel: "chrome" });
+try {
+  for (const width of [320, 1360]) {
+    const p = await browser.newPage({
+      viewport: { width, height: 840 },
+      isMobile: width < 500,
+      hasTouch: width < 500,
+    });
+    const errors = [];
+    p.on("pageerror", (e) => errors.push(e.message));
+    p.setDefaultTimeout(5000);
+    await p.addInitScript(() => {
+      const start = OscillatorNode.prototype.start;
+      window.pitchLog = [];
+      OscillatorNode.prototype.start = function (...args) {
+        pitchLog.push(
+          Math.round(69 + 12 * Math.log2(this.frequency.value / 440)),
+        );
+        return start.apply(this, args);
+      };
+    });
+    const check = async (en) => {
+      assert.deepEqual(errors, []);
+      if (en)
+        assert.deepEqual(
+          (await p.innerText("body"))
+            .split("\n")
+            .filter((x) => /[一-龥]/.test(x.replaceAll("中文", ""))),
+          [],
+        );
+      assert(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth + 1,
+        ),
+      );
+    };
+    const sound = async (selector, bass) => {
+      await p.evaluate(() => (pitchLog.length = 0));
+      await p.click(selector);
+      await p.waitForFunction(() => pitchLog.length);
+      const notes = await p.evaluate(() => pitchLog);
+      assert.equal(Math.min(...notes) % 12, bass);
+      return notes;
+    };
+    for (const en of [false, true]) {
+      await p.goto(previewUrl("play"));
+      await p.click(en ? "[data-lang=en]" : "[data-lang=zh-CN]");
+      const form = "#practiceForm";
+      await p.selectOption("[name=tonality]", { index: 0 });
+      const submit = async (s) => {
+        await p.fill(form + " textarea", s);
+        await p.click(form + " [type=submit]");
+      };
+      await submit("5/7 G/B G7/B | 1/3 4/6 6m/5 1/2 C6/9/E");
+      await check(en);
+      const labels = () => p.locator(".practicePart b").allTextContents();
+      assert.deepEqual(
+        (await labels()).map((x) => x.split(" · ")[1]),
+        ["G/B", "G/B", "G7/B", "C/E", "F/A", "Am/G", "C/D", "C6/9/E"],
+      );
+      for (const [key, label] of [
+        [2, "A/C♯"],
+        [7, "D/F♯"],
+        [0, "G/B"],
+      ]) {
+        await p.selectOption("[name=tonality]", { index: key });
+        assert.deepEqual((await labels()).slice(0, 2), [
+          "5/7 · " + label,
+          "G/B · " + label,
+        ]);
+      }
+      await p.click(".practicePart button");
+      await check(en);
+      assert.deepEqual(
+        await sound("#largeShape .hear", 11),
+        [47, 50, 55, 59, 67],
+      );
+      await p.selectOption("#gripDialog select", { index: 1 });
+      const second = await sound("#largeShape .hear", 11);
+      await p.click("#dismiss");
+      await p.click("#practice [data-page=arrange]");
+      await check(en);
+      assert.deepEqual(await sound("[data-act=play-0-0]", 11), second);
+      await p.selectOption("[data-field=grip-0-0]", { index: 0 });
+      assert.deepEqual(
+        await sound("[data-act=play-0-0]", 11),
+        [47, 50, 55, 59, 67],
+      );
+      await p.selectOption("[data-field=key]", { index: 2 });
+      await sound("[data-act=play-1-1]", 1);
+      await p.click("#primary [data-page=chords]");
+      await p.selectOption("#key", { index: 0 });
+      for (const [symbol, pc] of [
+        ["G/B", 11],
+        ["C/D", 2],
+      ]) {
+        await p.fill("#symbol", symbol);
+        await p.click("#symbolForm button");
+        await check(en);
+        assert.equal(await p.innerText("#summary h2"), symbol);
+        await sound("#grid .hear", pc);
+        if (symbol === "G/B")
+          assert.equal(
+            await p.getAttribute("#grid .hear", "data-sound"),
+            "-1,2,0,0,0,3",
+          );
+        if (
+          (await p.getAttribute("#grid [data-key]", "aria-pressed")) === "false"
+        )
+          await p.click("#grid [data-key]");
+      }
+      await p.reload();
+      await p.click("#saved");
+      assert.match(await p.textContent("dialog[open]"), /G\/B/);
+      assert.match(await p.textContent("dialog[open]"), /C\/D/);
+      await check(en);
+      await p.click("#close");
+      await p.click("#primary [data-page=play]");
+      await submit("E♭maj9/G♭");
+      assert(await p.isDisabled(".practicePart button"));
+      await check(en);
+      await submit("5//7");
+      assert.equal(await p.locator(".practicePart button").count(), 0);
+      await check(en);
+      await p.click("#bassPractice summary");
+      await p.click("#bassDrill button");
+      await check(en);
+      assert.deepEqual(
+        await sound("#bassDrill .hear", 11),
+        [47, 50, 55, 59, 67],
+      );
+      await p.click("#bassPractice summary");
+      console.log(
+        width,
+        en ? "EN" : "ZH",
+        "chart, sound, import, saved grips, fallback and drill OK",
+      );
+    }
+    await p.close();
+  }
+} finally {
+  await browser.close();
+}

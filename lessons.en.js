@@ -123,7 +123,7 @@ export const lessonsEn = [
   [
     "Inversions and the actual bass",
     "The root names the chord and the lowest sounding pitch determines inversion. C, C/E and C/G all contain C E G. The bass is the root, third or fifth respectively. C/E is first inversion and C/G second inversion. A slash can also specify a bass note outside the chord.",
-    "Leave out string 5 in open C and start with E on string 4 at fret 2 for C/E. In the descending-bass Canon variation, G/B puts B between C and A. If a bassist plays a lower G, your guitar's G/B shape alone won't change the inversion of the whole band.",
+    "In C major, 5/7 is G/B. Mute string 6, fret string 5 at fret 2 for bass B, leave strings 4–2 open and fret string 1 at fret 3. G is still the root. In D major the same degrees give A/C♯, in G major D/F♯. E belongs to C in C/E, while D is an added bass in C/D. In a band, check the lowest note played by the bassist too.",
     "Does an E-shaped C at fret 8 necessarily have a higher bass than open C?",
     "No. String 6 at fret 8 and string 5 at fret 3 both sound C3. A higher position may change just the upper register. Open the descending-bass progression to check the slash notes.",
   ],

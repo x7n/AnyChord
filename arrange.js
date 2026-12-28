@@ -44,10 +44,10 @@ const keys = Object.keys(types);
 function validPick(x) {
   return (
     Array.isArray(x) &&
-    x.length === 3 &&
+    (x.length === 3 || (x.length===4 && valid(x[3],12))) &&
     valid(x[0], 12) &&
     keys.includes(x[1]) &&
-    valid(x[2], choices(x[0], x[1]).length)
+    valid(x[2], choices(x[0], x[1],x[3]).length)
   );
 }
 function validEntry(x, fields) {
@@ -192,6 +192,7 @@ export function arrange(diagram, stop, lab) {
           keys.map((k) => types[k][0]),
           keys.indexOf(g.type),
         ) +
+        select("bass"+i,t("指定低音","Bass filter"),[t("不限","Any"),...flats],(active[i][3]??-1)+1)+
         select("pos" + i, t("指法", "Grip"), gripOptions(g), active[i][2]);
       const info = basic ? { ...g, notes: notes(i) } : g;
       return (
@@ -266,6 +267,7 @@ export function arrange(diagram, stop, lab) {
             "Fixed C3 root, no doublings, ninths voiced above the octave.",
           ) +
           "</p>";
+      if (data.id>=9 && data.id<=14) html+='<details><summary>G/B · 5/7</summary><p>'+t("在 C 大调中，5/7 的根音是五级 G，七级 B 在最低声部。只听两种 G，找出五弦二品的 B。再到声部分析试 1/3 4/6 6m/5 1/2。后两项低音不属于左侧三和弦。","In C major, 5/7 keeps degree 5 (G) as root with degree 7 (B) below it. Compare two G grips and locate B at fret 2 on string 5. Try 1/3 4/6 6m/5 1/2 in Voice leading. The final two bass notes fall outside their triads.")+'</p>'+btn("listenG","▶ G")+btn("listenB","▶ G/B")+'</details>';
       if (current[5] === "route")
         html +=
           "<p>" +
@@ -434,8 +436,28 @@ export function arrange(diagram, stop, lab) {
       if (field.startsWith("ctx")) ctx[i] = index;
       else {
         const p = pair[i];
-        if (field.startsWith("pos")) p[2] = index;
-        else if (field.startsWith("root"))
+        if(field.startsWith("bass")){
+          const pick=[p[0],p[1],0];
+          if(index)pick.push(index-1);
+          if(!choices(pick[0],pick[1],pick[3]).length){
+            e.target.selectedIndex=(p[3]??-1)+1;
+            status.textContent=t("此低音暂无可用指法","No playable shape found for this bass.");
+            return;
+          }
+          pair[i]=pick;
+        }
+        else if (field.startsWith("pos")) p[2] = index;
+        else if (p.length===4) {
+          const changeRoot=field.startsWith("root");
+          const r=changeRoot?index:p[0],quality=changeRoot?p[1]:keys[index];
+          const bass=(p[3]+r-p[0]+12)%12;
+          if(!choices(r,quality,bass).length){
+            e.target.selectedIndex=changeRoot?p[0]:keys.indexOf(p[1]);
+            status.textContent=t("此低音暂无可用指法","No playable shape found for this bass.");
+            return;
+          }
+          pair[i]=[r,quality,0,bass];
+        } else if (field.startsWith("root"))
           pair[i] = transpose(models[i], ((index - p[0] + 18) % 12) - 6);
         else pair[i] = [p[0], keys[index], 0];
       }
@@ -446,6 +468,7 @@ export function arrange(diagram, stop, lab) {
       const act = e.target.dataset.act;
       if (!act) return;
       const i = Number(act.match(/\d+$/)?.[0]);
+      if(act==="listenG"||act==="listenB")return play(grip(act==="listenB"?[7,"major",0,11]:[7,"major",0]).notes);
       if (act.startsWith("go")) return go(i);
       if (act.startsWith("play")) return play(notes(i));
       if (act.startsWith("route"))
@@ -565,8 +588,8 @@ export function arrange(diagram, stop, lab) {
         return;
       }
       if (act === "copy") {
-        const [r, type, index] = pair[0];
-        pair[1] = [r, type, (index + 1) % choices(r, type).length];
+        pair[1]=[...pair[0]];
+        pair[1][2]=(pair[0][2]+1)%models[0].list.length;
       }
       if (act === "import") return loadPair(lab(), tab);
       if (act === "style") return loadPair(lessonPair(lessons[23 + ctx[1]]), tab);

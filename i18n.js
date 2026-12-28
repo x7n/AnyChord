@@ -9,6 +9,22 @@ import { fretLabel, types, chineseQualities } from "./music.js";
 
 import { studioEn } from "./studio.en.js";
 const resources = {
+  "低音辨析练习":"Slash chord drill",
+  "哪一个和弦同时符合根音、性质与低音？":"Which chord has the right root, quality and bass?",
+  "再听一遍":"Listen again",
+  "再练一次":"Practice again",
+  "已完成":"Finished",
+  "正确":"Correct",
+  "低音":"Bass",
+  "和弦或级数":"Chord or degree",
+  "附加低音":"Added bass",
+  "原位":"Root position",
+  "此低音暂无可用指法":"No playable shape found for this bass.",
+  "六弦静音，五弦二品 B 最低，根音仍为 G。":"Mute string 6. B at fret 2 on string 5 is the lowest note. G remains the root.",
+  "六音与九音并存，没有七音。":"The sixth and ninth sound together without a seventh.",
+  "左侧写和弦，右侧写最低音。试 5/7、G/B、G7/B、1/2 或 C6/9/E。首次预览以当前调读取音名，换调时根音与低音一起移动。修改输入后按当前调重读。":"Write the chord on the left and its lowest note on the right. Try 5/7, G/B, G7/B, 1/2 or C6/9/E. The first preview reads note names in the current key. Changing key moves root and bass together. Editing the text anchors names to the current key again.",
+  "请输入和弦音名或一至七级。":"Enter a chord name or a degree from 1 to 7.",
+  "斜线后只写一个音名或一至七级，如 G/B、5/7。六九和弦写 C6/9 或 1(6/9)。":"Use one note name or degree from 1 to 7 after the slash, as in G/B or 5/7. Write a six-nine chord as C6/9 or 1(6/9).",
   和弦色彩与编配: "Chord Colors & Arrangement",
   分析声部: "Analyze voices",
   "浏览器存储不可用，部分更改仅在当前页面保留。":
@@ -163,8 +179,8 @@ const resources = {
   下一题: "Next",
   "如 C、F#m、Bbmaj7": "e.g. C, F#m, Bbmaj7",
   "这个指型是什么和弦？": "Which chord is this?",
-  "接受等音与同音集的其他和弦名。大小写有区别，m 表示小三，M 表示大三。":
-    "Enharmonic spellings and other names with the same pitch classes are accepted. Use m for minor and M for major.",
+  "接受等音与同音集的其他和弦名。大小写有区别，m 表示小三，M 表示大三。指定低音题请写斜线，如 G/B。级数答案以 C 大调为准。":
+    "Enharmonic spellings and other names with the same pitch classes are accepted. Use m for minor and M for major. For a specified bass, include the slash as in G/B. Degree answers use C major.",
   "四张图中只有一张符合目标和弦。点错可重选，只记首答。":
     "Only one shape matches. Try another after a miss. Only your first attempt counts.",
   "本题已显示全部音阶，不计分。隐藏全部音阶后从下一题恢复计分。":
@@ -174,6 +190,11 @@ const resources = {
   "× 这个位置不对，直接选另一个。": "× Try another choice.",
 };
 const fragments = {
+  指定低音:"Bass filter",
+  不限:"Any",
+  附加低音:"Added bass",
+  原位:"Root position",
+  转位:"Inversion",
   同度: "Unison",
   小二度: "Minor second",
   "大二度 · 全音": "Major second · whole step",
@@ -265,6 +286,7 @@ const qualities = {
   9: "Dominant ninth",
   maj9: "Major ninth",
   m9: "Minor ninth",
+  "6/9":"Six-nine chord",
 };
 for (const [t, q] of Object.entries(qualities)) fragments[types[t][0]] = q;
 const clean = (s) => s.trim().replace(/\s+/g, " ");

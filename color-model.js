@@ -1,4 +1,5 @@
-import { strings, types, tones, pitches, enumerate, flats, chordLabel } from "./music.js";
+import {gripMap,gripLabel,bassGrips} from "./slash.js";
+import { strings, types, pitches, enumerate, flats,tones } from "./music.js";
 import { selections } from "./shapes.js";
 import { resolve } from "./harmony.js";
 
@@ -61,7 +62,8 @@ export function gripIndex(list, frets) {
   return list.findIndex((v) => v.f.join() === key);
 }
 const cache = new Map();
-export function choices(root, type) {
+export function choices(root, type, bassPc) {
+  if(bassPc!=null)return bassGrips({root,type,bassPc,bass:tones(root,flats[root],type)[bassPc]??flats[bassPc]});
   const key = root + ":" + type;
   if (!cache.has(key)) {
     const list = selections(root, type);
@@ -90,11 +92,12 @@ export function choices(root, type) {
   }
   return cache.get(key);
 }
-export function grip([root, type, index], name = flats[root]) {
-  return voicing(root, type, name, choices(root, type)[index]);
+export function grip([root, type, index,bass], name = flats[root]) {
+  const list=choices(root,type,bass);
+  return {...voicing(root,type,name,list[index]),list};
 }
-function voicing(root, type, name, v) {
-  const map = tones(root, name, type);
+export function voicing(root, type, name, v) {
+  const map = gripMap(v,root,name,type);
   const notes = sounding(v.f),
     bass = notes[0] % 12;
   return {
@@ -105,7 +108,7 @@ function voicing(root, type, name, v) {
     name,
     notes,
     bass,
-    chord: chordLabel(name, type, bass === root ? "" : map[bass]),
+    chord: gripLabel(v,root,name,type),
   };
 }
 export function lanes({ notes, root }) {

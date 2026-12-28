@@ -78,6 +78,10 @@
               <div id="types"></div>
             </div>
           </section>
+          <form id="symbolForm">
+            <label>和弦或级数 <input id="symbol" placeholder="G/B · 5/7 · C6/9" maxlength="40" required /></label>
+            <button>查和弦</button><span id="symbolError" role="status"></span>
+          </form>
           <section id="summary">
             <h2></h2>
             <span id="tones"></span><small></small>
@@ -149,6 +153,7 @@
                   6m、5属七、5(7)、1maj7、2m7、2m7b5、4sus4、1add9。用大、小、减、增覆盖默认三和弦。5属七保留五级根音，改用属七结构。带性质的项目请单独分隔。
                 </p>
               </details>
+              <p>左侧写和弦，右侧写最低音。试 5/7、G/B、G7/B、1/2 或 C6/9/E。首次预览以当前调读取音名，换调时根音与低音一起移动。修改输入后按当前调重读。</p>
               <div class="actions">
                 <button type="submit">预览</button
                 ><button type="button" id="restore" disabled>还原指型</button>
@@ -160,6 +165,7 @@
             </p>
             <div id="practiceStatus" role="status"></div>
           </section>
+          <details id="bassPractice"><summary>低音辨析练习</summary><div id="bassDrill"></div></details>
           <div id="practiceGrid"></div>
         </div>
         <div hidden class="study studio" id="lab"></div>
