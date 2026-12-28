@@ -528,6 +528,22 @@ try {
       await p.keyboard.insertText(sample);
       assert.deepEqual(await names(), expected);
       const digits = "1564".repeat(80);
+      await t.fill(digits);
+      const hiddenGrip = await grip(318, 1);
+      await t.focus();
+      await t.evaluate((el) => el.setSelectionRange(0, 0));
+      await t.press("g");
+      assert.equal(await tiles.count(), 0);
+      await t.evaluate((el) => el.setSelectionRange(el.value.length, el.value.length));
+      await t.press("Backspace");
+      await t.press("Backspace");
+      await historyStep(t, "historyUndo", "g" + digits.slice(0, -1), digits.length);
+      await historyStep(t, "historyRedo", "g" + digits.slice(0, -2), digits.length - 1);
+      await historyStep(t, "historyUndo", "g" + digits, digits.length + 1);
+      await t.evaluate((el) => el.setSelectionRange(0, 0));
+      await t.press("Delete");
+      assert.equal(await tiles.count(), digits.length);
+      assert.equal(await grip(318), hiddenGrip);
       for (const [chart, caret, remove] of [
         ["5/ | " + digits, digits.length + 5, "Backspace"],
         [digits + " | 5/", 0, "Delete"],

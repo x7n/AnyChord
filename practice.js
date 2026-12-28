@@ -92,14 +92,17 @@ function moveSpans(spans, before, after, limit) {
     return [];
   });
 }
-function metadata([at, { item, picks }]) {
-  return [at, { item, picks }];
+function gaps(offsets) {
+  return offsets.map((at, i) => at - (offsets[i - 1] ?? 0));
 }
-function difference(before, after) {
+function sameSpan([gap, a], [other, b]) {
+  return gap === other && a.item === b.item && a.picks === b.picks;
+}
+function difference(before, after, same = Object.is) {
   const size = Math.min(before.length, after.length);
   let index = 0, tail = 0;
-  while (index < size && before[index] === after[index]) index++;
-  while (tail < size - index && before.at(-1 - tail) === after.at(-1 - tail)) tail++;
+  while (index < size && same(before[index], after[index])) index++;
+  while (tail < size - index && same(before.at(-1 - tail), after.at(-1 - tail))) tail++;
   return {
     index,
     before: before.slice(index, before.length - tail),
@@ -152,6 +155,8 @@ export function trackEdits(input, onEdit) {
     const [from, to] = undo ? ["after", "before"] : ["before", "after"];
     let text = value;
     const restored = chords(previous);
+    const displaced = hidden.slice();
+    const boundaries = gaps(breaks);
     for (let i = undo ? cursor - 1 : cursor; history[i]; i += direction) {
       const step = history[i];
       const { index } = step.text;
@@ -159,14 +164,17 @@ export function trackEdits(input, onEdit) {
         text.slice(index + step.text[from].length);
       restored.splice(step.items.index, step.items[from].length,
         ...step.items[to].map((entry) => ({ ...entry })));
+      displaced.splice(step.hidden.index, step.hidden[from].length, ...step.hidden[to]);
+      boundaries.splice(step.breaks.index, step.breaks[from].length, ...step.breaks[to]);
       if (text !== input.value) continue;
       if (undo && step.group.start === input.selectionStart &&
           step.group.end === input.selectionEnd && input.selectionStart !== input.selectionEnd &&
           history[i - 1]?.group === step.group) continue;
       cursor = undo ? i : i + 1;
       value = text;
-      breaks = step[to].breaks;
-      hidden = step[to].hidden;
+      let offset = 0;
+      breaks = boundaries.map((gap) => offset += gap);
+      hidden = displaced;
       const groups = readGroups(value, key, true, breaks);
       let chord = 0;
       const entries = groups.flatMap((g) => g.items).map((item) =>
@@ -185,7 +193,8 @@ export function trackEdits(input, onEdit) {
       history.length = cursor = 0;
     }
     const before = { value, hidden, breaks };
-    let spans = hidden.map(metadata);
+    let offset = 0;
+    let spans = hidden.map(([gap, entry]) => [offset += gap, { ...entry }]);
     let at = 0;
     for (const entry of previous) {
       if (!entry.item.error) spans.push([at, entry]);
@@ -226,7 +235,10 @@ export function trackEdits(input, onEdit) {
       available.delete(id);
       return entry;
     });
-    hidden = Array.from(available.values(), metadata).slice(-2048);
+    const remaining = Array.from(available.values()).slice(-2048).sort(([a], [b]) => a - b);
+    hidden = remaining.map(([at, { item, picks }], i) =>
+      [at - (remaining[i - 1]?.[0] ?? 0), { item, picks }],
+    );
     if (changed && !restoring) {
       history.length = cursor;
       const group = run && action ? run.group : {
@@ -237,8 +249,8 @@ export function trackEdits(input, onEdit) {
       items.after = items.after.map(occurrence);
       history.push({
         group, items, text: difference(before.value, value),
-        before: { hidden: before.hidden, breaks: before.breaks },
-        after: { hidden, breaks },
+        hidden: difference(before.hidden, hidden, sameSpan),
+        breaks: difference(gaps(before.breaks), gaps(breaks)),
       });
       if (group.id - history[0].group.id >= 32)
         history.splice(0, history.findIndex((step) => step.group !== history[0].group));
@@ -258,7 +270,7 @@ export function trackEdits(input, onEdit) {
       for (const step of history)
         for (const side of ["before", "after"]) {
           for (const entry of step.items[side]) entry.picks.clear();
-          for (const [, entry] of step[side].hidden) entry.picks?.clear();
+          for (const [, entry] of step.hidden[side]) entry.picks?.clear();
         }
     },
   };
