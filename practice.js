@@ -109,6 +109,9 @@ function difference(before, after) {
 function occurrence(entry) {
   return { item: entry.item, picks: entry.picks ??= new Map() };
 }
+function chords(entries) {
+  return entries.filter((entry) => !entry.item.error);
+}
 export function trackEdits(input, onEdit) {
   const history = [];
   let cursor = 0;
@@ -148,13 +151,13 @@ export function trackEdits(input, onEdit) {
     const direction = undo ? -1 : 1;
     const [from, to] = undo ? ["after", "before"] : ["before", "after"];
     let text = value;
-    const entries = previous.slice();
+    const restored = chords(previous);
     for (let i = undo ? cursor - 1 : cursor; history[i]; i += direction) {
       const step = history[i];
       const { index } = step.text;
       text = text.slice(0, index) + step.text[to] +
         text.slice(index + step.text[from].length);
-      entries.splice(step.items.index, step.items[from].length,
+      restored.splice(step.items.index, step.items[from].length,
         ...step.items[to].map((entry) => ({ ...entry })));
       if (text !== input.value) continue;
       if (undo && step.group.start === input.selectionStart &&
@@ -164,7 +167,12 @@ export function trackEdits(input, onEdit) {
       value = text;
       breaks = step[to].breaks;
       hidden = step[to].hidden;
-      return { entries, groups: readGroups(value, key, true, breaks) };
+      const groups = readGroups(value, key, true, breaks);
+      let chord = 0;
+      const entries = groups.flatMap((g) => g.items).map((item) =>
+        item.error ? { item } : restored[chord++],
+      );
+      return { entries, groups };
     }
   }
   function update(previous, key) {
@@ -224,7 +232,7 @@ export function trackEdits(input, onEdit) {
       const group = run && action ? run.group : {
         id: (history.at(-1)?.group.id ?? 0) + 1, start, end,
       };
-      const items = difference(previous, entries);
+      const items = difference(chords(previous), chords(entries));
       items.before = items.before.map(occurrence);
       items.after = items.after.map(occurrence);
       history.push({

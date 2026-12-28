@@ -527,6 +527,26 @@ try {
       assert.equal(await p.locator("#practiceGrid > *").count(), 0);
       await p.keyboard.insertText(sample);
       assert.deepEqual(await names(), expected);
+      const digits = "1564".repeat(80);
+      for (const [chart, caret, remove] of [
+        ["5/ | " + digits, digits.length + 5, "Backspace"],
+        [digits + " | 5/", 0, "Delete"],
+      ]) {
+        await t.fill(chart);
+        const middle = await tiles.nth(160).elementHandle();
+        await t.evaluate((el, at) => el.setSelectionRange(at, at), caret);
+        await t.press(remove);
+        assert.equal(await tiles.count(), 319);
+        await t.press("ControlOrMeta+z");
+        assert.equal(await t.inputValue(), chart);
+        assert.equal(await tiles.count(), 320);
+        assert.equal(await middle.evaluate((el) => el.isConnected), true);
+        await t.press("ControlOrMeta+Shift+z");
+        assert.equal(await tiles.count(), 319);
+        assert.equal(await middle.evaluate((el) => el.isConnected), true);
+        assert.equal(await p.locator(".chartError bdi").textContent(), "5/");
+        await middle.dispose();
+      }
       await t.fill("1564\n".repeat(80));
       assert.equal(await tiles.count(), 320);
       await t.evaluate((el) => {
