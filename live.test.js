@@ -197,6 +197,33 @@ try {
         }
         assert.equal(await editor.inputValue(), expected);
       };
+      const historyStep = (editor, inputType, value, caret) =>
+        editor.evaluate((el, { inputType, value, caret }) => {
+          el.dispatchEvent(new InputEvent("beforeinput", { inputType, bubbles: true }));
+          el.value = value;
+          el.setSelectionRange(caret, caret);
+          el.dispatchEvent(new InputEvent("input", { inputType, bubbles: true }));
+        }, { inputType, value, caret });
+      const partialHistory = async (editor, tonality, choose, checkDuplicate, checkNote) => {
+        await editor.fill("1");
+        await choose();
+        await editor.focus();
+        await editor.evaluate((el) => el.setSelectionRange(0, 0));
+        await editor.pressSequentially("11");
+        await historyStep(editor, "historyUndo", "11", 1);
+        await historyStep(editor, "historyUndo", "1", 0);
+        await historyStep(editor, "historyRedo", "11", 1);
+        await checkDuplicate();
+        await editor.fill("");
+        await editor.pressSequentially("G/B 1");
+        await tonality.selectOption({ index: 2 });
+        await historyStep(editor, "historyUndo", "G/B ", 4);
+        await historyStep(editor, "historyUndo", "G/B", 3);
+        await historyStep(editor, "historyUndo", "G/", 2);
+        await historyStep(editor, "historyRedo", "G/B", 3);
+        await checkNote();
+        await tonality.selectOption({ index: 0 });
+      };
       const repeatedPrefix = async (editor, checkChord) => {
         const original = await editor.inputValue();
         const replacement = original + " 2";
@@ -407,6 +434,17 @@ try {
       assert.match((await routeNames())[1], /A\/C♯$/);
       assert.equal(await p.locator("[data-field=grip-0-1]").evaluate((el) => el.selectedIndex), 1);
       await p.selectOption("[data-field=key]", { index: 0 });
+      await partialHistory(analysis, p.locator("[data-field=key]"), async () => {
+        await p.click("#arrange [data-act=apply]");
+        await p.selectOption("[data-field=grip-0-0]", { index: 1 });
+      }, async () => {
+        await p.click("#arrange [data-act=apply]");
+        for (const i of [0, 1])
+          assert.equal(await p.locator(`[data-field=grip-0-${i}]`).evaluate((el) => el.selectedIndex), i);
+      }, async () => {
+        await p.click("#arrange [data-act=apply]");
+        assert.deepEqual(await routeNames(), ["A/C♯"]);
+      });
       await analysis.fill("F");
       await p.click("#arrange [data-act=apply]");
       await p.selectOption("[data-field=grip-0-0]", { index: 1 });
@@ -432,6 +470,13 @@ try {
       assert.equal(await p.locator("[data-field=grip-0-1]").evaluate((el) => el.selectedIndex), 1);
       await p.click("#primary [data-page=play]");
       await key.selectOption({ index: 0 });
+      let chosenC;
+      await partialHistory(t, key, async () => {
+        chosenC = await grip(0, 1);
+      }, async () => {
+        assert.notEqual(await grip(0), chosenC);
+        assert.equal(await grip(1), chosenC);
+      }, async () => assert.deepEqual(await names(), ["A/C♯"]));
       await t.fill("G/B");
       await key.selectOption({ index: 2 });
       assert.deepEqual(await names(), ["A/C♯"]);

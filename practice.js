@@ -95,11 +95,25 @@ function moveSpans(spans, before, after, limit) {
 function metadata([at, { item, picks }]) {
   return [at, { item, picks }];
 }
+function difference(before, after) {
+  const size = Math.min(before.length, after.length);
+  let index = 0, tail = 0;
+  while (index < size && before[index] === after[index]) index++;
+  while (tail < size - index && before.at(-1 - tail) === after.at(-1 - tail)) tail++;
+  return {
+    index,
+    before: before.slice(index, before.length - tail),
+    after: after.slice(index, after.length - tail),
+  };
+}
+function occurrence(entry) {
+  return { item: entry.item, picks: entry.picks ??= new Map() };
+}
 export function trackEdits(input, onEdit) {
-  const undo = [];
-  const redo = [];
+  const history = [];
+  let cursor = 0;
   let value = input.value, breaks = [], hidden = [];
-  let start, end, type, run, intermediate = false, composing = false;
+  let start, end, type, run, composing = false;
   const boundary = () => { run = undefined; };
   input.onblur = boundary;
   input.addEventListener("compositionstart", () => {
@@ -130,64 +144,66 @@ export function trackEdits(input, onEdit) {
       boundary();
     start = input.selectionStart - Number(type === "deleteContentBackward" && !selected);
   };
+  function restore(previous, key, undo) {
+    const direction = undo ? -1 : 1;
+    const [from, to] = undo ? ["after", "before"] : ["before", "after"];
+    let text = value;
+    const entries = previous.slice();
+    for (let i = undo ? cursor - 1 : cursor; history[i]; i += direction) {
+      const step = history[i];
+      const { index } = step.text;
+      text = text.slice(0, index) + step.text[to] +
+        text.slice(index + step.text[from].length);
+      entries.splice(step.items.index, step.items[from].length,
+        ...step.items[to].map((entry) => ({ ...entry })));
+      if (text !== input.value) continue;
+      if (undo && step.group.start === input.selectionStart &&
+          step.group.end === input.selectionEnd && input.selectionStart !== input.selectionEnd &&
+          history[i - 1]?.group === step.group) continue;
+      cursor = undo ? i : i + 1;
+      value = text;
+      breaks = step[to].breaks;
+      hidden = step[to].hidden;
+      return { entries, groups: readGroups(value, key, true, breaks) };
+    }
+  }
   function update(previous, key) {
     const action = type;
     type = undefined;
-    let spans = hidden.slice();
+    const restoring = action === "historyUndo" || action === "historyRedo";
+    if (restoring) {
+      const state = restore(previous, key, action === "historyUndo");
+      if (state) return state;
+      history.length = cursor = 0;
+    }
+    const before = { value, hidden, breaks };
+    let spans = hidden.map(metadata);
     let at = 0;
     for (const entry of previous) {
       if (!entry.item.error) spans.push([at, entry]);
       at += entry.item.raw.length;
     }
-    const restoring = action === "historyUndo" || action === "historyRedo";
     const replacing = action && !restoring && start < end;
-    if (value !== input.value || restoring || replacing) {
-      const [from, to] = action === "historyUndo" ? [undo, redo] : [redo, undo];
-      if (!restoring) redo.length = 0;
-      const target = restoring ? from.at(-1) : undefined;
-      const selection = replacing && action === "insertText"
-        ? { start, end } : target?.selection;
-      const replay = action === "historyRedo" && !intermediate && selection;
-      if (restoring ? !intermediate : !run || !action) {
-        to.push({ value, breaks, spans: spans.map(metadata), selection });
-        if (to.length > 32) to.shift();
-      } else if (!restoring && to.at(-1)?.selection && to.at(-1).value === value) {
-        to.at(-1).selection.repeated = true;
-      }
+    const changed = value !== input.value || replacing;
+    if (changed) {
       const caret = input.selectionStart;
       const delta = input.value.length - value.length;
-      const typedPrefix = action === "historyUndo" && selection?.repeated &&
-        caret === input.selectionEnd && caret === selection.end;
-      const state = !typedPrefix && target?.value === input.value ? from.pop() : null;
-      intermediate = restoring && !state;
-      if (state) {
-        spans = state.spans;
-        breaks = state.breaks;
-      } else {
-        if (replay) {
-          start = selection.start;
-          end = selection.end;
-        } else if (restoring)
-          start = Math.min(caret, input.selectionEnd - Math.max(0, delta));
-        const limit = action && (!restoring || replay) ? Math.min(start, caret) : caret;
-        if (replacing || replay) {
-          const first = compact(value.slice(0, start)).length;
-          const last = compact(value.slice(0, end)).length;
-          if (first < last)
-            spans = spans.filter(([at, { item }]) =>
-              at >= last || at + item.raw.length <= first,
-            );
-        }
-        spans = moveSpans(
-          spans, value, input.value, compact(input.value.slice(0, limit)).length,
-        );
-        breaks = action
-          ? slashBreaks(input.value, spans, breaks, start, caret, delta)
-          : [];
+      const limit = action && !restoring ? Math.min(start, caret) : caret;
+      if (replacing) {
+        const first = compact(value.slice(0, start)).length;
+        const last = compact(value.slice(0, end)).length;
+        if (first < last)
+          spans = spans.filter(([at, { item }]) =>
+            at >= last || at + item.raw.length <= first,
+          );
       }
+      spans = moveSpans(
+        spans, value, input.value, compact(input.value.slice(0, limit)).length,
+      );
+      breaks = action && !restoring
+        ? slashBreaks(input.value, spans, breaks, start, caret, delta)
+        : [];
       value = input.value;
-      run = ["insertText", "deleteContentBackward", "deleteContentForward"].includes(action)
-        ? { type: action, caret } : undefined;
     }
     const groups = readGroups(value, key, true, breaks);
     const available = new Map(
@@ -203,6 +219,25 @@ export function trackEdits(input, onEdit) {
       return entry;
     });
     hidden = Array.from(available.values(), metadata).slice(-2048);
+    if (changed && !restoring) {
+      history.length = cursor;
+      const group = run && action ? run.group : {
+        id: (history.at(-1)?.group.id ?? 0) + 1, start, end,
+      };
+      const items = difference(previous, entries);
+      items.before = items.before.map(occurrence);
+      items.after = items.after.map(occurrence);
+      history.push({
+        group, items, text: difference(before.value, value),
+        before: { hidden: before.hidden, breaks: before.breaks },
+        after: { hidden, breaks },
+      });
+      if (group.id - history[0].group.id >= 32)
+        history.splice(0, history.findIndex((step) => step.group !== history[0].group));
+      cursor = history.length;
+      run = ["insertText", "deleteContentBackward", "deleteContentForward"].includes(action)
+        ? { type: action, caret: input.selectionStart, group } : undefined;
+    }
     return { groups, entries };
   }
   return {
@@ -212,8 +247,11 @@ export function trackEdits(input, onEdit) {
     clearPicks() {
       boundary();
       for (const [, entry] of hidden) entry.picks?.clear();
-      for (const state of [...undo, ...redo])
-        for (const [, entry] of state.spans) entry.picks?.clear();
+      for (const step of history)
+        for (const side of ["before", "after"]) {
+          for (const entry of step.items[side]) entry.picks.clear();
+          for (const [, entry] of step[side].hidden) entry.picks?.clear();
+        }
     },
   };
 }
