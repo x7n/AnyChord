@@ -203,6 +203,30 @@ try {
       await t.press("6");
       assert.deepEqual(await names(), ["A/B", "G"]);
       await key.selectOption({ index: 0 });
+      const removeRoot = async (editor, shortcut, check) => {
+        await editor.focus();
+        const at = shortcut === "Delete" ? 2 : 3;
+        await editor.evaluate((el, at) => el.setSelectionRange(at, at), at);
+        await editor.press(shortcut);
+        await check(true);
+        await editor.press("ControlOrMeta+z");
+        await check(false);
+        await editor.press("ControlOrMeta+Shift+z");
+        await p.click(lang === "en" ? "[data-lang=zh-CN]" : "[data-lang=en]");
+        await p.click("[data-lang=" + lang + "]");
+        await check(true);
+      };
+      await t.fill("G 5/7 4");
+      await key.selectOption({ index: 2 });
+      const precedingGrip = await grip(0, 1);
+      await removeRoot(t, "Backspace", async (missing) => {
+        assert.deepEqual(await names(), missing ? ["A", "G"] : ["A", "A/C♯", "G"]);
+        if (missing) assert.equal(await p.locator(".chartError bdi").textContent(), "/7");
+        assert.equal(await grip(0), precedingGrip);
+      });
+      await key.selectOption({ index: 0 });
+      await t.fill("G /B");
+      assert.deepEqual(await names(), ["G/B"]);
       await t.fill("1");
       await t.fill("G/B 1");
       await key.selectOption({ index: 2 });
@@ -471,6 +495,22 @@ try {
         await p.click("#arrange [data-act=apply]");
         assert.deepEqual(await routeNames(), ["A/C♯"]);
       });
+      await analysis.fill("G 5/7 4");
+      await p.selectOption("[data-field=key]", { index: 2 });
+      await p.selectOption("[data-field=grip-0-0]", { index: 1 });
+      await removeRoot(analysis, "Delete", async (missing) => {
+        await p.click("#arrange [data-act=apply]");
+        if (missing) assert.equal(await p.locator(".laneGrid").count(), 0);
+        else {
+          assert.deepEqual(await routeNames(), ["A", "A/C♯", "G"]);
+          assert.equal(await p.locator("[data-field=grip-0-0]").evaluate((el) => el.selectedIndex), 1);
+        }
+      });
+      await replaceRange(analysis, 2, 2, "5");
+      await p.click("#arrange [data-act=apply]");
+      assert.deepEqual(await routeNames(), ["A", "A/C♯", "G"]);
+      assert.equal(await p.locator("[data-field=grip-0-0]").evaluate((el) => el.selectedIndex), 1);
+      await p.selectOption("[data-field=key]", { index: 0 });
       await analysis.fill("F");
       await p.click("#arrange [data-act=apply]");
       await p.selectOption("[data-field=grip-0-0]", { index: 1 });

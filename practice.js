@@ -63,16 +63,28 @@ function readGroups(input, sourceKey, live, breaks = []) {
 function compact(text) {
   return normalize(text).replace(/[\s|-]/g, "");
 }
-function slashBreaks(value, spans, breaks, start, caret, delta) {
+function slashBreaks(previous, value, spans, breaks, start, caret) {
+  const delta = value.length - previous.length;
   const kept = breaks
     .filter((at) => at < start || at + delta >= caret)
     .map((at) => at < start ? at : at + delta)
-    .filter((at) => /\/[ \t]+$/.test(normalize(value.slice(0, at))));
+    .filter((at) => {
+      if (/\/[ \t]+$/.test(normalize(value.slice(0, at)))) return true;
+      const gap = /^[ \t]+(?=\/)/.exec(normalize(value.slice(at)));
+      if (!gap) return false;
+      const slash = at + gap[0].length;
+      return slash < start || slash >= caret;
+    });
   const next = caret + /^[ \t　]*/.exec(value.slice(caret))[0].length;
-  if (kept.includes(next) || !/\/[ \t]+$/.test(normalize(value.slice(0, next))))
-    return kept;
-  const offset = compact(value.slice(0, next)).length;
-  if (spans.some(([at]) => at === offset)) kept.push(next);
+  const left = value.slice(0, next);
+  const offset = compact(left).length;
+  if (!kept.includes(next) && /\/[ \t]+$/.test(normalize(left)) &&
+      spans.some(([at]) => at === offset)) kept.push(next);
+  const boundary = left.replace(/[ \t　]+$/, "").length;
+  if (boundary < next && !kept.includes(boundary) && normalize(value[next] ?? "") === "/" &&
+      /^[ \t]+\S/.test(normalize(previous.slice(boundary, next - delta))) &&
+      spans.some(([at, { item }]) => at + item.raw.length === offset))
+    kept.push(boundary);
   return kept.sort((a, b) => a - b);
 }
 function moveSpans(spans, before, after, limit) {
@@ -221,7 +233,6 @@ export function trackEdits(input, onEdit) {
     const changed = value !== input.value || replacing;
     if (changed) {
       const caret = input.selectionStart;
-      const delta = input.value.length - value.length;
       const limit = action && !restoring ? Math.min(start, caret) : caret;
       if (replacing) {
         const first = compact(value.slice(0, start)).length;
@@ -235,7 +246,7 @@ export function trackEdits(input, onEdit) {
         spans, value, input.value, compact(input.value.slice(0, limit)).length,
       );
       breaks = action && !restoring
-        ? slashBreaks(input.value, spans, breaks, start, caret, delta)
+        ? slashBreaks(value, input.value, spans, breaks, start, caret)
         : [];
       value = input.value;
     }
