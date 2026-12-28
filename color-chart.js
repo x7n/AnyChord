@@ -11,7 +11,6 @@ import {
 } from "./color-model.js";
 import {
   parseInput,
-  readGroups,
   trackEdits,
   reconcile,
   convert,
@@ -179,7 +178,7 @@ export function chartTool({ t, play, diagram, select, btn }) {
       draft = input.value;
       draftKey = host.querySelector("select").selectedIndex;
       try {
-        apply(parseInput(draft, draftKey).flatMap((g) => g.items));
+        apply(edits.parse(draftKey).flatMap((g) => g.items));
         host.querySelector("[role=status]").textContent = "";
         draw();
       } catch {
@@ -193,13 +192,13 @@ export function chartTool({ t, play, diagram, select, btn }) {
     host.oninput = (e) => {
       if (e.target === input) {
         draft = input.value;
-        const groups = readGroups(draft, draftKey, true);
-        entries = edits.update(entries, groups.flatMap((g) => g.items));
+        entries = edits.update(entries, draftKey).entries;
         maps.replaceChildren();
       }
     };
     host.onchange = (e) => {
       if (e.target === input) return;
+      edits.boundary();
       if (e.target.dataset.field === "key") return analyze();
       const [, p, i] = e.target.dataset.field.split("-");
       chart[i].picks.get(key)[p] = e.target.selectedIndex;

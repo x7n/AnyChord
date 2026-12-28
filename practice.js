@@ -17,8 +17,13 @@ export function parseInput(input, sourceKey = 0) {
 function normalize(input) {
   return input.normalize("NFKC").replace(/[—–−]/g, "-");
 }
-export function readGroups(input, sourceKey, live) {
-  const source = normalizeSlashes(normalize(input)).trim();
+function readGroups(input, sourceKey, live, breaks = []) {
+  let start = 0;
+  const source = [...breaks, input.length].map((end) => {
+    const part = normalizeSlashes(normalize(input.slice(start, end)));
+    start = end;
+    return part;
+  }).join("").trim();
   if (!source && live) return [];
   if (!source) throw Error("请先输入级数。");
   const groups = source
@@ -55,46 +60,82 @@ export function readGroups(input, sourceKey, live) {
     };
   });
 }
+function tokenLength(text) {
+  return normalize(text).replace(/[\s|-]/g, "").length;
+}
+function slashBreaks(value, previous, breaks, start, caret, delta) {
+  const kept = breaks
+    .filter((at) => at < start || at + delta >= caret)
+    .map((at) => at < start ? at : at + delta)
+    .filter((at) => /\/[ \t]+$/.test(normalize(value.slice(0, at))));
+  const next = caret + /^[ \t　]*/.exec(value.slice(caret))[0].length;
+  if (kept.includes(next) || !/\/[ \t]+$/.test(normalize(value.slice(0, next))))
+    return kept;
+  let remaining = tokenLength(value.slice(next));
+  for (let i = previous.length - 1; i >= 0 && remaining > 0; i--) {
+    const { item } = previous[i];
+    remaining -= item.raw.length;
+    if (!remaining && !item.error) kept.push(next);
+  }
+  return kept.sort((a, b) => a - b);
+}
 export function trackEdits(input) {
   const undo = [];
   const redo = [];
-  let value = input.value, start, type;
+  let value = input.value, breaks = [], start, type, run;
+  const boundary = () => { run = undefined; };
+  input.onblur = boundary;
   input.onbeforeinput = (event) => {
     type = event.inputType;
-    const backspace =
-      type === "deleteContentBackward" &&
-      input.selectionStart === input.selectionEnd;
-    start = input.selectionStart - Number(backspace);
+    const selected = input.selectionStart !== input.selectionEnd;
+    if (selected || run?.caret !== input.selectionStart || run?.type !== type)
+      boundary();
+    start = input.selectionStart - Number(type === "deleteContentBackward" && !selected);
   };
-  return {
-    update(previous, items) {
-      const action = type;
-      type = undefined;
-      if (value === input.value) return reconcile(previous, items);
+  function update(previous, key) {
+    const action = type;
+    type = undefined;
+    let offset = Infinity;
+    if (value !== input.value) {
       const restoring = action === "historyUndo" || action === "historyRedo";
       const [from, to] = action === "historyUndo" ? [undo, redo] : [redo, undo];
       if (!restoring) redo.length = 0;
-      to.push({
-        value,
-        entries: previous.map(({ item, picks }) => ({ item, picks })),
-      });
-      if (to.length > 32) to.shift();
+      if (!run || !action) {
+        to.push({
+          value, breaks,
+          entries: previous.map(({ item, picks }) => ({ item, picks })),
+        });
+        if (to.length > 32) to.shift();
+      }
+      const caret = input.selectionStart;
+      run = ["insertText", "deleteContentBackward", "deleteContentForward"].includes(action)
+        ? { type: action, caret } : undefined;
       const delta = input.value.length - value.length;
       value = input.value;
-      if (restoring) {
-        const index = from.findLastIndex((state) => state.value === value);
-        if (index >= 0) return reconcile(from.splice(index)[0].entries, items);
-        start = Math.min(
-          input.selectionStart,
-          input.selectionEnd - Math.max(0, delta),
-        );
+      const index = restoring ? from.findLastIndex((state) => state.value === value) : -1;
+      if (index >= 0) {
+        const state = from.splice(index)[0];
+        previous = state.entries;
+        breaks = state.breaks;
+      } else {
+        if (restoring)
+          start = Math.min(caret, input.selectionEnd - Math.max(0, delta));
+        if (action) offset = tokenLength(value.slice(0, Math.max(0, start)));
+        breaks = action
+          ? slashBreaks(value, previous, breaks, start, caret, delta)
+          : [];
       }
-      const offset = action
-        ? normalize(value.slice(0, Math.max(0, start))).replace(/[\s|-]/g, "").length
-        : Infinity;
-      return reconcile(previous, items, offset);
-    },
+    }
+    const groups = readGroups(value, key, true, breaks);
+    const entries = reconcile(previous, groups.flatMap((g) => g.items), offset);
+    return { groups, entries };
+  }
+  return {
+    update,
+    boundary,
+    parse: (key) => readGroups(input.value, key, false, breaks),
     clearPicks() {
+      boundary();
       for (const state of [...undo, ...redo])
         for (const entry of state.entries) entry.picks?.clear();
     },
@@ -145,8 +186,9 @@ export function practice(diagram, lookup, favorite) {
   function render() {
     const k = key.selectedIndex,
       tonic = keyTonics[k];
-    const groups = readGroups(input.value, k, true);
-    entries = edits.update(entries, groups.flatMap((g) => g.items));
+    const chartEdit = edits.update(entries, k);
+    const { groups } = chartEdit;
+    entries = chartEdit.entries;
     let cursor = 0,
       lineIndex = 0,
       errors = 0,
@@ -272,6 +314,7 @@ export function practice(diagram, lookup, favorite) {
             .join("");
           select.selectedIndex = index;
           select.onchange = () => {
+            edits.boundary();
             index = select.selectedIndex;
             selected.set(k, index);
             const v = choices[index];
@@ -323,7 +366,10 @@ export function practice(diagram, lookup, favorite) {
   input.addEventListener("input", (e) => {
     if (!composing && !e.isComposing) render();
   });
-  key.onchange = render;
+  key.onchange = () => {
+    edits.boundary();
+    render();
+  };
   reset.onclick = () => {
     // Reset the grips without reinterpreting transposed note names.
     edits.clearPicks();
